@@ -4,6 +4,8 @@
 //   #/s/{student}          lessons for the student's grade
 //   #/s/{student}/l/{id}   lesson: read, ask, take a worksheet photo
 //   #/s/{student}/l/{id}/result   worksheet result (in memory only)
+//   #/s/{student}/l/{id}/practice practise 3 more (D9, in memory only)
+//   #/s/{student}/ask      ask anything, no lesson (D7)
 "use strict";
 
 const app = document.getElementById("app");
@@ -44,12 +46,23 @@ const langSwitch = () => `
 const MOODS = ["idle", "listening", "thinking", "happy", "encouraging", "celebrate"]; // unknown -> idle (D11)
 const ele = (mood, w = 84, cls = "") =>
   `<svg class="ele ${cls}" width="${w}" height="${Math.round(w * 112 / 120)}" aria-hidden="true"><use href="#ele-${MOODS.includes(mood) ? mood : "idle"}"/></svg>`;
+// D8: the home-language copy (answer_home, feedback_home, ...) under the Thai, with a small label.
+// Shown in EN mode too (the child's home language, not the phone holder's), unless it would just
+// repeat the English already on screen. Audio stays Thai.
+const HOME_LABEL = { ms: "Melayu", my: "မြန်မာ", en: "English" };
+const HOME_TAG = { ms: "ms", my: "my", en: "en" };
+function homeCopy(text, homeLang, shown) {
+  if (!text || !HOME_LABEL[homeLang] || text === shown) return "";
+  return `<div class="home-copy" lang="${HOME_TAG[homeLang]}"><small>${HOME_LABEL[homeLang]}</small>${esc(text)}</div>`;
+}
 const icon = (id, size = 16) => `<svg width="${size}" height="${size}" aria-hidden="true"><use href="#${id}"/></svg>`;
 const avatar = (s, size) => window.KCAvatars.svg(s.avatar, size, s.name);
 const student = (id) => (state.students || []).find((s) => s.id === id);
 const enc = encodeURIComponent;
 const kidHash = (sid) => `#/s/${enc(sid)}`;
 const lessonHash = (sid, lid) => `${kidHash(sid)}/l/${enc(lid)}`;
+const askHash = (sid) => `${kidHash(sid)}/ask`; // D7 "ask anything": no lesson
+const chatHash = (sid, lid) => (lid ? lessonHash(sid, lid) : askHash(sid));
 const key = (sid, lid) => `${sid}:${lid}`; // per child, so a shared phone doesn't show A's chat to B
 
 class ApiError extends Error { constructor(th, en) { super(th); this.en = en || th; } }
@@ -168,6 +181,7 @@ async function route() {
   }
   if (parts[0] !== "s" || !student(parts[1])) return renderPicker();
   const s = student(parts[1]);
+  if (parts[2] === "ask") return renderAsk(s);
   if (parts[2] !== "l" || !parts[3]) return renderLessons(s);
   if (parts[4] === "result") {
     if (state.result && state.result.key === key(s.id, parts[3])) return renderResult(s, parts[3]);
@@ -275,8 +289,36 @@ async function renderLessons(s) {
           <span class="meta"><span class="tag ${esc(l.subject)}">${esc(subject(l.subject))}</span>${l.has_worksheet
             ? `<span class="badge">${icon("camera", 18)}${L("มีใบงาน", "Worksheet")}</span>` : ""}</span>
         </a>`).join("")}
-    </div>`);
+    </div>
+    <a class="ask-any" href="${esc(askHash(s.id))}">${icon("book", 22)}<span><b>${L("ถามอะไรก็ได้", "Ask anything")}</b>
+      <small>${L("ไม่ต้องอยู่ในบทเรียน", "Not just about a lesson")}</small></span></a>`);
 }
+
+// ---------- 2b. ask anything (D7): /api/ask with lesson_id null ----------
+const ASK_ANY_CHIPS = [
+  { th: "ไดโนเสาร์กินอะไร", en: "What did dinosaurs eat?" },
+  { th: "ทำไมท้องฟ้าเป็นสีฟ้า", en: "Why is the sky blue?" },
+];
+function renderAsk(s) {
+  const chat = state.chat[key(s.id, null)] || (state.chat[key(s.id, null)] = []);
+  const asked = new Set(chat.map((c) => c.q));
+  const busy = chat.some((c) => c.pending);
+  show(`
+    ${topbar(s, esc(kidHash(s.id)), gradeLabel(s.grade))}
+    <h2 class="ask-h">${ele("idle", 44)}${L("ถามอะไรก็ได้", "Ask anything")}</h2>
+    <p class="muted">${L("ครูช้างหาคำตอบจากบทเรียนและสารานุกรมในกล่อง", "Khru Chang looks in the lessons and the encyclopedia in the box.")}</p>
+    <div class="chips">
+      ${ASK_ANY_CHIPS.map((q) => `<button class="chip ${asked.has(q.th) ? "used" : ""}" data-ask="${esc(q.th)}" data-ask-en="${esc(q.en)}" ${busy ? "disabled" : ""}>${esc(EN() ? q.en : q.th)}</button>`).join("")}
+    </div>
+    <div class="chat">${chat.map(chatTurn).join("")}</div>
+    ${askBar(s, busy)}`);
+  startReplyPoll(s.id, null);
+}
+const askBar = (s, busy) => `
+    <form class="askbar" data-form="ask">
+      <input name="q" maxlength="300" autocomplete="off" enterkeyhint="send" placeholder="${EN() ? "Type your question…" : s.grade >= 7 ? "พิมพ์คำถาม…" : "พิมพ์คำถามของหนู…"}" aria-label="${L("พิมพ์คำถาม", "Type a question")}">
+      <button type="submit" aria-label="${L("ส่งคำถาม", "Send question")}" ${busy ? "disabled" : ""}>${icon("send", 24)}</button>
+    </form>`;
 
 // ---------- 3. lesson: read, ask, photo ----------
 async function renderLesson(s, id) {
@@ -311,10 +353,7 @@ async function renderLesson(s, id) {
       ${l.suggested_questions.map((q) => `<button class="chip ${asked.has(q.th) ? "used" : ""}" data-ask="${esc(q.th)}" data-ask-en="${esc(q.en || "")}" ${busy ? "disabled" : ""}>${esc(EN() && q.en ? q.en : q.th)}</button>`).join("")}
     </div>
     <div class="chat">${chat.map(chatTurn).join("")}</div>
-    <form class="askbar" data-form="ask">
-      <input name="q" maxlength="300" autocomplete="off" enterkeyhint="send" placeholder="${EN() ? "Type your question…" : s.grade >= 7 ? "พิมพ์คำถาม…" : "พิมพ์คำถามของหนู…"}" aria-label="${L("พิมพ์คำถาม", "Type a question")}">
-      <button type="submit" aria-label="${L("ส่งคำถาม", "Send question")}" ${busy ? "disabled" : ""}>${icon("send", 24)}</button>
-    </form>
+    ${askBar(s, busy)}
     ${l.worksheet ? `<div class="dock">
       <button class="bigbtn" data-act="photo">${icon("camera", 28)} ${L("ถ่ายรูปใบงาน", "Photo of my worksheet")}</button>
     </div>` : ""}`);
@@ -326,9 +365,14 @@ function chatTurn(c) {
   if (c.pending) return q + `<div class="a">${ele("thinking", 56, "bob")}<div class="bub">${L("ครูช้างกำลังคิด", "Khru Chang is thinking")}<span class="thinking-dots"><i></i><i></i><i></i></span></div></div>`;
   if (c.err) return q + `<div class="a">${ele("encouraging", 56)}<div class="bub err">${esc(c.err)}</div></div>`;
   const r = c.r;
-  const out = !r.in_scope;
+  // D7: only source "none" (or an older box that sends no source) means "ask your teacher".
+  // An encyclopedia answer is also in_scope:false, but it is a real answer: show it normally.
+  const wiki = r.source === "encyclopedia";
+  const out = !r.in_scope && !wiki;
+  const shown = tx(r, "answer");
+  const chip = wiki ? `<span class="src-chip">${icon("book", 16)}${esc(L("จากสารานุกรม", "From the encyclopedia"))}${r.source_title ? `: ${esc(r.source_title)}` : ""}</span>` : "";
   return q + `<div class="a">${ele(r.mood || (out ? "encouraging" : "happy"), 56)}
-    <div class="bub ${out ? "ask-teacher" : ""}">${out ? `<b>${L("ถามครูนะ", "Ask your teacher")}</b>` : ""}${esc(tx(r, "answer"))}${playRow(r.audio_url)}</div></div>`
+    <div class="bub ${out ? "ask-teacher" : ""}">${out ? `<b>${L("ถามครูนะ", "Ask your teacher")}</b>` : ""}${chip}${esc(shown)}${homeCopy(r.answer_home, r.home_lang, shown)}${wiki ? `<span class="src-note">${L("ถ้าไม่แน่ใจ ถามครูได้นะ", "Not sure? Ask your teacher.")}</span>` : ""}${playRow(r.audio_url)}</div></div>`
     + (out ? `<div class="teacher-slot" data-qid="${esc(r.id)}">${teacherBubble(r.id, false)}</div>` : "");
 }
 
@@ -356,7 +400,7 @@ function stopReplyPoll() {
 }
 async function pollReplies(p) {
   if (replyPoll !== p) return;
-  if (location.hash !== lessonHash(p.sid, p.lid)) return stopReplyPoll(); // child left the lesson
+  if (location.hash !== chatHash(p.sid, p.lid)) return stopReplyPoll(); // child left the lesson
   if (!document.hidden) {
     try {
       const r = await fetch(`/api/replies?student_id=${enc(p.sid)}`, { cache: "no-store", signal: AbortSignal.timeout(5000) });
@@ -381,11 +425,13 @@ function gotReplies(sid, list) {
 async function ask(s, lessonId, question, questionEn) {
   question = question.trim();
   if (!question) return;
+  lessonId = lessonId || null; // D7: null = ask anything
   const chat = state.chat[key(s.id, lessonId)];
+  const rerender = () => (lessonId ? renderLesson(s, lessonId) : renderAsk(s));
   const turn = { q: question, qEn: questionEn || null, pending: true };
   chat.push(turn);
   freshUrl = null;
-  renderLesson(s, lessonId);
+  rerender();
   scrollToEnd();
   try {
     turn.r = await api("/api/ask", {
@@ -397,8 +443,8 @@ async function ask(s, lessonId, question, questionEn) {
   }
   turn.pending = false;
   if (turn.r) freshUrl = turn.r.audio_url; // no autoplay (Patrick): the child taps ▶, which pulses once
-  if (location.hash === lessonHash(s.id, lessonId)) {
-    renderLesson(s, lessonId);
+  if (location.hash === chatHash(s.id, lessonId)) {
+    rerender();
     scrollToEnd();
   }
 }
@@ -468,9 +514,9 @@ function renderResult(s, lessonId) {
       <div class="stars">${stars}</div></div>
     </section>
     <div class="items">
-      ${d.items.map((it) => it.type === "choice" ? choiceItem(it, ws) : mathItem(it)).join("")}
+      ${d.items.map((it) => it.type === "choice" ? choiceItem(it, ws, d.home_lang) : mathItem(it, d.home_lang)).join("")}
     </div>
-    <div class="cheer">${ele(d.mood || "encouraging", 86)}<div class="bub">${esc(tx(d, "feedback"))}${playRow(d.audio_url)}</div></div>
+    <div class="cheer">${ele(d.mood || "encouraging", 86)}<div class="bub">${esc(tx(d, "feedback"))}${homeCopy(d.feedback_home, d.home_lang, tx(d, "feedback"))}${playRow(d.audio_url)}</div></div>
     <div class="dock row-btns">
       <a class="ghost link" href="${esc(lessonHash(s.id, lessonId))}">${L("กลับไปบทเรียน", "Back to the lesson")}</a>
       <button class="ghost warm" data-act="photo">${L("ส่งใบงานใหม่", "Send another")}</button>
@@ -481,7 +527,7 @@ function renderResult(s, lessonId) {
 // child's answer goes on its own line as "x = 8 → x = 7" instead of being glued on with another "=".
 const isEquation = (q) => String(q).includes("=") && /x/i.test(q);
 const xVal = (a) => String(a).replace(/^\s*x\s*=\s*/i, "");
-function mathItem(it) {
+function mathItem(it, hl) {
   const eqn = isEquation(it.question);
   const val = (a) => esc(eqn ? `x = ${xVal(a)}` : a);
   const given = it.child_answer == null ? `<span class="blank">${L("(ว่าง)", "(blank)")}</span>`
@@ -496,11 +542,15 @@ function mathItem(it) {
         <div class="item wrong"><div class="row"><span class="n">${it.n}</span>
           <span class="eq">${line}</span>
           <span class="mark no" aria-label="${L("ผิด", "Wrong")}">${icon("cross")}</span></div>
-          ${tx(it, "explanation") ? `<div class="explain">${esc(tx(it, "explanation"))}</div>` : ""}</div>`;
+          ${explainBox(it, hl)}</div>`;
 }
 
+// A wrong item's explanation, with its home-language copy (D8) and, for practice, its own ▶.
+const explainBox = (it, hl, audio) => !tx(it, "explanation") ? ""
+  : `<div class="explain">${esc(tx(it, "explanation"))}${homeCopy(it.explanation_home, hl, tx(it, "explanation"))}${audio ? playRow(audio) : ""}</div>`;
+
 // A multiple-choice item (D6): the question, the option the child marked, the right one.
-function choiceItem(it, ws) {
+function choiceItem(it, ws, hl) {
   const src = ws && ws.items.find((i) => i.n === it.n);
   const opt = (k) => {
     const o = src && src.options && src.options.find((x) => x.key === k);
@@ -512,7 +562,7 @@ function choiceItem(it, ws) {
       <span class="qt">${esc(EN() && it.question_en ? it.question_en : it.question)}</span>
       <span class="mark ${it.correct ? "ok" : "no"}" aria-label="${it.correct ? L("ถูก", "Right") : L("ผิด", "Wrong")}">${icon(it.correct ? "tick" : "cross")}</span></div>
     <div class="pick">${L("หนูเลือก", "You picked")} ${picked}${it.correct ? "" : ` <span class="arrow">→</span> <span class="fix">${opt(it.correct_answer)}</span>`}</div>
-    ${!it.correct && tx(it, "explanation") ? `<div class="explain">${esc(tx(it, "explanation"))}</div>` : ""}</div>`;
+    ${it.correct ? "" : explainBox(it, hl)}</div>`;
 }
 
 // ---------- events ----------
@@ -546,7 +596,8 @@ app.addEventListener("submit", (ev) => {
   ev.preventDefault();
   const input = ev.target.elements.q;
   const { s, lessonId } = current();
-  if (input.value.trim() && !state.chat[key(s.id, lessonId)].some((c) => c.pending)) ask(s, lessonId, input.value);
+  const chat = state.chat[key(s.id, lessonId || null)];
+  if (input.value.trim() && chat && !chat.some((c) => c.pending)) ask(s, lessonId, input.value);
 });
 
 // Elephant listens while the child types.
