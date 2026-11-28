@@ -1,5 +1,7 @@
 # Khru Chang (ครูช้าง)
 
+[![tests](https://github.com/Hha21/TSIN_Codex_Hack_FLOODTOWER/actions/workflows/test.yml/badge.svg)](https://github.com/Hha21/TSIN_Codex_Hack_FLOODTOWER/actions/workflows/test.yml)
+
 **An offline AI teaching assistant for Thailand's small schools, built on a $249 Jetson Orin Nano Super dev kit (plus storage and one or two small OLEDs). It runs offline once lesson packs are loaded.**
 
 A Jetson box at the school runs its own WiFi. Children use any cheap phone to ask about today's lesson and to photograph their paper worksheets; the box marks the work and explains mistakes in simple spoken Thai, and the teacher sees who is stuck on what. Nothing leaves the school.
@@ -12,10 +14,10 @@ TSIN x OpenAI Codex Hackathon, 28 Nov 2026 · Track: Smart Cities and Global Con
 
 ## The problem
 
-- **About 15,000 Thai schools have fewer than 120 pupils** (World Bank, 2017). ([World Bank, 2017](https://blogs.worldbank.org/en/eastasiapacific/providing-better-education-children-thailand-s-small-schools))
-- **Around 64% of Thai primary schools are critically short of teachers** (World Bank, 2016), so one teacher often teaches several grades in one room. The same post counts more than 31,000 schools nationwide, including 3,259 isolated small schools. ([World Bank, 2016](https://blogs.worldbank.org/en/eastasiapacific/thailand-s-small-school-challenge-and-options-quality-education))
-- **Grade 6 pupils at small schools scored lower on O-NET in every subject in the 2024 academic year.** ([Thairath](https://en.thairath.co.th/scoop/infographic/2907838))
-- **The answer has been to merge small schools, but about 1,500 stand-alone schools can't be merged** (on islands or in highlands, with no other school within 6 km; EEF, 2024), so those children need help where they are. ([EEF, 2024](https://en.eef.or.th/2024/11/15/4-proposals-for-the-future-of-small-community-schools/))
+- **About 15,000 Thai schools have fewer than 120 pupils** ([World Bank, 2017](https://blogs.worldbank.org/en/eastasiapacific/providing-better-education-children-thailand-s-small-schools)).
+- **Around 64% of Thai primary schools are critically short of teachers**, so one teacher often teaches several grades in one room. The same post counts more than 31,000 schools nationwide, including 3,259 isolated small schools ([World Bank, 2016](https://blogs.worldbank.org/en/eastasiapacific/thailand-s-small-school-challenge-and-options-quality-education)).
+- **Grade 6 pupils at small schools scored lower on O-NET in every subject in the 2024 academic year** ([Thairath](https://en.thairath.co.th/scoop/infographic/2907838)).
+- **The answer has been to merge small schools, but about 1,500 stand-alone schools can't be merged** (on islands or in highlands, with no other school within 6 km), so those children need help where they are ([EEF, 2024](https://en.eef.or.th/2024/11/15/4-proposals-for-the-future-of-small-community-schools/)).
 
 Thailand already beams lessons to these classrooms by satellite (DLTV, since 1995; we have no affiliation with DLTV, OBEC or the World Bank), but only one way: children can watch, not ask. And most consumer AI needs users aged 13+.
 
@@ -24,10 +26,10 @@ Thailand already beams lessons to these classrooms by satellite (DLTV, since 199
 - **Kids' app** (a web page the box serves; nothing to install). A child picks their name, then:
   - **asks about today's lesson** and gets a short Thai answer, as text and speech. It answers from the lesson text first; if the lesson doesn't cover it, from an offline copy of Thai Wikipedia on the box, with the article named to the child (a "จากสารานุกรม: <title>" chip under the answer) and in the teacher's feed (D7). Anything else gets a kind "ask your teacher" (ถามครูนะ) and is flagged to the teacher;
   - **photographs a paper worksheet**. The box reads it, marks every item, explains each mistake ("forgot to carry the ten") and speaks the feedback. Blurry or wrong page: "please take the photo again", never a guess;
-  - **practises to mastery** after a mistake: three new questions aimed at that mistake, generated and marked by code (never by the model); three right in a row counts as mastered (D9);
+  - **practises to mastery** after a maths mistake: three new questions aimed at that mistake, generated and marked by code (never by the model); three right in a row counts as mastered (D9). Multiple-choice subjects don't have practice yet;
   - switches between Thai and English with one tap.
 - **Teacher dashboard**. Every child in the room across grades ป.1 to ม.3, their latest score, what each is **stuck on**, and a live activity feed. Flagged questions can be **answered from the dashboard** (decision D5): the reply appears under the child's question as a "ครูตอบแล้ว" (teacher answered) bubble, with spoken Thai. English subtitles throughout. A **teacher's briefing** at the top groups children who are stuck on the same skill and suggests a short activity for each group: the small model writes the wording, code checks that every name and number in it comes from the box's data, and a code template is used otherwise (D10).
-- **The box**. An SSD1306 OLED shows Khru Chang's elephant face with moods (idle, listening, thinking, happy, encouraging) plus a status line (grade and subject, star score such as "4/5", the WiFi name), and rotates through QR codes to join the WiFi and open the app. One screen or two; the dashboard mirrors it.
+- **The box**. An SSD1306 OLED shows Khru Chang's elephant face with moods (idle, listening, thinking, happy, encouraging) plus a status line (grade and subject, star score such as "4/5", the WiFi name), and rotates through QR codes to join the WiFi and open the app. One screen or two; the dashboard mirrors it, as a live 3D model of the box (three.js) that falls back to a flat 2D mirror if WebGL is missing.
 - **Offline**. The model, the voice, the lessons and the children's data all live on the box. The frontends load nothing from the internet.
 
 ## How it works
@@ -82,7 +84,7 @@ flowchart LR
 | Backend | Python 3.10 on the Jetson, FastAPI + uvicorn, python-multipart, Pillow, qrcode | `requirements.txt`; Ollama client is stdlib only (`backend/llm.py`) |
 | Speech | sherpa-onnx (CPU) + prebuilt `vits-mms-tha` Thai voice (Meta MMS) | voice licence **CC-BY-NC-4.0**: fine for a hackathon, not for a commercial deployment |
 | OLED driver | SSD1306 driver from `~/jetson-lab/oledkit` (not in this repo) | `KC_OLEDKIT`; skipped quietly if no screens |
-| Frontends | Plain HTML/CSS/JS, no build step, no external URLs, system fonts | served by the backend at `/` and `/teacher/` |
+| Frontends | Plain HTML/CSS/JS, no build step, no external URLs, system fonts | served by the backend at `/` and `/teacher/`; the dashboard's 3D box uses three.js r179 (MIT), vendored under `frontend/teacher/vendor/three/`, no CDN |
 | Tests | pytest (+ httpx for the FastAPI test client) | `requirements-dev.txt`; over 200 tests |
 
 ## Screenshots
@@ -206,7 +208,7 @@ Two people, each working with AI coding agents, split along a written contract.
 - **Harry: the box and its AI pipeline** (backend API and mock, vision read, code marking, Thai TTS, OLED face, Jetson setup, benchmark tools), built with **Codex agents orchestrated by Claude**.
 - **Patrick: what people use and the story** (kids' app, teacher dashboard, 18 lesson packs and printable worksheets, the deck), built with **Claude Code agents**.
 - **The contract first**: [`API.md`](API.md) fixed every endpoint, JSON shape and content format before code, and the mock implemented it exactly, so the frontends were built in parallel without the Jetson. Changes to the contract were logged as decisions ([D1-D12](API.md#9-decision-log)), e.g. widening grades to ม.3, multiple-choice marking, teacher replies, the offline encyclopedia.
-- **PRs, AI code review and QC**: Patrick's side landed through pull requests reviewed by AI agents and checked by hand before merging (D4).
+- **PRs, AI code review and QC**: Patrick's side landed through pull requests, reviewed by an AI agent in the session before each PR was opened and checked by hand before merging (D4). The review notes are not on GitHub.
 - **Tests**: over 200 automated pytest tests guard the marking rules, error classification, lesson-pack checks and the teacher-reply flow; the backend also refuses to start on an invalid lesson pack.
 - **Pre-existing code**: the low-level SSD1306 OLED driver (`oledkit`, in `~/jetson-lab/oledkit`, not in this repo) is pre-existing personal code, written and tested before the hackathon. The elephant face, moods, status line and QR pages (`backend/display.py`) were written today.
 - **Evidence**: [`docs/ai-build.md`](docs/ai-build.md) maps each part to its owner, the agents used, and the commits and PRs.
