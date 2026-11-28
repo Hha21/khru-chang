@@ -31,12 +31,14 @@
   // English for the box's OLED lines, which the backend sends in Thai only.
   const SUBJ_EN = { "คณิต": "math", "วิทย์": "science", "ไทย": "Thai", "อังกฤษ": "English" };
   const LINE2_EN = { "กำลังคิด...": "thinking…", "ตอบแล้ว!": "answered!", "ถามครูนะ": "ask your teacher",
-    "กำลังตรวจ...": "marking the worksheet…", "ถ่ายใหม่นะ": "take the photo again", "ครูตอบแล้ว!": "teacher replied!" };
+    "กำลังตรวจ...": "marking the worksheet…", "ถ่ายใหม่นะ": "take the photo again", "ครูตอบแล้ว!": "teacher replied!", "สวัสดี": "hello" };
+  const LINE1_EN = { "ครูช้าง": "Khru Chang" };
   const hasThai = (t) => /[\u0E00-\u0E7F]/.test(t);
   function boxEn(l1, l2) {
     const out = [];
     const m = /^(ป|ม)\.(\d+)\s*(.*)$/.exec(l1 || "");
     if (m) out.push(`${m[1] === "ป" ? "Grade" : "M."} ${m[2]}${m[3] ? " " + (SUBJ_EN[m[3]] || m[3]) : ""}`);
+    else if (LINE1_EN[l1]) out.push(LINE1_EN[l1]);
     else if (l1 && !hasThai(l1)) out.push(l1);
     const t = String(l2 || "").trim(), sc = /^\u2B50\uFE0F?\s*(\d+\/\d+)$/.exec(t);
     if (sc) out.push(`worksheet score ${sc[1]}`);
