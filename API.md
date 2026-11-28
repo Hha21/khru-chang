@@ -29,7 +29,7 @@ This file is the boundary between the two halves of the project. If something he
 - **JSON** is UTF-8, and Thai text is sent as-is. IDs are strings. Times are ISO 8601 with a timezone, e.g. `2026-11-28T13:05:12+00:00`.
 - **Grades** are integers 1–9: 1–6 mean ป.1–ป.6 (Prathom 1–6), 7–9 mean ม.1–ม.3 (Mattayom 1–3, taught at small "ขยายโอกาส" opportunity-expansion schools). See decision D1 in §9.
 - **Every text the box writes comes in Thai and English** (`*_th`, `*_en`). Children see Thai. English is for the demo subtitles on the dashboard.
-- **It's slow on purpose.** Design estimates for UI timeouts, not measurements: `/api/ask` about 2–5 s and `/api/worksheet` about 5–20 s on the Jetson (speed is one of the unmeasured benchmark metrics; the only morning measurement is in the plan §5). The mock waits for a similar time. Show a "thinking" state, ideally the elephant thinking, and use a **60 s** timeout.
+- **It's slow on purpose.** Design estimates for UI timeouts, not measurements: `/api/ask` about 2–5 s and `/api/worksheet` about 5–20 s on the Jetson (the only speed measurements: the morning one in the plan §5, and one synthetic-photo run of the box reader at 3.3 s per sheet, f4ba629). The mock waits for a similar time. Show a "thinking" state, ideally the elephant thinking, and use a **60 s** timeout.
 - **Errors** use an HTTP 4xx/5xx status with this body:
   ```json
   {"detail": {"code": "student_not_found", "message_en": "Unknown student", "message_th": "ไม่พบชื่อนักเรียน"}}
@@ -315,6 +315,7 @@ Optional `home_lang`: `"th"` (default), `"ms"`, `"my"` or `"en"` (D8, **parked**
 - At most 6 questions, a clear box for each answer, black on white, Arabic digits.
 - Leave margins so a slightly crooked phone photo still contains the whole page.
 - Multiple choice (D6): the question, then its options printed as `ก)` `ข)` `ค)` `ง)`, each with an empty circle in front. The child colours in (or marks) the circle of one option. `content/worksheets/build.py` prints both kinds.
+- Why the boxes matter: on maths sheets `backend/boxes.py` (OpenCV) finds the same-size answer boxes in reading order and decides blank vs written by measuring ink, so code, not the model, decides a box is empty. `reader.py` sends the model only a strip of the cut-out written boxes with their question numbers (no question text), and falls back to whole-page reading if the box count doesn't match. Keep the boxes the same size and clear of other marks (f4ba629).
 
 ## 7. Milestones
 

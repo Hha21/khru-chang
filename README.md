@@ -51,7 +51,8 @@ flowchart LR
       Q4 --> Q5["teacher replies: POST /api/teacher/reply<br/>child sees it via GET /api/replies"]
     end
     subgraph WS["Worksheet path: POST /api/worksheet"]
-      W0["photo, resized in the browser"] --> W1["reader.py: gemma vision READS<br/>each handwritten answer / marked option"]
+      W0["photo, resized in the browser"] --> WB["boxes.py: CODE (OpenCV) finds the answer boxes,<br/>decides blank vs written, cuts them out"]
+      WB --> W1["reader.py: gemma vision READS only the<br/>cut-out handwriting (whole page as fallback)"]
       W1 --> W2["marking.py: CODE recomputes the answer,<br/>marks it, classifies the error"]
       W2 --> W3["Thai + English explanation built from<br/>code-supplied values (fixed templates)"]
     end
@@ -68,7 +69,7 @@ flowchart LR
 ```
 
 - **Ask path** (`backend/tutor.py`): the system prompt carries the lesson text and tells the model to answer only from it; a JSON schema forces `in_scope`. If the lesson doesn't cover the question, `backend/encyclopedia.py` searches an offline Thai Wikipedia (`wikipedia_th_all_mini`, on the box) and the model answers from the article found, with `source: "encyclopedia"` and the article title shown to the child (a "จากสารานุกรม: <title>" chip) and in the teacher's feed (D7). Otherwise, or if the answer is empty or not mostly Thai script, the child gets the fixed "ask your teacher" reply and the question is flagged.
-- **Worksheet path**: the browser resizes the photo (longest side 1280 px), the server downscales again to 1024 px for the Jetson's memory, and `reader.py` asks the vision model only to *copy* what the child wrote (or which circle they marked) and whether each box is empty. `marking.py` parses the printed question (`a + b`, `a - b`, `a × b`, `a ÷ b`, linear equations in x), recomputes the answer and classifies the error: `forgot_carry`, `forgot_borrow`, `off_by_one`, `swapped_digits`, `wrong_operation`, `times_table`, `sign_error`, `blank`, `other`; multiple-choice items get `wrong_choice` and an explanation that quotes the lesson's own evidence sentence.
+- **Worksheet path**: the browser resizes the photo (longest side 1280 px), the server downscales again to 1024 px for the Jetson's memory, and on maths sheets `boxes.py` (OpenCV) finds the answer boxes in reading order and decides blank vs written by measuring ink, so code, not the model, decides a box is empty. `reader.py` then gives the vision model one strip of the cut-out written boxes, each with its question number and no question text, so there is nothing for it to solve; it only *copies* the handwriting. If the box count doesn't match the sheet, it falls back to whole-page reading, where the model copies each answer (or which circle was marked). This change came from a finding: the whole-page reader filled empty boxes with the correct answer on 4 of 6 sheet types, because it could see the printed question ([f4ba629](https://github.com/Hha21/TSIN_Codex_Hack_FLOODTOWER/commit/f4ba629)). `marking.py` parses the printed question (`a + b`, `a - b`, `a × b`, `a ÷ b`, linear equations in x), recomputes the answer and classifies the error: `forgot_carry`, `forgot_borrow`, `off_by_one`, `swapped_digits`, `wrong_operation`, `times_table`, `sign_error`, `blank`, `other`; multiple-choice items get `wrong_choice` and an explanation that quotes the lesson's own evidence sentence.
 - **Explanations**: on `main` the shipped explanations are code-built Thai/English templates filled with code-computed values (the column walk, the carry, the right answer). The plan's step of letting the small LLM reword them, with a fact check and the template as fallback, is not wired into the request path; the templates are what children hear. Because the sentences are known in advance, `tts.py` pre-synthesises them at startup so spoken feedback is instant.
 - **Speech**: `thai_speech.py` turns digits and maths symbols into Thai words (the MMS voice only knows Thai letters), then sherpa-onnx synthesises on the CPU. Audio is played by the browser (the Jetson has no audio jack).
 - **State**: `store.py` keeps attempts, the feed, teacher replies and the OLED state **in memory** (lost on restart, fine for a demo). Worksheet photos are marked in memory and not saved; with `KC_KEEP_PHOTOS=1` they are kept in `runtime/photos/` as benchmark data (off by default, because a worksheet carries the child's written name; D12).
@@ -81,7 +82,7 @@ flowchart LR
 | Hardware | NVIDIA Jetson Orin Nano Super Developer Kit ($249), 1-2 SSD1306 128x64 I2C OLEDs | 7-25 W; no camera or speaker needed |
 | Model runtime | Ollama 0.40.19 on port 11435 | `KC_OLLAMA`, default `http://127.0.0.1:11435` |
 | Model | `gemma4:e2b-it-qat` (4.3 GB; vision + text, Thai) | `KC_MODEL`; chosen over qwen3.5:4b/2b and gemma3:4b in on-box tests (plan §5) |
-| Backend | Python 3.10 on the Jetson, FastAPI + uvicorn, python-multipart, Pillow, qrcode | `requirements.txt`; Ollama client is stdlib only (`backend/llm.py`) |
+| Backend | Python 3.10 on the Jetson, FastAPI + uvicorn, python-multipart, Pillow, qrcode, numpy + OpenCV (answer-box finder, imported lazily so the mock runs without them) | `requirements.txt`; Ollama client is stdlib only (`backend/llm.py`) |
 | Speech | sherpa-onnx (CPU) + prebuilt `vits-mms-tha` Thai voice (Meta MMS) | voice licence **CC-BY-NC-4.0**: fine for a hackathon, not for a commercial deployment |
 | OLED driver | SSD1306 driver from `~/jetson-lab/oledkit` (not in this repo) | `KC_OLEDKIT`; skipped quietly if no screens |
 | Frontends | Plain HTML/CSS/JS, no build step, no external URLs, system fonts | served by the backend at `/` and `/teacher/`; the dashboard's 3D box uses three.js r179 (MIT), vendored under `frontend/teacher/vendor/three/`, no CDN |
@@ -139,7 +140,7 @@ Open `http://localhost:8000/` (kids' app), `/teacher/` (dashboard), `/docs` (API
 OLLAMA_HOST=127.0.0.1:11435 ollama serve &
 OLLAMA_HOST=127.0.0.1:11435 ollama pull gemma4:e2b-it-qat
 # 2. Thai voice: sherpa-onnx + vits-mms-tha (from the sherpa-onnx tts-models release) in ~/khru-models/vits-mms-tha
-pip install -r requirements.txt sherpa-onnx libzim
+pip install -r requirements.txt numpy opencv-python-headless sherpa-onnx libzim
 # 2b. Offline Thai Wikipedia (D7): wikipedia_th_all_mini_2026-09.zim (599 MB) from the Kiwix library
 #     (download.kiwix.org/zim/wikipedia/) into ~/khru-models/wiki/. Without it, /api/health shows
 #     "wiki": false and every question the lesson doesn't cover goes to the teacher.
@@ -175,7 +176,8 @@ backend/            FastAPI app, runs on the Jetson
   practice.py       code-generated practice questions (D9)
   briefing.py       teacher's briefing, names and numbers checked by code (D10)
   translate.py      home-language copies, number-checked (D8, parked)
-  reader.py         vision model reads the worksheet photo (reading only)
+  boxes.py          OpenCV: finds answer boxes, decides blank vs written, cuts them out
+  reader.py         vision model reads the cut-out boxes (reading only), whole-page fallback
   marking.py        deterministic marking, error types, explanations, speech text
   tts.py            sherpa-onnx Thai TTS, segment cache, precompute
   thai_speech.py    numbers and maths symbols -> Thai words for the voice
@@ -227,8 +229,8 @@ Two people, each working with AI coding agents, split along a written contract.
 ## Limits and roadmap
 
 - **The Thai has not yet been reviewed by a native speaker.** Treat all Thai text (lessons, templates, answers, the voice) as unreviewed; review by a Thai-speaking mentor is the next step.
-- **Benchmark in progress; no numbers yet.** Method: a test set of handwritten worksheets, scored on reading accuracy, marking accuracy and seconds per worksheet on the box.
-- **Reading is not benchmarked yet.** The vision model reading handwriting and circled options has only been tried on synthetic photos and a few real ones; accuracy on real children's handwriting is unmeasured. Earlier tests showed it misreads Thai labels, which is why printed questions come from the lesson pack, not the photo.
+- **Benchmark: synthetic photos only, one run on the Jetson.** 16 synthetic photos over 6 sheet types (`tools/make_test_worksheets.py`, scored by `tools/bench_reader.py`): 92/92 answers correct (was 87/92 with the whole-page reader), every blank detected, 3.3 s per sheet (was 5.5 s); reported in [f4ba629](https://github.com/Hha21/TSIN_Codex_Hack_FLOODTOWER/commit/f4ba629). The raw run output is not in the repo.
+- **Real children's handwriting is not yet measured.** Beyond the synthetic set, the reader has only been tried on a few real photos; accuracy on real children's handwriting is unmeasured. Earlier tests showed it misreads Thai labels, which is why printed questions come from the lesson pack, not the photo.
 - **LLM-reworded explanations are not wired in**; children hear the code templates.
 - **TTS licence**: the MMS Thai voice is CC-BY-NC-4.0; a deployment needs a commercially licensed Thai voice.
 - **State is in memory**; a restart clears the day's attempts.

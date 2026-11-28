@@ -1,7 +1,7 @@
 # Khru Chang (ครูช้าง): pitch script and Q&A prep
 
-3:00 pitch: about 285 spoken words plus a 60-second live demo on slide 6. This file is the current text. The deck's speaker notes (and slides 5 and 10) are an older draft that differs in four places: slide 5's "$249" (on the slide and in its notes) and "a few seconds per answer" (speed is not measured; the box is built on a $249 dev kit plus storage and OLEDs), slide 10's "$249 per school" and "Subjects beyond maths" tile (worksheets in science, Thai and English are already marked, D6), the slide 6 notes' demo question, and the close slide's Q&A answers 4, 7 and 10. Where they differ, this file is right.
-Slide 8 states the benchmark method only: there are no benchmark numbers yet. The Thai has not yet been reviewed by a native speaker.
+3:00 pitch: about 285 spoken words plus a 60-second live demo on slide 6. This file is the current text. The deck's speaker notes (and slides 5 and 10) are an older draft that differs in these places: slide 5's "$249" (on the slide and in its notes) and "a few seconds per answer" (speed is not measured; the box is built on a $249 dev kit plus storage and OLEDs), slide 10's "$249 per school" and "Subjects beyond maths" tile (worksheets in science, Thai and English are already marked, D6), the slide 6 notes' demo question, slide 8's "no numbers yet" (there is now one synthetic run, below), slide 9's "AI code review" (the review ran in the agent session; the notes are not on GitHub), and the close slide's Q&A answers 4, 7, 9 and 10. Where they differ, this file is right.
+Slide 8 now gives one scoped result: synthetic photos only, one run on the Jetson (commit f4ba629); real children's handwriting is not yet measured. The Thai has not yet been reviewed by a native speaker.
 
 | # | Slide | Time | Length |
 |---|---|---|---|
@@ -47,7 +47,7 @@ Backup: the recorded demo video.
 The model reads the photo; plain code marks it and builds the Thai explanation, so no free-text AI reaches a child for marking.
 
 **8. Benchmark: in progress (2:20–2:32)**
-Our benchmark is in progress, so there are no numbers yet. The method: a test set of handwritten worksheets, scored on reading accuracy, marking accuracy and seconds per worksheet on the box. And to be plain: the Thai hasn't yet been reviewed by a native speaker; that review is our next step.
+One run on the box, synthetic photos only: 92 of 92 answers right, every blank caught, 3.3 seconds a sheet. Code finds the boxes and spots the blanks; the model only reads the handwriting. Real children's handwriting is not measured yet. And to be plain: the Thai hasn't yet been reviewed by a native speaker; that review is our next step.
 
 **9. Use of AI to build it (2:32–2:40)**
 Codex agents built the box's pipeline, Claude Code agents built the apps and lessons, and the box runs its own model.
