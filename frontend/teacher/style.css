@@ -179,6 +179,7 @@ tr.flash td{animation:flash 1.6s ease-out}
   .body{grid-template-columns:minmax(0,1fr) 380px}
   .oled{width:auto;flex:1;min-width:0}
   .meta{gap:14px}
+  th .en-inline{display:block;margin-left:0;line-height:1.2}
 }
 @media (prefers-reduced-motion:reduce){
   .live.ok .dot,tr.flash td,.feed li.new{animation:none}
