@@ -3,6 +3,8 @@
 3:00 pitch: about 285 spoken words plus a 60-second live demo on slide 6. Speaker notes in the PPTX predate the corrections below; this file is authoritative.
 Slide 8 now gives one scoped result: synthetic maths photos only, one run on the Jetson (commit f4ba629); real children's handwriting is not yet measured. The Thai has not yet been reviewed by a native speaker.
 
+**v2 deck (`khru-chang-pitch-v2.pptx`/`.pdf`, 14 slides)** adds three slides without adding beats; slide numbers below are the original 11. New 6 *The real box* (photo of the prototype; show while finishing slide 5), new 8 *Scan to try Khru Chang* (two QR codes: join the WiFi, open the app; keep up while judges join, during the demo), new 12 *How it goes together* (labelled exploded render, about 5 s before Impact: seven printed parts, four jumper wires, two screws, not yet test-printed). Each has speaker notes.
+
 | # | Slide | Time | Length |
 |---|---|---|---|
 | 1 | One teacher, six grades | 0:00–0:12 | 12 s |
