@@ -576,6 +576,83 @@
     } catch { setTimeout(loadStudents, 5000); }
   }
 
+  // ---------- D15 family codes ----------
+  // GET /api/family/codes is teacher-only: same X-Teacher-Key + inline 401 prompt as reply/reset.
+  async function teacherGet(url, timeoutMs, parent, before) {
+    for (;;) {
+      const key = getKey() || keyMemo;
+      const r = await fetch(url, { headers: key ? { "X-Teacher-Key": key } : {}, signal: AbortSignal.timeout(timeoutMs) });
+      if (r.status !== 401) return r;
+      const entered = await askKey(parent, before, !!key);
+      if (entered === null) return r;
+      keyMemo = entered; setKey(entered);
+    }
+  }
+  // The QR comes from the box as an SVG string: keep only the <svg> element, drop scripts/handlers.
+  function safeSvg(s) {
+    const m = /<svg[\s\S]*<\/svg>/i.exec(String(s || ""));
+    if (!m) return "";
+    return m[0].replace(/<script[\s\S]*?<\/script>/gi, "").replace(/\son\w+\s*=\s*("[^"]*"|'[^']*')/gi, "");
+  }
+  const fam = $("fam"), famBody = $("fam-body"), famBig = $("fam-big");
+  let famCodes = null;
+  function famClose() { fam.hidden = true; famBig.hidden = true; document.body.classList.remove("fam-on"); $("fam-btn").focus(); }
+  function famRender() {
+    if (!famCodes) return;
+    const byGrade = new Map();
+    for (const c of famCodes) (byGrade.get(c.grade) || byGrade.set(c.grade, []).get(c.grade)).push(c);
+    famBody.innerHTML = [...byGrade.keys()].sort((a, b) => a - b).map((g) => `
+      <section class="fam-grade"><h3>${gradeTh(g)}<span class="en-inline">${gradeEn(g)}</span></h3>
+        <div class="fam-grid">${byGrade.get(g).map((c) => {
+          const r = roster[str(c.student_id)] || {};
+          return `<div class="fam-kid">
+            <div class="fk-who">${avatar(r.avatar, c.name, 36)}<b>${esc(c.name)}</b><span class="en">${esc(c.name_en)}</span></div>
+            <div class="fk-qr">${safeSvg(c.qr_svg)}</div>
+            <div class="fk-code" aria-label="code">${esc(c.code)}</div>
+            <button class="ghost fk-big" type="button" data-big="${esc(c.student_id)}">ขยาย<span class="en-inline">show big</span></button>
+          </div>`; }).join("")}</div></section>`).join("");
+  }
+  function famShowBig(id) {
+    const c = (famCodes || []).find((x) => str(x.student_id) === id);
+    if (!c) return;
+    const r = roster[str(c.student_id)] || {};
+    famBig.innerHTML = `<div class="fb-card">
+      <div class="fb-who">${avatar(r.avatar, c.name, 56)}<div><b>${esc(c.name)}</b><span class="en">${esc(c.name_en)} · ${gradeEn(c.grade)}</span></div></div>
+      <div class="fb-qr">${safeSvg(c.qr_svg)}</div>
+      <div class="fb-code">รหัสครอบครัว<b>${esc(c.code)}</b><span class="en">family code</span></div>
+      <div class="fb-url">${esc(c.url)}</div>
+      <button class="send" type="button" id="fb-close">กลับ<span class="en-inline">back</span></button></div>`;
+    famBig.hidden = false;
+    $("fb-close").focus();
+  }
+  async function famOpen() {
+    fam.hidden = false; document.body.classList.add("fam-on");
+    famBody.innerHTML = `<p class="fam-wait">กำลังโหลด…<span class="en-inline">loading…</span></p>`;
+    $("fam-close").focus();
+    try {
+      const r = await teacherGet("/api/family/codes", 10000, famBody, null);
+      if (r.status === 401) { famBody.innerHTML = `<p class="fam-wait">ต้องใช้รหัสครู<span class="en-inline">teacher key needed</span></p>`; return; }
+      if (!r.ok) throw new Error(r.status);
+      famCodes = await r.json();
+      famRender();
+    } catch {
+      famBody.innerHTML = `<p class="fam-wait err">โหลดรหัสไม่สำเร็จ ลองใหม่<span class="en-inline">couldn't load the codes, try again</span></p>`;
+    }
+  }
+  $("fam-btn").addEventListener("click", famOpen);
+  $("fam-close").addEventListener("click", famClose);
+  $("fam-print").addEventListener("click", () => window.print());
+  fam.addEventListener("click", (e) => {
+    const big = e.target.closest("[data-big]");
+    if (big) famShowBig(big.dataset.big);
+    else if (e.target.closest("#fb-close")) { famBig.hidden = true; famBody.querySelector(`[data-big]`)?.focus(); }
+    else if (e.target === fam) famClose();
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape" || fam.hidden) return;
+    if (!famBig.hidden) famBig.hidden = true; else famClose();
+  });
+
   setLive("wait");
   renderDate();
   loadTopics();

@@ -112,6 +112,7 @@
       <div class="active"><b id="active-count">–</b><span class="en">active in the last 15 min</span></div>
       <span class="live" id="live"><i class="dot"></i><span id="live-th">กำลังเชื่อมต่อ</span><span class="en-inline" id="live-en">connecting</span></span>
       <button class="toggle" id="subs" type="button" aria-pressed="true">ซับ EN<span class="en-inline">subtitles</span><i class="sw" aria-hidden="true"></i></button>
+      <button class="ghost fam-open" id="fam-btn" type="button" aria-haspopup="dialog">รหัสครอบครัว<span class="en-inline">family codes</span></button>
       <div class="reset" id="reset">
         <button class="ghost" id="reset-btn" type="button">รีเซ็ตเดโม<span class="en-inline">reset demo</span></button>
         <span class="confirm" hidden>
@@ -162,6 +163,20 @@
       </section>
     </aside>
   </div>
+</div>
+
+<!-- D15 family codes: each child's 4-digit code and QR for the family view (/family/). Opened on demand only. -->
+<div class="fam" id="fam" hidden>
+  <div class="fam-card" role="dialog" aria-modal="true" aria-labelledby="fam-h">
+    <div class="fam-top">
+      <h2 id="fam-h">รหัสครอบครัว<span class="en-inline">family codes</span></h2>
+      <p class="fam-note">ให้ครอบครัวสแกน QR ด้วยมือถือที่ต่อ WiFi KhruChang หรือเปิดหน้าครอบครัวแล้วใส่รหัส 4 ตัว<span class="en">Families scan the QR on a phone joined to the KhruChang WiFi, or open the family page and type the 4-digit code.</span></p>
+      <button class="ghost" id="fam-print" type="button">พิมพ์<span class="en-inline">print</span></button>
+      <button class="ghost" id="fam-close" type="button">ปิด<span class="en-inline">close</span></button>
+    </div>
+    <div class="fam-body" id="fam-body" aria-live="polite"></div>
+  </div>
+  <div class="fam-big" id="fam-big" hidden></div>
 </div>
 
 <script src="avatars.js"></script>
