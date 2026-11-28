@@ -30,6 +30,7 @@ const MOODS = ["idle", "listening", "thinking", "happy", "encouraging"];
 const ele = (mood, w = 84, cls = "") =>
   `<svg class="ele ${cls}" width="${w}" height="${Math.round(w * 112 / 120)}" aria-hidden="true"><use href="#ele-${MOODS.includes(mood) ? mood : "idle"}"/></svg>`;
 const icon = (id, size = 16) => `<svg width="${size}" height="${size}" aria-hidden="true"><use href="#${id}"/></svg>`;
+const avatar = (s, size) => window.KCAvatars.svg(s.avatar, size, s.name);
 const student = (id) => (state.students || []).find((s) => s.id === id);
 const enc = encodeURIComponent;
 const kidHash = (sid) => `#/s/${enc(sid)}`;
@@ -184,7 +185,7 @@ function renderFatal(msg) {
 const topbar = (s, backHash, sub) => `
   <div class="topbar">
     <a class="back" href="${backHash}" aria-label="ย้อนกลับ">${icon("back")}</a>
-    <span class="mini-av">${esc(s.avatar)}</span>
+    <span class="mini-av">${avatar(s, 32)}</span>
     <div class="who">${esc(s.name)}<small>${esc(sub)}</small></div>
     <button class="switch" data-act="switch">เปลี่ยนคน</button>
   </div>`;
@@ -206,7 +207,7 @@ function renderPicker() {
     <div class="kids">
       ${list.map((s) => `
         <button class="kid" data-pick="${esc(s.id)}" aria-pressed="${state.picked === s.id}">
-          <span class="av" style="background:${AV_BG[all.indexOf(s) % AV_BG.length]}">${esc(s.avatar)}</span>
+          <span class="av" style="background:${AV_BG[all.indexOf(s) % AV_BG.length]}">${avatar(s, 52)}</span>
           <b>${esc(s.name)}</b><small>${esc(s.name_en)} · ${gradeLabel(s.grade)}</small>
         </button>`).join("")}
     </div>
