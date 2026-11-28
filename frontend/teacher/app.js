@@ -13,7 +13,7 @@
 
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const gradeTh = (g) => (g <= 6 ? `ป.${g}` : `ม.${g - 6}`);
-  const gradeEn = (g) => (g <= 6 ? `Grade ${g}` : `Grade ${g} (M.${g - 6})`);
+  const gradeEn = (g) => (g <= 6 ? `P.${g}` : `M.${g - 6}`); // same ป./ม. convention as the kids app
   const hhmm = (iso) => new Date(iso).toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit", hour12: false });
 
   function ago(iso, now) {
@@ -37,7 +37,7 @@
   function boxEn(l1, l2) {
     const out = [];
     const m = /^(ป|ม)\.(\d+)\s*(.*)$/.exec(l1 || "");
-    if (m) out.push(`${m[1] === "ป" ? "Grade" : "M."} ${m[2]}${m[3] ? " " + (SUBJ_EN[m[3]] || m[3]) : ""}`);
+    if (m) out.push(`${m[1] === "ป" ? "P." : "M."}${m[2]}${m[3] ? " " + (SUBJ_EN[m[3]] || m[3]) : ""}`);
     else if (LINE1_EN[l1]) out.push(LINE1_EN[l1]);
     else if (l1 && !hasThai(l1)) out.push(l1);
     const t = String(l2 || "").trim(), sc = /^\u2B50\uFE0F?\s*(\d+\/\d+)$/.exec(t);
@@ -59,6 +59,7 @@
     worksheet: ["ส่งใบงาน", "worksheet"],
     flagged: ["ถามนอกบทเรียน", "needs you"],
   };
+  const ANSWERED = ["ตอบแล้ว", "answered"];
 
   // ---------- state ----------
   let seen = new Set(store.get("kc.seenFlags", []));
@@ -78,11 +79,16 @@
   }
 
   // ---------- subtitles toggle ----------
+  // Every visible English string sits under this toggle: .en / .en-inline spans via CSS, the reply
+  // placeholder here (an attribute, so CSS can't hide half of it).
   const subs = $("subs");
+  const subsOn = () => subs.getAttribute("aria-pressed") === "true";
+  const replyPh = () => (subsOn() ? "ตอบ… / Reply…" : "ตอบ…");
   function applySubs(on) {
     document.body.classList.toggle("no-en", !on);
     subs.setAttribute("aria-pressed", String(on));
     store.set("kc.subs", on);
+    for (const inp of document.querySelectorAll(".reply-form input")) inp.placeholder = replyPh();
   }
   applySubs(store.get("kc.subs", true));
   subs.addEventListener("click", () => applySubs(subs.getAttribute("aria-pressed") !== "true"));
@@ -91,7 +97,7 @@
   const resetBtn = $("reset-btn"), confirmEl = document.querySelector("#reset .confirm");
   let resetTimer;
   function showConfirm(on) {
-    resetBtn.hidden = on; confirmEl.hidden = !on;
+    resetBtn.style.visibility = on ? "hidden" : ""; confirmEl.hidden = !on; // overlay: header height stays put
     $("reset-err").hidden = true;
     clearTimeout(resetTimer);
     if (on) { $("reset-no").focus(); resetTimer = setTimeout(() => showConfirm(false), 8000); }
@@ -248,20 +254,21 @@
   // D5: a flagged question gets a reply box; once answered it unpins and shows the reply.
   const drafts = new Map(); // feed id -> unsent reply text, survives re-renders
   const replyForm = (f) => `<form class="reply-form" data-reply="${esc(f.id)}">
-      <input name="answer" type="text" autocomplete="off" required placeholder="ตอบเป็นไทยหรืออังกฤษ / reply in Thai or English" aria-label="คำตอบของครู (teacher's reply)">
+      <input name="answer" type="text" autocomplete="off" required placeholder="${replyPh()}" aria-label="คำตอบของครู (teacher's reply)">
       <button class="send" type="submit">ส่ง<span class="en-inline">Send</span></button>
       <span class="err" role="alert" hidden>ส่งไม่สำเร็จ<span class="en-inline">not sent, try again</span></span></form>`;
   const replyShown = (f) => `<div class="reply-done"><span class="rl">ครูตอบแล้ว<span class="en-inline">you replied</span></span>${esc(f.reply_th)}${f.reply_en && f.reply_en !== f.reply_th ? `<span class="en">${esc(f.reply_en)}</span>` : ""}</div>`;
 
   function feedItem(f, av, pinned) {
-    const k = KINDS[f.kind] || [f.kind, f.kind];
+    const done = f.kind === "flagged" && f.answered;
+    const k = done ? ANSWERED : KINDS[f.kind] || [f.kind, f.kind];
     const open = f.kind === "flagged" && !f.answered;
     const body = pinned
       ? `<div class="flagbox"><div class="qt">${esc(f.summary_th)}</div><span class="en">${esc(f.summary_en)}</span>
          ${open ? replyForm(f) : ""}<button class="seen" type="button" data-seen="${esc(f.id)}">รับทราบ<span class="en-inline">got it</span></button></div>`
       : `<div class="sum">${esc(f.summary_th)}<span class="en">${esc(f.summary_en)}</span></div>${f.answered ? replyShown(f) : open ? replyForm(f) : ""}`;
     return `<time datetime="${esc(f.time)}">${hhmm(f.time)}</time><span class="av">${avatar(av, f.student_name, 32)}</span>
-<div><span class="who">${esc(f.student_name)}</span> <span class="kind">${k[0]}<span class="en-inline">${k[1]}</span></span>${body}</div>`;
+<div><span class="who">${esc(f.student_name)}</span> <span class="kind${done ? " calm" : ""}">${k[0]}<span class="en-inline">${k[1]}</span></span>${body}</div>`;
   }
 
   function renderFeed(feed, students) {
@@ -376,6 +383,8 @@
       summary_en: str(f.summary_en), needs_teacher: !!f.needs_teacher,
       answered: !!f.answered, reply_th: str(f.reply_th), reply_en: str(f.reply_en),
     }));
+    // Once answered, the backend's "Needs you: …" summary is stale (feed and the "latest" column).
+    for (const f of feed) if (f.answered) f.summary_en = f.summary_en.replace(/^Needs you:\s*/, "");
     return { students, feed };
   }
 
