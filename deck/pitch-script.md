@@ -13,7 +13,7 @@ Bracketed values on slide 8 are placeholders until Harry's benchmark numbers are
 | 6 | **Live demo** | 1:12–2:12 | 60 s |
 | 7 | How it works | 2:12–2:20 | 8 s |
 | 8 | Benchmark | 2:20–2:32 | 12 s |
-| 9 | Use of OpenAI models and Codex | 2:32–2:40 | 8 s |
+| 9 | Use of AI to build it | 2:32–2:40 | 8 s |
 | 10 | Impact and scale | 2:40–2:54 | 14 s |
 | 11 | Close | 2:54–3:00 | 6 s |
 
@@ -47,10 +47,12 @@ Backup: the recorded demo video.
 Under the hood, the model reads the photo, plain code marks it, and the model explains using only the numbers code gives it.
 
 **8. Benchmark (2:20–2:32)** *(placeholders)*
-We benchmarked [N] edge models: the best read [X] percent of handwritten answers, marked a worksheet in [Y] seconds, and GPT judged its Thai [Z] out of ten.
+We benchmarked [N] edge models: the best read [X] percent of handwritten answers, marked a worksheet in [Y] seconds, and a Thai-speaking mentor rated its explanations [Z] out of ten.
 
-**9. Use of OpenAI models and Codex (2:32–2:40)**
-GPT writes our lesson packs centrally, like DLTV, and judges our Thai; the box's pipeline itself was built by Codex agents, orchestrated by Claude.
+**9. Use of AI to build it (2:32–2:40)**
+Codex agents built the box's pipeline, Claude Code agents built the apps and lessons, and the box runs its own model.
+
+On the slide: "Built with Codex: the box's AI pipeline (vision read → code marking → Thai explanation → TTS) was built by Codex agents, orchestrated by Claude." The kids' app, teacher dashboard and 18 lessons (ป.1–ม.3) were built with Claude Code agents working to a shared contract (API.md) through PRs, AI code review and QC, with about 170 automated tests. The product runs an on-device model. Lesson packs are written centrally with AI help, reviewed by a teacher, then loaded onto the box to run offline (the DLTV model: central production, local delivery).
 
 **10. Impact and scale (2:40–2:54)**
 Fifteen thousand small schools, a DLTV network that already reaches them, and a box of at most 25 watts that can run on solar. Next: voice questions, Isan and Patani Malay, and reading-aloud practice.
@@ -67,19 +69,19 @@ Not in the deck. The same list is in the close slide's speaker notes. Keep each 
 2. **Could the AI tell a child something wrong or harmful?**
    Marking is plain code, never the LLM. The model only explains using numbers code gives it, a check runs, and a fixed Thai template is the fallback. Lesson answers come only from the lesson text, anything else goes to the teacher, and there is no open web.
 3. **Neither of you reads Thai. How do you know the Thai is good?**
-   A Thai-speaking mentor reviewed the explanations and the voice today, and GPT judges every explanation for correctness and age-appropriateness.
-4. **Why not ChatGPT on a tablet?**
+   A Thai-speaking mentor reviewed the explanations and the voice for correctness and age-appropriateness.
+4. **Why not a consumer chatbot on a tablet?**
    Remote schools have the weakest internet, consumer AI needs users aged 13+, children's photos would leave the school, and it costs per child. One box is $249 per school.
 5. **Does it replace teachers?**
    No. In a multi-grade room the teacher can only work with one grade at a time. Khru Chang keeps the others practising and tells the teacher who is stuck. The teacher sees every conversation and answers the questions it can't.
 6. **Who writes and updates the content?**
-   GPT writes lesson packs centrally, a teacher reviews them, and they load whenever the box is online, the same central-production, local-delivery model as DLTV. Maths covers ป.1 addition up to ม.3 linear equations.
+   Lesson packs are written centrally with AI help, reviewed by a teacher, and loaded onto the box to run offline, like DLTV: central production, local delivery. 18 lessons cover ป.1 addition up to ม.3 linear equations.
 7. **What does it cost and what does it need?**
    An NVIDIA Jetson Orin Nano Super, $249, drawing 7–25 W, so it can run on solar. Children use whatever phones or tablets the school already has.
 8. **What about licensing?**
    The Thai voice is CC-BY-NC, which is fine for a hackathon. A deployment would license a commercial Thai voice.
-9. **How did you use Codex?**
-   The box's AI pipeline (vision read, code marking, Thai explanation, TTS) was built by Codex agents, orchestrated by Claude. GPT models write the lesson packs and judge the benchmark.
+9. **How did you use AI to build it?**
+   Codex agents, orchestrated by Claude, built the box's AI pipeline (vision read, code marking, Thai explanation, TTS). Claude Code agents built the kids' app, dashboard and 18 lessons to a shared contract (API.md), through PRs, AI code review and QC, with about 170 automated tests.
 10. **Other subjects and languages?**
     Lesson Q&A works for any lesson pack. Worksheet marking is maths for now. Isan and Patani Malay explanations are on the roadmap.
 
