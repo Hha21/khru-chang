@@ -1,0 +1,73 @@
+{
+  "id": "p5-math-long-division",
+  "grade": 5,
+  "subject": "math",
+  "title_th": "การหารยาว",
+  "title_en": "Long division",
+  "text_th": "การหาร คือ การแบ่งของออกเป็นส่วนละเท่า ๆ กัน เครื่องหมายหารเขียนว่า ÷ เช่น 12 ÷ 3 = 4 หมายถึง แบ่ง 12 ออกเป็น 3 ส่วน ได้ส่วนละ 4 การหารเกี่ยวกับการคูณ เพราะ 3 × 4 = 12 การหารยาวใช้เมื่อตัวตั้งมีหลายหลัก เราหารทีละหลักจากซ้ายไปขวา ตัวอย่าง 156 ÷ 12 ดู 15 ก่อน 15 หารด้วย 12 ได้ 1 เขียน 1 แล้ว 15 - 12 = 3 ดึง 6 ลงมาเป็น 36 แล้ว 36 หารด้วย 12 ได้ 3 เพราะ 12 × 3 = 36 เขียน 3 เหลือ 0 ดังนั้น 156 ÷ 12 = 13 ตรวจคำตอบได้โดยคูณกลับ 13 × 12 = 156 ขั้นตอนที่ต้องจำ คือ หาร คูณ ลบ ดึงลง ทำซ้ำจนครบทุกหลัก",
+  "text_en": "Dividing means sharing into equal parts. The division sign is written ÷. For example, 12 ÷ 3 = 4 means sharing 12 into 3 parts gives 4 in each part. Division is linked to multiplication, because 3 × 4 = 12. Long division is used when the number being divided has several digits: we divide one digit at a time from left to right. Example: 156 ÷ 12. Look at 15 first: 15 divided by 12 is 1, write 1, then 15 - 12 = 3. Bring down the 6 to make 36. 36 divided by 12 is 3, because 12 × 3 = 36; write 3, leaving 0. So 156 ÷ 12 = 13. Check by multiplying back: 13 × 12 = 156. The steps to remember are divide, multiply, subtract, bring down, and repeat until every digit is done.",
+  "suggested_questions": [
+    {
+      "th": "การหารยาวมีขั้นตอนอะไรบ้าง",
+      "en": "What are the steps of long division?"
+    },
+    {
+      "th": "ตรวจคำตอบการหารอย่างไร",
+      "en": "How can I check a division answer?"
+    },
+    {
+      "th": "การหารกับการคูณเกี่ยวกันอย่างไร",
+      "en": "How are dividing and multiplying linked?"
+    }
+  ],
+  "skills": [
+    {
+      "id": "long-division",
+      "label_th": "การหารยาว",
+      "label_en": "long division"
+    }
+  ],
+  "worksheet": {
+    "id": "ws-p5-div-1",
+    "title_th": "ใบงานที่ 5 การหารยาว",
+    "title_en": "Worksheet 5: long division",
+    "items": [
+      {
+        "n": 1,
+        "question": "84 ÷ 4",
+        "answer": "21",
+        "skill": "long-division"
+      },
+      {
+        "n": 2,
+        "question": "96 ÷ 8",
+        "answer": "12",
+        "skill": "long-division"
+      },
+      {
+        "n": 3,
+        "question": "156 ÷ 12",
+        "answer": "13",
+        "skill": "long-division"
+      },
+      {
+        "n": 4,
+        "question": "225 ÷ 9",
+        "answer": "25",
+        "skill": "long-division"
+      },
+      {
+        "n": 5,
+        "question": "432 ÷ 6",
+        "answer": "72",
+        "skill": "long-division"
+      },
+      {
+        "n": 6,
+        "question": "504 ÷ 14",
+        "answer": "36",
+        "skill": "long-division"
+      }
+    ]
+  }
+}

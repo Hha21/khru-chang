@@ -1,0 +1,78 @@
+{
+  "id": "m3-math-linear-equations",
+  "grade": 9,
+  "subject": "math",
+  "title_th": "การแก้สมการเชิงเส้นตัวแปรเดียว",
+  "title_en": "Solving linear equations (two steps, x on both sides)",
+  "text_th": "สมการเชิงเส้นบางข้อต้องแก้สองขั้นตอน ขั้นแรก ย้ายพจน์ที่มี x ไปไว้ข้างหนึ่ง และย้ายตัวเลขไปไว้อีกข้างหนึ่ง เมื่อย้ายข้างต้องเปลี่ยนเครื่องหมาย บวกเป็นลบ ลบเป็นบวก ขั้นที่สอง เอาตัวเลขที่คูณ x อยู่ไปหารทั้งสองข้าง ตัวอย่าง 2x + 3 = 11 ย้าย 3 ไปข้างขวา ได้ 2x = 11 - 3 = 8 แล้วหารด้วย 2 ได้ x = 4 ตัวอย่างที่มี x ทั้งสองข้าง 5x - 7 = 3x + 1 ย้าย 3x ไปข้างซ้าย ได้ 5x - 3x = 2x ย้าย -7 ไปข้างขวา ได้ 1 + 7 = 8 จึงได้ 2x = 8 และ x = 4 ข้อผิดพลาดที่พบบ่อย คือ ลืมเปลี่ยนเครื่องหมายตอนย้ายข้าง และลืมหารในขั้นสุดท้าย ตรวจคำตอบโดยแทน x = 4 ลงไป ข้างซ้าย 5 × 4 - 7 = 13 ข้างขวา 3 × 4 + 1 = 13 เท่ากัน จึงถูกต้อง",
+  "text_en": "Some linear equations take two steps. Step one: move the terms with x to one side and the numbers to the other. When a term moves across the equals sign, its sign changes: plus becomes minus, minus becomes plus. Step two: divide both sides by the number multiplying x. Example: 2x + 3 = 11. Move 3 to the right: 2x = 11 - 3 = 8, then divide by 2: x = 4. An example with x on both sides: 5x - 7 = 3x + 1. Move 3x to the left: 5x - 3x = 2x. Move -7 to the right: 1 + 7 = 8. So 2x = 8 and x = 4. Common mistakes are forgetting to change the sign when moving a term, and forgetting to divide at the end. Check by putting x = 4 back in: left side 5 × 4 - 7 = 13, right side 3 × 4 + 1 = 13. They are equal, so it is right.",
+  "suggested_questions": [
+    {
+      "th": "ทำไมย้ายข้างต้องเปลี่ยนเครื่องหมาย",
+      "en": "Why does the sign change when a term moves across?"
+    },
+    {
+      "th": "ถ้ามี x ทั้งสองข้างทำอย่างไร",
+      "en": "What if there is x on both sides?"
+    },
+    {
+      "th": "ตรวจคำตอบอย่างไร",
+      "en": "How do I check the answer?"
+    }
+  ],
+  "skills": [
+    {
+      "id": "two-step-eq",
+      "label_th": "สมการสองขั้นตอน",
+      "label_en": "two-step equations"
+    },
+    {
+      "id": "both-sides-eq",
+      "label_th": "สมการที่มี x ทั้งสองข้าง",
+      "label_en": "equations with x on both sides"
+    }
+  ],
+  "worksheet": {
+    "id": "ws-m3-eq-1",
+    "title_th": "ใบงานที่ 8 สมการเชิงเส้น",
+    "title_en": "Worksheet 8: linear equations",
+    "items": [
+      {
+        "n": 1,
+        "question": "2x + 3 = 11",
+        "answer": "4",
+        "skill": "two-step-eq"
+      },
+      {
+        "n": 2,
+        "question": "3x - 5 = 10",
+        "answer": "5",
+        "skill": "two-step-eq"
+      },
+      {
+        "n": 3,
+        "question": "7 - 2x = 1",
+        "answer": "3",
+        "skill": "two-step-eq"
+      },
+      {
+        "n": 4,
+        "question": "5x - 7 = 3x + 1",
+        "answer": "4",
+        "skill": "both-sides-eq"
+      },
+      {
+        "n": 5,
+        "question": "4x + 2 = x + 17",
+        "answer": "5",
+        "skill": "both-sides-eq"
+      },
+      {
+        "n": 6,
+        "question": "6x + 1 = 2x - 11",
+        "answer": "-3",
+        "skill": "both-sides-eq"
+      }
+    ]
+  }
+}

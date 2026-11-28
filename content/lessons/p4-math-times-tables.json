@@ -1,0 +1,73 @@
+{
+  "id": "p4-math-times-tables",
+  "grade": 4,
+  "subject": "math",
+  "title_th": "สูตรคูณ",
+  "title_en": "Times tables",
+  "text_th": "การคูณ คือ การบวกจำนวนที่เท่า ๆ กันหลายครั้ง เครื่องหมายคูณเขียนว่า × เช่น 3 × 4 หมายถึง 3 สี่ครั้ง คือ 3 + 3 + 3 + 3 = 12 สูตรคูณช่วยให้เราคิดได้เร็ว เช่น สูตรคูณแม่ 7 คือ 7 14 21 28 35 42 49 56 63 ถ้าจำไม่ได้ ให้เริ่มจากข้อที่จำได้ แล้วบวกเพิ่ม เช่น 7 × 8 ถ้ารู้ว่า 7 × 7 = 49 ก็บวกอีก 7 ได้ 56 การคูณสลับที่กันได้ 6 × 7 ได้ 42 เท่ากับ 7 × 6 ระวังอย่าเอาตัวเลขมาบวกกัน 7 × 8 ไม่ใช่ 7 + 8 = 15 จำนวนใดคูณด้วย 1 ได้จำนวนนั้น และจำนวนใดคูณด้วย 0 ได้ 0",
+  "text_en": "Multiplying means adding the same number several times. The times sign is written ×. For example, 3 × 4 means 3 four times: 3 + 3 + 3 + 3 = 12. Times tables help us work quickly. The 7 times table is 7, 14, 21, 28, 35, 42, 49, 56, 63. If you can't remember one, start from one you know and add on: for 7 × 8, if you know 7 × 7 = 49, add one more 7 to get 56. You can multiply in either order: 6 × 7 is 42, the same as 7 × 6. Be careful not to add the numbers: 7 × 8 is not 7 + 8 = 15. Any number times 1 is itself, and any number times 0 is 0.",
+  "suggested_questions": [
+    {
+      "th": "การคูณคืออะไร",
+      "en": "What is multiplying?"
+    },
+    {
+      "th": "ถ้าลืมสูตรคูณทำอย่างไร",
+      "en": "What if I forget a times table?"
+    },
+    {
+      "th": "ทำไม 6 × 7 เท่ากับ 7 × 6",
+      "en": "Why is 6 × 7 the same as 7 × 6?"
+    }
+  ],
+  "skills": [
+    {
+      "id": "times-tables",
+      "label_th": "สูตรคูณ",
+      "label_en": "times tables"
+    }
+  ],
+  "worksheet": {
+    "id": "ws-p4-times-1",
+    "title_th": "ใบงานที่ 4 สูตรคูณ",
+    "title_en": "Worksheet 4: times tables",
+    "items": [
+      {
+        "n": 1,
+        "question": "3 × 4",
+        "answer": "12",
+        "skill": "times-tables"
+      },
+      {
+        "n": 2,
+        "question": "5 × 6",
+        "answer": "30",
+        "skill": "times-tables"
+      },
+      {
+        "n": 3,
+        "question": "7 × 8",
+        "answer": "56",
+        "skill": "times-tables"
+      },
+      {
+        "n": 4,
+        "question": "9 × 6",
+        "answer": "54",
+        "skill": "times-tables"
+      },
+      {
+        "n": 5,
+        "question": "8 × 8",
+        "answer": "64",
+        "skill": "times-tables"
+      },
+      {
+        "n": 6,
+        "question": "12 × 4",
+        "answer": "48",
+        "skill": "times-tables"
+      }
+    ]
+  }
+}
