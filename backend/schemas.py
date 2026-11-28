@@ -131,6 +131,9 @@ class FeedEntry(BaseModel):
     summary_th: str
     summary_en: str
     needs_teacher: bool
+    answered: bool = False          # D5: the teacher replied to this flagged question
+    reply_th: Optional[str] = None
+    reply_en: Optional[str] = None
 
 
 class Dashboard(BaseModel):
@@ -144,6 +147,21 @@ class BoxState(BaseModel):
     line2: str
     wifi: str
     updated_at: str
+
+
+class TeacherReplyRequest(BaseModel):
+    question_id: str
+    answer_th: str
+    answer_en: Optional[str] = None
+
+
+class Reply(BaseModel):
+    question_id: str
+    question: str
+    answer_th: str
+    answer_en: Optional[str]
+    audio_url: Optional[str]
+    time: str
 
 
 class Ok(BaseModel):
