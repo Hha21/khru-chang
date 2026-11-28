@@ -6,6 +6,9 @@
 //   #/s/{student}/l/{id}/result   worksheet result (in memory only)
 //   #/s/{student}/l/{id}/practice practise 3 more (D9, in memory only)
 //   #/s/{student}/ask      ask anything, no lesson (D7)
+//   #/s/{student}/l/{id}/answer   answer the worksheet in the app (D14: tap choices, or type maths)
+//   #/s/{student}/code     elephant coding game: levels (D13)
+//   #/s/{student}/code/{p} one coding puzzle (D13)
 "use strict";
 
 const app = document.getElementById("app");
@@ -22,6 +25,8 @@ const state = {
   result: null,         // {key, lessonId, photoUrl, data | err | pending}
   replies: {},          // student id -> {question_id: reply} from GET /api/replies (D5)
   practice: null,       // D9: {key, lessonId, data | err | pending, answers: [marked], sending, sendErr}
+  answers: {},          // D14: "student:lesson" -> {n: "ข" | "42"} picked or typed in the app
+  code: { puzzles: null, prog: {}, run: {} }, // D13: puzzles; "student:puzzle" -> program / last run
 };
 
 // ---------- helpers ----------
@@ -183,11 +188,13 @@ async function route() {
   if (parts[0] !== "s" || !student(parts[1])) return renderPicker();
   const s = student(parts[1]);
   if (parts[2] === "ask") return renderAsk(s);
+  if (parts[2] === "code") return parts[3] ? renderPuzzle(s, parts[3]) : renderLevels(s);
   if (parts[2] !== "l" || !parts[3]) return renderLessons(s);
   if (parts[4] === "result") {
     if (state.result && state.result.key === key(s.id, parts[3])) return renderResult(s, parts[3]);
     return go(lessonHash(s.id, parts[3]));
   }
+  if (parts[4] === "answer") return renderAnswer(s, parts[3]);
   if (parts[4] === "practice") {
     if (state.practice && state.practice.key === key(s.id, parts[3])) return renderPractice(s, parts[3]);
     return go(lessonHash(s.id, parts[3]));
@@ -296,7 +303,9 @@ async function renderLessons(s) {
         </a>`).join("")}
     </div>
     <a class="ask-any" href="${esc(askHash(s.id))}">${icon("book", 22)}<span><b>${L("ถามอะไรก็ได้", "Ask anything")}</b>
-      <small>${L("ไม่ต้องอยู่ในบทเรียน", "Not just about a lesson")}</small></span></a>`);
+      <small>${L("ไม่ต้องอยู่ในบทเรียน", "Not just about a lesson")}</small></span></a>
+    <a class="ask-any code-entry" href="${esc(codeHash(s.id))}">${icon("route", 26)}<span><b>${L("ช้างหาทาง", "Elephant coding")}</b>
+      <small>${L("เกมเขียนโปรแกรม · วิทยาการคำนวณ", "A coding game · computing science")}</small></span></a>`);
 }
 
 // ---------- 2b. ask anything (D7): /api/ask with lesson_id null ----------
@@ -359,8 +368,10 @@ async function renderLesson(s, id) {
     </div>
     <div class="chat">${chat.map(chatTurn).join("")}</div>
     ${askBar(s, busy)}
-    ${l.worksheet ? `<div class="dock">
-      <button class="bigbtn" data-act="photo">${icon("camera", 28)} ${L("ถ่ายรูปใบงาน", "Photo of my worksheet")}</button>
+    ${l.worksheet ? `<div class="dock">${allChoice(l)
+      ? `<a class="bigbtn" href="${esc(answerHash(s.id, id))}">${icon("tap", 28)} ${L("ทำใบงานในแอป", "Answer the worksheet")}</a>`
+      : `<button class="bigbtn" data-act="photo">${icon("camera", 28)} ${L("ถ่ายรูปใบงาน", "Photo of my worksheet")}</button>
+      <a class="type-link" href="${esc(answerHash(s.id, id))}">${L("พิมพ์คำตอบแทน", "Type answers instead")}</a>`}
     </div>` : ""}`);
   startReplyPoll(s.id, id);
 }
@@ -496,9 +507,12 @@ function renderResult(s, lessonId) {
   const l = state.lesson[lessonId];
   const ws = l && l.worksheet;
   const head = topbar(s, esc(lessonHash(s.id, lessonId)), ws ? tx(ws, "title") : L("ใบงาน", "Worksheet"));
+  const again = res.typed // D14: answered in the app, so "again" goes back to the answer screen
+    ? `<a class="bigbtn" href="${esc(answerHash(s.id, lessonId))}">${icon("tap", 28)} ${L("ตอบใหม่อีกครั้ง", "Answer again")}</a>`
+    : `<button class="bigbtn" data-act="photo">${icon("camera", 28)} ${L("ลองส่งรูปอีกครั้ง", "Send the photo again")}</button>`;
   if (res.pending) {
     return show(`${head}<div class="center">
-      <img class="snap" src="${res.photoUrl}" alt="${L("รูปใบงานที่ถ่าย", "Your worksheet photo")}">
+      ${res.photoUrl ? `<img class="snap" src="${res.photoUrl}" alt="${L("รูปใบงานที่ถ่าย", "Your worksheet photo")}">` : ""}
       ${ele("thinking", 110, "bob")}
       <h1>${L("ครูช้างกำลังตรวจใบงาน", "Khru Chang is marking it")}<span class="thinking-dots"><i></i><i></i><i></i></span></h1>
       <p>${L("รอแป๊บนึงนะ", "Just a moment.")}</p></div>`);
@@ -506,7 +520,7 @@ function renderResult(s, lessonId) {
   if (res.err) {
     return show(`${head}<div class="center">${ele("encouraging", 110)}
       <h1>${L("ตรวจไม่สำเร็จ", "Couldn't mark it")}</h1><p>${esc(res.err)}</p></div>
-      <div class="dock"><button class="bigbtn" data-act="photo">${icon("camera", 28)} ${L("ลองส่งรูปอีกครั้ง", "Send the photo again")}</button></div>`);
+      <div class="dock">${again}</div>`);
   }
   const d = res.data;
   if (d.status === "unclear") {
@@ -534,7 +548,8 @@ function renderResult(s, lessonId) {
       ${canPractise(l) ? `<button class="bigbtn go" data-act="practice">${L("ฝึกอีก 3 ข้อ", "Practise 3 more")}</button>` : ""}
       <div class="row-btns">
         <a class="ghost link" href="${esc(lessonHash(s.id, lessonId))}">${L("กลับไปบทเรียน", "Back to the lesson")}</a>
-        <button class="ghost warm" data-act="photo">${L("ส่งใบงานใหม่", "Send another")}</button>
+        ${res.typed ? `<a class="ghost warm link" href="${esc(answerHash(s.id, lessonId))}">${L("ทำใหม่", "Do it again")}</a>`
+          : `<button class="ghost warm" data-act="photo">${L("ส่งใบงานใหม่", "Send another")}</button>`}
       </div>
     </div>`);
 }
@@ -689,6 +704,352 @@ function renderPractice(s, lessonId) {
     </div>` : ""}`);
 }
 
+// ---------- 6. answer the worksheet in the app (D14) ----------
+// Multiple choice is answered by tapping (photo reading of the circles isn't reliable, API.md D14);
+// maths can be typed as a fallback to the photo. Same marking and the same result screen.
+const answerHash = (sid, lid) => `${lessonHash(sid, lid)}/answer`;
+const allChoice = (l) => !!(l && l.worksheet && l.worksheet.items.length && l.worksheet.items.every((i) => i.type === "choice"));
+const answered = (v) => v != null && String(v).trim() !== "";
+
+async function renderAnswer(s, id) {
+  const here = location.hash;
+  const back = esc(lessonHash(s.id, id));
+  let l = state.lesson[id];
+  if (!l) {
+    show(`${topbar(s, back, gradeLabel(s.grade))}<div class="center">${ele("thinking", 100, "bob")}<p>${L("กำลังเปิดใบงาน…", "Opening the worksheet…")}</p></div>`);
+    try { l = state.lesson[id] = await api(`/api/lessons/${enc(id)}`); } catch (e) {
+      if (location.hash !== here) return;
+      return show(`${topbar(s, back, gradeLabel(s.grade))}<div class="error-card">${esc(thaiError(e))}<button class="ghost" data-act="retry">${L("ลองใหม่", "Try again")}</button></div>`);
+    }
+  }
+  if (location.hash !== here) return;
+  if (!l.worksheet) return go(lessonHash(s.id, id));
+  const ws = l.worksheet;
+  const picks = state.answers[key(s.id, id)] || (state.answers[key(s.id, id)] = {});
+  const choice = allChoice(l);
+  show(`${topbar(s, back, tx(ws, "title"))}
+    <div class="hello">${ele("listening", 64)}<h1 class="h2">${choice ? L("แตะคำตอบที่ถูก<br>ข้อละหนึ่งคำตอบ", "Tap one answer<br>for each question")
+      : L("พิมพ์คำตอบ<br>ลงในช่องนะ", "Type each answer<br>in its box")}</h1></div>
+    <div class="ans-list">${ws.items.map((it) => it.type === "choice" ? choiceQ(it, picks) : typedQ(it, picks, l)).join("")}</div>
+    <div class="dock"><button class="bigbtn go" data-act="send-answers">${sendLabel(ws, picks)}</button></div>`);
+  updateSend(ws, picks);
+}
+const sendLabel = (ws, picks) => {
+  const n = ws.items.filter((i) => answered(picks[i.n])).length;
+  return L(`ส่งคำตอบ (${n}/${ws.items.length})`, `Check my answers (${n}/${ws.items.length})`);
+};
+function updateSend(ws, picks) {
+  const b = app.querySelector('[data-act="send-answers"]');
+  if (!b) return;
+  b.textContent = sendLabel(ws, picks);
+  b.disabled = !ws.items.some((i) => answered(picks[i.n]));
+}
+function choiceQ(it, picks) {
+  const q = EN() && it.question_en ? it.question_en : (it.question_th || it.question);
+  return `<fieldset class="ans-q"><legend class="q-head"><span class="n">${it.n}</span><span>${esc(q)}</span></legend>
+    <div class="opts">${(it.options || []).map((o) => `
+      <button type="button" class="opt" data-q="${it.n}" data-opt="${esc(o.key)}" aria-pressed="${picks[it.n] === o.key}">
+        <b>${esc(o.key)}</b><span>${esc(EN() && o.en ? o.en : o.th)}</span></button>`).join("")}</div></fieldset>`;
+}
+function typedQ(it, picks, l) {
+  const eqn = isEquation(it.question);
+  const minus = eqn || l.grade >= 7 || /-|−/.test(it.question);
+  return `<div class="ans-q typed"><div class="q-head"><span class="n">${it.n}</span>
+      <span class="eq">${esc(it.question)}${eqn ? "" : " ="}</span></div>
+    <div class="pr-in">${eqn ? `<span class="pr-x">x =</span>` : ""}${minus ? `<button type="button" class="pr-minus" data-act="minus" aria-label="${L("ใส่เครื่องหมายลบ", "Make it negative")}">−</button>` : ""}
+      <input data-q="${it.n}" inputmode="numeric" autocomplete="off" enterkeyhint="next" maxlength="8"
+        value="${esc(picks[it.n] || "")}" aria-label="${L(`คำตอบข้อ ${it.n}`, `Answer ${it.n}`)}"></div></div>`;
+}
+
+async function submitAnswers(s, lessonId) {
+  if (state.result && state.result.pending) return;
+  const l = state.lesson[lessonId];
+  const k = key(s.id, lessonId), picks = state.answers[k] || {};
+  const answers = {};
+  for (const it of l.worksheet.items) {
+    let v = picks[it.n];
+    if (answered(v) && it.type !== "choice") v = String(v).trim().replace(/−/g, "-").replace(/^x\s*=\s*/i, "").replace(/\s+/g, "");
+    answers[String(it.n)] = answered(v) ? v : null;
+  }
+  if (state.result && state.result.photoUrl) URL.revokeObjectURL(state.result.photoUrl);
+  const res = state.result = { key: k, lessonId, photoUrl: null, typed: true, pending: true };
+  const resultHash = `${lessonHash(s.id, lessonId)}/result`;
+  go(resultHash);
+  try {
+    res.data = await api("/api/worksheet/answers", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ student_id: s.id, lesson_id: lessonId, answers }),
+    });
+    delete state.answers[k]; // marked: "do it again" starts from a clean sheet
+  } catch (e) {
+    res.err = thaiError(e);
+  }
+  res.pending = false;
+  if (res.data) freshUrl = res.data.audio_url;
+  if (state.result !== res || location.hash !== resultHash) return;
+  renderResult(s, lessonId);
+  const d = res.data;
+  if (d && d.total > 0 && d.score === d.total) celebrate(L(`ได้ ${d.score} เต็ม ${d.total}`, `${d.score} out of ${d.total}`));
+}
+
+// ---------- 7. elephant coding game (D13, วิทยาการคำนวณ) ----------
+// The child plans moves (U D L R, plus repeat blocks on loop levels), presses Run, and the box
+// simulates the route. We animate the returned path; the hint names the step that went wrong.
+const codeHash = (sid) => `${kidHash(sid)}/code`;
+const puzzleHash = (sid, pid) => `${codeHash(sid)}/${enc(pid)}`;
+const MOVE = { U: [0, -1], D: [0, 1], L: [-1, 0], R: [1, 0] };
+const MOVE_NAME = { U: ["ขึ้น", "Up"], D: ["ลง", "Down"], L: ["ซ้าย", "Left"], R: ["ขวา", "Right"] };
+const ROT = { U: 0, R: 90, D: 180, L: 270 };
+const CONCEPT = { sequence: ["ลำดับขั้นตอน", "Sequence"], debug: ["หาจุดผิด", "Debugging"], loop: ["ทำซ้ำ", "Loops"] };
+const conceptLabel = (c) => L(...(CONCEPT[c] || [c, c]));
+const STEP_MS = 350, MAX_ITEMS = 30, MAX_MOVES = 60, MAX_IN_BLOCK = 6;
+const arrow = (m, size = 26) => `<svg width="${size}" height="${size}" style="transform:rotate(${ROT[m]}deg)" aria-hidden="true"><use href="#arr"/></svg>`;
+const expand = (items) => items.flatMap((t) => typeof t === "string" ? [t] : Array.from({ length: t.repeat }, () => t.do).flat());
+const starRow = (n, size = 18) => [0, 1, 2].map((i) =>
+  `<svg width="${size}" height="${size}" fill="${i < n ? "var(--turmeric)" : "#fff8ea"}" aria-hidden="true"><use href="#star"/></svg>`).join("");
+
+// Best stars per child and puzzle live on the phone (the box keeps the dashboard's count).
+const starKey = (sid) => `kc-code-stars:${sid}`;
+function getStars(sid) { try { return JSON.parse(localStorage.getItem(starKey(sid)) || "{}") || {}; } catch { return {}; } }
+function saveStars(sid, pid, n) {
+  const m = getStars(sid);
+  if ((m[pid] || 0) >= n) return;
+  m[pid] = n;
+  try { localStorage.setItem(starKey(sid), JSON.stringify(m)); } catch { /* private mode: not remembered */ }
+}
+
+async function loadPuzzles(head) {
+  if (state.code.puzzles) return state.code.puzzles;
+  const here = location.hash;
+  show(`${head}<div class="center">${ele("thinking", 100, "bob")}<p>${L("กำลังเปิดเกม…", "Opening the game…")}</p></div>`);
+  try {
+    state.code.puzzles = await api("/api/coding/puzzles");
+  } catch (e) {
+    if (location.hash === here) show(`${head}<div class="error-card">${esc(thaiError(e))}<button class="ghost" data-act="retry">${L("ลองใหม่", "Try again")}</button></div>`);
+    return null;
+  }
+  return location.hash === here ? state.code.puzzles : null;
+}
+
+async function renderLevels(s) {
+  const head = topbar(s, esc(kidHash(s.id)), L("ช้างหาทาง · วิทยาการคำนวณ", "Elephant coding · computing"));
+  const puzzles = await loadPuzzles(head);
+  if (!puzzles) return;
+  const stars = getStars(s.id);
+  const next = puzzles.find((p) => !stars[p.id]);
+  show(`${head}
+    <div class="hello">${ele("happy", 72)}<h1 class="h2">${L("พาช้างไป<br>กินกล้วยกัน", "Walk the elephant<br>to the bananas")}</h1></div>
+    <p class="muted code-lead">${L("วางลูกศรทีละก้าว แล้วกดให้ช้างเดิน ถ้าช้างชนต้นไม้ ลองหาจุดผิดแล้วแก้นะ",
+      "Plan the steps with arrows, then press Run. If the elephant bumps into a tree, find the mistake and fix it.")}</p>
+    <div class="levels">${puzzles.map((p) => `
+      <a class="level-card${next && p.id === next.id ? " next" : ""}" href="${esc(puzzleHash(s.id, p.id))}">
+        <span class="lv">${p.level}</span>
+        <span class="lv-body"><b>${esc(tx(p, "title"))}</b><small class="concept ${esc(p.concept)}">${esc(conceptLabel(p.concept))}</small></span>
+        <span class="lv-stars" aria-label="${L(`${stars[p.id] || 0} ดาว`, `${stars[p.id] || 0} stars`)}">${starRow(stars[p.id] || 0)}</span>
+      </a>`).join("")}</div>`);
+}
+
+const progOf = (s, p) => state.code.prog[key(s.id, p.id)]
+  || (state.code.prog[key(s.id, p.id)] = { items: p.starter ? JSON.parse(JSON.stringify(p.starter)) : [], open: null });
+
+async function renderPuzzle(s, pid) {
+  const headFor = (p) => topbar(s, esc(codeHash(s.id)), p ? `${L("ด่าน", "Level")} ${p.level} · ${tx(p, "title")}` : L("ช้างหาทาง", "Elephant coding"));
+  const puzzles = await loadPuzzles(headFor(null));
+  if (!puzzles) return;
+  const p = puzzles.find((x) => x.id === pid);
+  if (!p) return go(codeHash(s.id));
+  const prog = progOf(s, p);
+  const run = state.code.run[key(s.id, p.id)];
+  const busy = !!(run && !run.done);
+  const moves = expand(prog.items);
+  const nextP = puzzles[puzzles.indexOf(p) + 1];
+  const d = run && run.done && run.data;
+  let panel = "";
+  if (run && run.err) {
+    panel = `<div class="error-card">${esc(run.err)}</div>`;
+  } else if (d && d.success) {
+    const better = d.stars < 3 ? L(` ลองให้เหลือ ${p.best} ก้าวดูไหม`, ` Can you do it in ${p.best}?`) : "";
+    panel = `<div class="code-win"><div class="big-stars" aria-label="${L(`${d.stars} ดาว`, `${d.stars} stars`)}">${starRow(d.stars, 38)}</div>
+      <div class="cheer">${ele(d.mood || "happy", 86)}<div class="bub">${L(`ช้างได้กินกล้วยแล้ว! ใช้ ${d.moves} ก้าว`, `The elephant reached the bananas in ${d.moves} steps!`)}${esc(better)}${playRow(d.audio_url)}</div></div></div>`;
+  } else if (d) {
+    // "short" = the program ended early: no single step is wrong, so no "step N" label
+    const stepLabel = d.fail && d.fail.reason !== "short" && d.fail.reason !== "too_long" ? L(`ก้าวที่ ${d.fail.step}`, `Step ${d.fail.step}`)
+      : d.fail && d.fail.reason === "short" ? L("ยังไม่ถึงกล้วย", "Not there yet") : "";
+    panel = `<div class="cheer code-hint">${ele(d.mood || "encouraging", 72)}<div class="bub"><b class="hint-step">${stepLabel}</b>${esc(tx(d, "hint"))}${playRow(d.audio_url)}</div></div>`;
+  }
+  const editing = !busy && !d;
+  show(`${headFor(p)}
+    <div class="cheer code-story">${ele(busy ? "thinking" : "idle", 56)}<div class="bub">${esc(tx(p, "story"))}
+      <small class="concept ${esc(p.concept)}">${esc(conceptLabel(p.concept))} · ${L(`ทางที่สั้นที่สุด ${p.best} ก้าว`, `shortest: ${p.best} steps`)}</small></div></div>
+    <div class="board-wrap">${board(p, run)}</div>
+    ${panel}
+    ${editing ? programEditor(p, prog, moves) : `<div class="prog-head"><b>${L("โปรแกรมของหนู", "Your program")}</b><small>${L(`${moves.length} ก้าว`, `${moves.length} steps`)}</small></div>
+      <div class="prog">${progChips(prog, false)}</div>`}
+    <div class="dock">${d && d.success
+      ? `${nextP ? `<a class="bigbtn go" href="${esc(puzzleHash(s.id, nextP.id))}">${L("ด่านต่อไป", "Next level")}</a>`
+          : `<a class="bigbtn go" href="${esc(codeHash(s.id))}">${L("กลับไปเลือกด่าน", "Back to the levels")}</a>`}
+         <div class="row-btns"><button class="ghost warm" data-act="code-again">${L("เล่นด่านนี้อีกครั้ง", "Play this level again")}</button></div>`
+      : (d || (run && run.err)) ? `<button class="bigbtn" data-act="code-again">${L("ลองใหม่ (แก้โปรแกรม)", "Try again (fix the program)")}</button>`
+      : `<button class="bigbtn go" data-act="code-run" ${moves.length && !busy ? "" : "disabled"}>${busy
+          ? `${L("ช้างกำลังเดิน", "The elephant is walking")}<span class="thinking-dots"><i></i><i></i><i></i></span>` : `${icon("play-w", 22)} ${L("ให้ช้างเดิน", "Run")}`}</button>`}</div>`);
+}
+
+// The grid: trees, bananas, the elephant (the shared #ele-* symbols), the trail and a failed square.
+function board(p, run) {
+  const W = p.width, H = p.height;
+  const c = Math.floor(Math.min(58, 344 / W, 300 / H));
+  const cells = [];
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++)
+    cells.push(`<rect x="${x * c}" y="${y * c}" width="${c}" height="${c}" fill="${(x + y) % 2 ? "#fbf2dc" : "#fff8ea"}" stroke="var(--line)" stroke-width="1"/>`);
+  const tree = ([x, y]) => `<g transform="translate(${x * c},${y * c})">
+    <rect x="${c * .44}" y="${c * .55}" width="${c * .12}" height="${c * .3}" rx="2" fill="#8a5a2b" stroke="var(--ink)" stroke-width="1.6"/>
+    <circle cx="${c * .5}" cy="${c * .42}" r="${c * .3}" fill="var(--leaf)" stroke="var(--ink)" stroke-width="2"/>
+    <circle cx="${c * .4}" cy="${c * .33}" r="${c * .08}" fill="#fff" opacity=".3"/></g>`;
+  const [gx, gy] = p.goal;
+  const bananas = `<g transform="translate(${gx * c},${gy * c}) scale(${c / 100})">
+    <path d="M22 30c4 34 40 50 64 26-28 10-52-2-64-26z" fill="var(--turmeric)" stroke="var(--ink)" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M30 22c8 32 42 42 60 16-28 8-50-2-60-16z" fill="#f2c14e" stroke="var(--ink)" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M24 26l-6-8" stroke="var(--ink)" stroke-width="5" stroke-linecap="round"/></g>`;
+  const path = (run && run.data && run.data.path) || [p.start];
+  const step = run && run.data ? Math.min(run.step ?? path.length - 1, path.length - 1) : 0;
+  const [ex, ey] = path[step] || p.start;
+  const trail = path.slice(1, step + 1).map(dot(c)).join("");
+  let bad = "";
+  const d = run && run.done && run.data;
+  if (d && d.fail && (d.fail.reason === "tree" || d.fail.reason === "edge") && run.moves) {
+    const m = run.moves[d.fail.step - 1], last = path[path.length - 1];
+    if (m && last) {
+      const bx = last[0] + MOVE[m][0], by = last[1] + MOVE[m][1];
+      if (bx >= 0 && by >= 0 && bx < W && by < H) {
+        bad = `<rect x="${bx * c + 3}" y="${by * c + 3}" width="${c - 6}" height="${c - 6}" rx="8" fill="rgba(185,87,58,.14)" stroke="var(--terracotta)" stroke-width="4" stroke-dasharray="7 5"/>`;
+      } else { // walked off the grid: a red bar on that edge of the last square
+        const [lx, ly] = last;
+        const bar = { U: [lx * c, ly * c, c, 6], D: [lx * c, (ly + 1) * c - 6, c, 6], L: [lx * c, ly * c, 6, c], R: [(lx + 1) * c - 6, ly * c, 6, c] }[m];
+        bad = `<rect x="${bar[0]}" y="${bar[1]}" width="${bar[2]}" height="${bar[3]}" rx="3" fill="var(--terracotta)"/>`;
+      }
+    }
+  }
+  const mood = d ? (d.success ? (d.mood || "happy") : "encouraging") : (run && !run.done ? "listening" : "idle");
+  const e = c * .96;
+  return `<svg class="board" width="${W * c}" height="${H * c}" viewBox="0 0 ${W * c} ${H * c}" role="img"
+      aria-label="${L(`ตาราง ${W}×${H}`, `A ${W} by ${H} grid`)}">
+    ${cells.join("")}${(p.trees || []).map(tree).join("")}${bananas}<g class="trail">${trail}</g>${bad}
+    <g class="walker" style="transform:translate(${ex * c + (c - e) / 2}px,${ey * c + (c - e) * .7}px)">
+      <svg width="${e}" height="${e * 112 / 120}"><use href="#ele-${mood}"/></svg></g></svg>`;
+}
+const dot = (c) => ([x, y]) => `<circle cx="${(x + .5) * c}" cy="${(y + .5) * c}" r="${c * .09}" fill="var(--turmeric)" stroke="var(--ink)" stroke-width="1.2"/>`;
+
+function progChips(prog, live) {
+  if (!prog.items.length) return `<span class="prog-empty">${L("แตะลูกศรเพื่อวางก้าวแรก", "Tap an arrow to add the first step")}</span>`;
+  const chip = (m, id) => live
+    ? `<button type="button" class="mv" data-chip="${id}" aria-label="${L(`ลบ ${MOVE_NAME[m][0]}`, `Remove ${MOVE_NAME[m][1]}`)}">${arrow(m, 22)}</button>`
+    : `<span class="mv">${arrow(m, 22)}</span>`;
+  return prog.items.map((t, i) => typeof t === "string" ? chip(t, i) : `
+    <span class="rep${live && prog.open === i ? " open" : ""}">
+      <span class="rep-h">${L("ทำซ้ำ", "Repeat")}${live ? ` <button type="button" data-rep="dec" data-i="${i}" aria-label="${L("ลดจำนวนครั้ง", "Fewer times")}">−</button>` : ""}
+        <b>${t.repeat}</b>${live ? `<button type="button" data-rep="inc" data-i="${i}" aria-label="${L("เพิ่มจำนวนครั้ง", "More times")}">+</button>` : ""} ${L("ครั้ง", "times")}</span>
+      <span class="rep-body">${t.do.length ? t.do.map((m, j) => chip(m, `${i}.${j}`)).join("")
+        : `<small>${L("แตะลูกศรใส่ในวงนี้", "Tap arrows to fill it")}</small>`}</span></span>`).join("");
+}
+
+function programEditor(p, prog, moves) {
+  const full = prog.items.length >= MAX_ITEMS || moves.length >= MAX_MOVES;
+  return `<div class="prog-head"><b>${L("โปรแกรมของหนู", "Your program")}</b><small>${L(`${moves.length} ก้าว · แตะเพื่อลบ`, `${moves.length} steps · tap one to remove it`)}</small></div>
+    <div class="prog">${progChips(prog, true)}</div>
+    <div class="dpad" role="group" aria-label="${L("ลูกศร", "Arrows")}">${["U", "L", "D", "R"].map((m) => `
+      <button type="button" class="${m.toLowerCase()}" data-move="${m}" aria-label="${L(MOVE_NAME[m][0], MOVE_NAME[m][1])}" ${full ? "disabled" : ""}>${arrow(m, 34)}</button>`).join("")}</div>
+    <div class="code-tools">
+      ${p.allow_loops ? `<button type="button" class="ghost${prog.open != null ? " on" : ""}" data-act="code-repeat">${prog.open != null ? L("ปิดวงทำซ้ำ", "Close the repeat") : L("+ ทำซ้ำ", "+ Repeat")}</button>` : ""}
+      ${p.starter ? `<button type="button" class="ghost" data-act="code-starter">${L("เริ่มใหม่จากโจทย์", "Reset to the start")}</button>` : ""}
+      <button type="button" class="ghost" data-act="code-clear" ${prog.items.length ? "" : "disabled"}>${L("ล้าง", "Clear")}</button>
+    </div>`;
+}
+
+function codeEdit(s, p, fn) {
+  const prog = progOf(s, p);
+  fn(prog);
+  if (prog.open != null && !prog.items[prog.open]) prog.open = null;
+  delete state.code.run[key(s.id, p.id)];
+  renderPuzzle(s, p.id);
+}
+function addMove(prog, m) {
+  if (prog.items.length >= MAX_ITEMS || expand(prog.items).length >= MAX_MOVES) return;
+  const block = prog.open != null ? prog.items[prog.open] : null;
+  if (block) { if (block.do.length < MAX_IN_BLOCK) block.do.push(m); }
+  else prog.items.push(m);
+}
+function removeChip(prog, id) {
+  const [i, j] = String(id).split(".").map(Number);
+  if (Number.isNaN(j) || j === undefined) {
+    prog.items.splice(i, 1);
+    if (prog.open != null && i < prog.open) prog.open -= 1;
+  } else if (prog.items[i]) prog.items[i].do.splice(j, 1);
+}
+function toggleRepeat(prog) {
+  if (prog.open == null) {
+    if (prog.items.length >= MAX_ITEMS) return;
+    prog.items.push({ repeat: 2, do: [] });
+    prog.open = prog.items.length - 1;
+  } else {
+    const b = prog.items[prog.open];
+    if (b && !b.do.length) prog.items.splice(prog.open, 1); // an empty loop does nothing: drop it
+    prog.open = null;
+  }
+}
+
+async function runProgram(s, p) {
+  const k = key(s.id, p.id);
+  if (state.code.run[k] && !state.code.run[k].done) return;
+  const prog = progOf(s, p);
+  if (prog.open != null) toggleRepeat(prog);
+  const items = prog.items.filter((t) => typeof t === "string" || t.do.length);
+  const run = state.code.run[k] = { done: false, moves: expand(items) };
+  const here = puzzleHash(s.id, p.id);
+  renderPuzzle(s, p.id);
+  try {
+    run.data = await api("/api/coding/run", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ student_id: s.id, puzzle_id: p.id, program: items }),
+    });
+  } catch (e) {
+    run.err = thaiError(e); run.done = true;
+    if (location.hash === here) renderPuzzle(s, p.id);
+    return;
+  }
+  run.step = 0;
+  if (location.hash === here) renderPuzzle(s, p.id);
+  const path = run.data.path || [];
+  const finish = () => {
+    run.done = true; run.step = path.length - 1;
+    freshUrl = run.data.audio_url; // no autoplay: the ▶ pulses once
+    if (run.data.success) saveStars(s.id, p.id, run.data.stars || 1);
+    if (location.hash !== here) return;
+    renderPuzzle(s, p.id);
+    const panel = app.querySelector(".code-win, .code-hint");
+    if (panel) panel.scrollIntoView({ behavior: "smooth", block: "center" });
+    if (run.data.success && run.data.stars === 3) celebrate(L(`${run.data.moves} ก้าว เท่ากับทางที่สั้นที่สุด`, `${run.data.moves} steps: the shortest way`), L("เก่งมาก! ได้ 3 ดาว", "Brilliant! 3 stars"));
+  };
+  const tick = () => {
+    if (state.code.run[k] !== run) return;
+    if (location.hash !== here || run.step >= path.length - 1) return finish();
+    run.step += 1;
+    walkTo(p, path[run.step]);
+    setTimeout(tick, STEP_MS);
+  };
+  setTimeout(tick, STEP_MS);
+}
+// Move the elephant one square without re-rendering the screen (the CSS transition does the walk).
+function walkTo(p, pos) {
+  const svg = app.querySelector(".board"), g = svg && svg.querySelector(".walker"), trail = svg && svg.querySelector(".trail");
+  if (!g || !pos) return;
+  const c = svg.viewBox.baseVal.width / p.width, e = c * .96;
+  g.style.transform = `translate(${pos[0] * c + (c - e) / 2}px,${pos[1] * c + (c - e) * .7}px)`;
+  const NS = "http://www.w3.org/2000/svg", circle = document.createElementNS(NS, "circle");
+  for (const [k, v] of Object.entries({ cx: (pos[0] + .5) * c, cy: (pos[1] + .5) * c, r: c * .09, fill: "var(--turmeric)", stroke: "var(--ink)", "stroke-width": 1.2 }))
+    circle.setAttribute(k, v);
+  trail.appendChild(circle);
+}
+
 // ---------- events ----------
 const current = () => {
   const p = location.hash.replace(/^#\/?/, "").split("/").map(decodeURIComponent);
@@ -717,9 +1078,49 @@ app.addEventListener("click", (ev) => {
   else if (t.dataset.act === "minus") {
     const inp = t.parentElement.querySelector("input");
     inp.value = inp.value.startsWith("-") ? inp.value.slice(1) : "-" + inp.value;
+    inp.dispatchEvent(new Event("input", { bubbles: true })); // D14: keep the typed answer
     inp.focus();
   }
   else if (t.dataset.act === "more") { t.closest(".lesson").classList.remove("clamped"); t.remove(); }
+  // D14: answer in the app
+  else if (t.dataset.opt) {
+    const picks = state.answers[key(s.id, lessonId)] || (state.answers[key(s.id, lessonId)] = {});
+    picks[t.dataset.q] = picks[t.dataset.q] === t.dataset.opt ? null : t.dataset.opt; // tap again to undo
+    t.closest(".opts").querySelectorAll(".opt").forEach((b) => b.setAttribute("aria-pressed", String(picks[t.dataset.q] === b.dataset.opt)));
+    updateSend(state.lesson[lessonId].worksheet, picks);
+  }
+  else if (t.dataset.act === "send-answers") { KCPopup.askMotion(); submitAnswers(s, lessonId); }
+  // D13: coding game
+  else if (t.dataset.move || t.dataset.chip !== undefined || t.dataset.rep || /^code-/.test(t.dataset.act || "")) {
+    const pid = decodeURIComponent(location.hash.replace(/^#\/?/, "").split("/")[3] || "");
+    const p = (state.code.puzzles || []).find((x) => x.id === pid);
+    if (!s || !p) return;
+    if (t.dataset.act === "code-run") { KCPopup.askMotion(); runProgram(s, p); }
+    else if (t.dataset.act === "code-again") { delete state.code.run[key(s.id, p.id)]; renderPuzzle(s, p.id); }
+    else codeEdit(s, p, (prog) => {
+      if (t.dataset.move) addMove(prog, t.dataset.move);
+      else if (t.dataset.chip !== undefined) removeChip(prog, t.dataset.chip);
+      else if (t.dataset.rep) {
+        const b = prog.items[+t.dataset.i];
+        if (b) b.repeat = Math.max(2, Math.min(9, b.repeat + (t.dataset.rep === "inc" ? 1 : -1)));
+      }
+      else if (t.dataset.act === "code-repeat") toggleRepeat(prog);
+      else if (t.dataset.act === "code-clear") { prog.items = []; prog.open = null; }
+      else if (t.dataset.act === "code-starter") { prog.items = JSON.parse(JSON.stringify(p.starter || [])); prog.open = null; }
+    });
+  }
+});
+
+// D14: typed answers are kept as the child types (no re-render, so the keyboard stays up).
+app.addEventListener("input", (ev) => {
+  const inp = ev.target;
+  if (inp.tagName !== "INPUT" || inp.dataset.q === undefined) return;
+  const { s, lessonId } = current();
+  const l = s && state.lesson[lessonId];
+  if (!l || !l.worksheet) return;
+  const picks = state.answers[key(s.id, lessonId)] || (state.answers[key(s.id, lessonId)] = {});
+  picks[inp.dataset.q] = inp.value;
+  updateSend(l.worksheet, picks);
 });
 
 app.addEventListener("submit", (ev) => {

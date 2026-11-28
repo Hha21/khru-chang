@@ -60,6 +60,7 @@
     worksheet: ["ส่งใบงาน", "worksheet"],
     flagged: ["ถามนอกบทเรียน", "needs you"],
     practice: ["ฝึกซ้ำ", "practice"], // D9
+    coding: ["ช้างหาทาง", "coding"], // D13
   };
   const WIKI = ["ถาม · วิกิพีเดีย", "asked · Wikipedia"]; // D7 ask entries answered from the encyclopedia
   const ico = (id) => `<svg class="ico" width="15" height="15" aria-hidden="true"><use href="#${id}"/></svg>`;
@@ -246,7 +247,9 @@
     }
     // D9: mastered skills are calm green chips, after (and distinct from) the terracotta stuck chips.
     const chips = s.stuck_on.map((k) => `<span class="stuck">${esc(k.label_th)}<span class="en">${esc(k.label_en)}</span></span>`)
-      .concat(s.mastered.map((k) => `<span class="mast">${ico("ico-check")}<span>เก่งแล้ว: <span class="nw">${esc(k.label_th)}</span><span class="en">mastered: ${esc(k.label_en)}</span></span></span>`));
+      .concat(s.mastered.map((k) => `<span class="mast">${ico("ico-check")}<span>เก่งแล้ว: <span class="nw">${esc(k.label_th)}</span><span class="en">mastered: ${esc(k.label_en)}</span></span></span>`))
+      // D13: coding puzzles solved (distinct levels)
+      .concat(s.coding_solved > 0 ? [`<span class="codec">${ico("ico-route")}<span>ช้างหาทาง <span class="nw">${s.coding_solved} ด่าน</span><span class="en">coding: ${s.coding_solved} level${s.coding_solved === 1 ? "" : "s"}</span></span></span>`] : []);
     const stuck = chips.length ? `<div class="chips">${chips.join("")}</div>`
       : s.attempts ? `<span class="ok-chip">ไม่มี<span class="en-inline">none</span></span>` : `<span class="muted">—</span>`;
     const hl = HOME_LANG[s.home_lang];
@@ -322,7 +325,7 @@
   function feedItem(f, av, pinned) {
     const done = f.kind === "flagged" && f.answered;
     const k = done ? ANSWERED : f.wiki != null ? WIKI : KINDS[f.kind] || [f.kind, f.kind];
-    const icon = f.wiki != null ? ico("ico-book") : f.kind === "practice" ? ico("ico-target") : "";
+    const icon = f.wiki != null ? ico("ico-book") : f.kind === "practice" ? ico("ico-target") : f.kind === "coding" ? ico("ico-route") : "";
     const star = f.star ? STAR : "";
     const src = f.wiki ? `<span class="src">${ico("ico-book")}<span>${esc(f.wiki)}<span class="en-inline">Wikipedia article</span></span></span>` : "";
     const open = f.kind === "flagged" && !f.answered;
@@ -495,6 +498,7 @@
       grade: num(s.grade) || 1, attempts: num(s.attempts), score: num(s.score), total: num(s.total),
       last_active: s.last_active || null,
       home_lang: str(s.home_lang || homeLang[str(s.id)] || "th"),
+      coding_solved: num(s.coding_solved), // D13
       mastered: (Array.isArray(s.mastered) ? s.mastered : []).filter(Boolean)
         .map((k) => ({ skill: str(k.skill), label_th: str(k.label_th), label_en: str(k.label_en) })),
       stuck_on: (Array.isArray(s.stuck_on) ? s.stuck_on : []).filter(Boolean)
