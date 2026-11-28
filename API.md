@@ -237,7 +237,7 @@ All additive: existing fields keep their meaning, so current frontends keep work
 - `streak` counts correct answers in a row for that skill. `mastered` becomes `true` at 3 in a row, and then `mood` is `"celebrate"`. `done` is `true` after the third item.
 - A wrong answer gets the usual explanation and its audio.
 - Errors: `404 practice_not_found`, `400 not_maths` (a lesson without maths items), `400 bad_item`.
-- `GET /api/dashboard` students gain `mastered`: a list of `{skill, label_th, label_en}`.
+- `GET /api/dashboard` students gain `mastered`: a list of `{skill, label_th, label_en}`. When every item of a practice has been answered, the feed gets one entry with `kind: "practice"` (its `id` is the practice id, `needs_teacher: false`), e.g. "Practised carrying in addition: 3/3, mastered ⭐".
 
 #### D10 Teacher's briefing: `GET /api/briefing`
 A short note for the multi-grade teacher, written by the small model from the box's own data. Code checks that every name and number in it is real; if the check fails, a template is used instead.

@@ -49,9 +49,17 @@ def draw_elephant(d: ImageDraw.ImageDraw, ox: int, oy: int, s: float, mood: str,
     d.ellipse(box(13, 6, 51, 46), outline=1, width=max(1, int(2 * s)), fill=0)
     # trunk: two curves down from the middle of the face, curling up at the end
     lw = max(1, int(2 * s))
-    sway = math.sin(t * 2.0) * 1.5 if mood in ("happy", "encouraging") else 0
-    d.line([P(28, 34), P(27 + sway, 46), P(29 + sway, 55), P(35 + sway, 58), P(39 + sway, 54)], fill=1, width=lw)
-    d.line([P(36, 34), P(35 + sway, 45), P(36 + sway, 51), P(39 + sway, 54)], fill=1, width=lw)
+    if mood == "celebrate":  # D11: trunk swung up beside the head, trumpeting
+        lift = math.sin(t * 6.0) * 1.5
+        # a filled band, so the ear outline behind it is hidden
+        band = [P(28, 34), P(29, 44), P(38, 51), P(50, 50), P(58, 41), P(61, 30 + lift), P(58, 20 + lift),
+                P(52, 22 + lift), P(54, 30 + lift), P(51, 38), P(45, 43), P(38, 43), P(36, 34)]
+        d.polygon(band, fill=0, outline=1)
+        d.line(band + [band[0]], fill=1, width=lw)
+    else:
+        sway = math.sin(t * 2.0) * 1.5 if mood in ("happy", "encouraging") else 0
+        d.line([P(28, 34), P(27 + sway, 46), P(29 + sway, 55), P(35 + sway, 58), P(39 + sway, 54)], fill=1, width=lw)
+        d.line([P(36, 34), P(35 + sway, 45), P(36 + sway, 51), P(39 + sway, 54)], fill=1, width=lw)
 
     # eyes
     blink = (t % 4.0) < 0.15 and mood in ("idle", "listening")
@@ -59,7 +67,7 @@ def draw_elephant(d: ImageDraw.ImageDraw, ox: int, oy: int, s: float, mood: str,
     if blink:
         for x, y in ex:
             d.line([P(x - 3, y), P(x + 3, y)], fill=1, width=lw)
-    elif mood == "happy":
+    elif mood in ("happy", "celebrate"):
         for x, y in ex:  # ^ ^
             d.line([P(x - 4, y + 2), P(x, y - 2), P(x + 4, y + 2)], fill=1, width=lw)
     elif mood == "encouraging":
@@ -80,10 +88,15 @@ def draw_elephant(d: ImageDraw.ImageDraw, ox: int, oy: int, s: float, mood: str,
             d.ellipse(box(x - 3, y - 3, x + 3, y + 3), fill=1)
 
     # cheeks / smile beside the trunk
-    if mood in ("happy", "encouraging"):  # blush marks under the eyes, clear of the trunk
-        for x in (16, 43):
+    if mood in ("happy", "encouraging", "celebrate"):  # blush marks under the eyes, clear of the trunk
+        for x in (16, 43) if mood != "celebrate" else (16,):
             d.line([P(x, 34), P(x + 2, 32)], fill=1, width=1)
             d.line([P(x + 3, 34), P(x + 5, 32)], fill=1, width=1)
+    # stars twinkle around the head when celebrating (D11)
+    if mood == "celebrate":
+        for i, (cx, cy, r) in enumerate([(5, 5, 4), (58, 6, 3), (5, 56, 3), (31, 2, 2)]):
+            if (int(t * 4) + i) % 3 != 0:
+                draw_star(d, *P(cx, cy), r * s)
     # thinking dots float up beside the head
     if mood == "thinking":
         n = int(t * 3) % 4
@@ -319,7 +332,7 @@ class Displays:
 def preview(out_dir):
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
-    states = [("idle", "ครูช้าง", "สวัสดี"), ("listening", "ป.2 คณิต", "ถามได้เลย"),
+    states = [("celebrate", "ป.2 คณิต", "⭐ 5/5"), ("idle", "ครูช้าง", "สวัสดี"), ("listening", "ป.2 คณิต", "ถามได้เลย"),
               ("thinking", "ป.2 คณิต", "กำลังตรวจ..."), ("happy", "ป.2 คณิต", "⭐ 5/5"),
               ("encouraging", "ป.2 คณิต", "⭐ 4/5")]
     sheet = Image.new("L", (W * 3 * 4 + 40, (H * 4 + 10) * len(states)), 60)

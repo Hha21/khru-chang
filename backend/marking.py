@@ -365,7 +365,7 @@ def explain(p: Union[Problem, Equation], error: str, child: Optional[int] = None
 def feedback(score: int, total: int, wrong: list) -> tuple:
     """Overall (feedback_th, feedback_en, mood)."""
     if total and score == total:
-        return "เก่งมาก ถูกทุกข้อเลย!", f"Excellent, all {total} correct!", "happy"
+        return "เก่งมาก ถูกทุกข้อเลย!", f"Excellent, all {total} correct!", "celebrate"  # D11
     nums = ", ".join(str(n) for n in wrong)
     return (f"เก่งมาก ถูก {score} ข้อจาก {total} ข้อ ลองดูข้อ {nums} อีกทีนะ",
             f"Good work, {score} out of {total}! Have another look at question {nums}.",

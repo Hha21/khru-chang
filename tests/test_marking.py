@@ -36,7 +36,7 @@ def test_correct_item_has_no_explanation():
 
 
 def test_feedback_mood():
-    assert marking.feedback(5, 5, [])[2] == "happy"
+    assert marking.feedback(5, 5, [])[2] == "celebrate"  # D11
     th, en, mood = marking.feedback(4, 5, [1])
     assert mood == "encouraging" and "4" in th and "1" in en
 

@@ -150,7 +150,7 @@ class FeedEntry(BaseModel):
     time: str
     student_id: str
     student_name: str
-    kind: Literal["ask", "worksheet", "flagged"]
+    kind: Literal["ask", "worksheet", "flagged", "practice"]  # practice: D9
     summary_th: str
     summary_en: str
     needs_teacher: bool
