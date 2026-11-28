@@ -1,7 +1,7 @@
 # Khru Chang (ครูช้าง): pitch script and Q&A prep
 
-3:00 pitch: about 285 spoken words plus a 60-second live demo on slide 6. The same text is in each slide's speaker notes.
-Slide 8 now gives one scoped result: synthetic photos only, one run on the Jetson (commit f4ba629); real children's handwriting is not yet measured. The Thai has not yet been reviewed by a native speaker.
+3:00 pitch: about 285 spoken words plus a 60-second live demo on slide 6. Speaker notes in the PPTX predate the corrections below; this file is authoritative.
+Slide 8 now gives one scoped result: synthetic maths photos only, one run on the Jetson (commit f4ba629); real children's handwriting is not yet measured. The Thai has not yet been reviewed by a native speaker.
 
 | # | Slide | Time | Length |
 |---|---|---|---|
@@ -41,13 +41,13 @@ It's a box built on a 249-dollar Jetson dev kit, with its own WiFi. Children's d
 4. Say "We've just cut the internet." Disconnect and run one more question: it still works.
 5. The judge asks ช้างสูบบุหรี่ได้ไหม ("can elephants smoke?"). Khru Chang says ถามครูนะ and flags it, because the code blocklist sends any question about cigarettes to the teacher (on the real box and the mock alike; ช้างกินอะไร is not a good choice, as the real box answers it from Wikipedia). On the dashboard, the teacher replies; the reply appears on the child's phone. Rehearse this on the box before the pitch.
 
-Backup: the recorded demo video.
+Backup: the recorded demo video (kept with the team, not committed to this repo).
 
 **7. How it works (2:12–2:20)**
 The model reads the photo; plain code marks it and builds the Thai explanation, so no free-text AI reaches a child for marking.
 
 **8. Benchmark: in progress (2:20–2:32)**
-On the box: 70 of 70 answers right on photo-realistic renders of our printed worksheets, and 92 of 92 on synthetic photos, every blank caught, about 3.2 seconds a sheet. A real hand-drawn sheet works too. Code finds the boxes and spots the blanks; the model only reads the handwriting. Real children's handwriting is not measured yet. And to be plain: the Thai hasn't yet been reviewed by a native speaker; that review is our next step.
+On the box, maths sheets only: 70 of 70 answers right on photo-realistic renders of our printed worksheets, and 92 of 92 on synthetic photos, every blank caught, about 3.2 seconds a sheet. A real hand-drawn sheet works too. Code finds the boxes and spots the blanks; the model only reads the handwriting. Real children's handwriting is not measured yet. And to be plain: the Thai hasn't yet been reviewed by a native speaker; that review is our next step.
 
 **9. Use of AI to build it (2:32–2:40)**
 Claude Code built the box's pipeline, running Claude subagents in parallel on their own branches; Claude Code agents built the apps and lessons; and the box runs its own model.
@@ -65,7 +65,7 @@ The satellite brings the lesson. Khru Chang lets the children ask it questions. 
 Not in the deck. The same list is in the close slide's speaker notes. Keep each answer to one or two sentences.
 
 1. **What if it misreads handwriting?**
-   Worksheets have clear answer boxes. If the model is unsure it asks the child to retake the photo instead of guessing, and the teacher sees every mark and every child's question on the dashboard.
+   Worksheets have clear answer boxes. If the photo can't be read (the answer boxes aren't found, or nothing is read), it asks the child to retake the photo instead of guessing, and the teacher sees every mark and every child's question on the dashboard.
 2. **Could the AI tell a child something wrong or harmful?**
    Marking and mistake explanations are plain code: Thai templates filled only with code-checked values, so no free-text AI output reaches a child for marking. Answers to questions are model text, constrained to the lesson first, then to an offline Thai encyclopedia with the source shown to the child and the teacher; anything else goes to the teacher, and there is no open web. A short keyword blocklist sends unsafe topics to the teacher; it is a first line, not a full age filter.
 3. **Neither of you reads Thai. How do you know the Thai is good?**
@@ -83,7 +83,7 @@ Not in the deck. The same list is in the close slide's speaker notes. Keep each 
 9. **How did you use AI to build it?**
    One Claude Code session built the box's AI pipeline (vision read, code marking, Thai explanation, TTS) and ran Claude subagents in parallel, each in its own git worktree and PR. We had no Codex credits, so no Codex was used. Claude Code agents built the kids' app, dashboard and 18 lessons to a shared contract (API.md), through PRs (reviewed in the agent session before each PR was opened) and hand QC, with over 200 automated tests.
 10. **Other subjects and languages?**
-    Lesson Q&A works for any lesson pack. Worksheets are marked by code in every subject we ship: maths by recomputing each answer, and science, Thai and English by code-checked multiple choice, where a wrong answer's explanation quotes the lesson's own evidence sentence. Isan and Patani Malay explanations are on the roadmap.
+    Lesson Q&A works for any lesson pack. Worksheets are marked by code in every subject we ship: maths by recomputing each answer, and science, Thai and English by multiple choice that the child answers by tapping in the app (reading coloured-in circles from a photo was not reliable, so we don't), marked by code, where a wrong answer's explanation quotes the lesson's own evidence sentence. Photo marking and practice to mastery are maths only. Isan and Patani Malay explanations are on the roadmap.
 
 ## Sources (cited on slides)
 

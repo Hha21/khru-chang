@@ -7,12 +7,16 @@ then the page gets photo effects: rotation, perspective, uneven light, blur, JPE
 
     python tools/make_test_worksheets.py OUT_DIR LESSON_ID [LESSON_ID ...]
     python tools/make_test_worksheets.py OUT_DIR --all-math
+    KC_THAI_FONT=/path/Thai.ttf KC_HAND_FONT=/path/Casual.ttf python tools/make_test_worksheets.py ...
+
+Maths worksheets only (multiple-choice sheets are answered by tapping in the app, API.md D14).
 
 Each lesson gets two pages: "mixed" (Q1 wrong in a way typical of the topic, Q2 written as
 "x = …" on equation sheets, Q3 left blank, the rest right) and "all-right" (messier photo).
 truth.json records what the child wrote, exactly as drawn.
 """
 import json
+import os
 import random
 import sys
 from pathlib import Path
@@ -23,8 +27,18 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 from backend import marking  # noqa: E402
 
-THAI_FONT = "/usr/share/fonts/opentype/tlwg/Waree.otf"
-HAND_FONT = "/usr/share/fonts/opentype/comic-neue/ComicNeue-Bold.otf"
+# Fonts: the defaults are Debian/Ubuntu paths (fonts-tlwg-waree, fonts-comic-neue). On a Mac or
+# elsewhere, point KC_THAI_FONT at any Thai-capable .ttf/.otf and KC_HAND_FONT at a casual font.
+THAI_FONT = os.environ.get("KC_THAI_FONT", "/usr/share/fonts/opentype/tlwg/Waree.otf")
+HAND_FONT = os.environ.get("KC_HAND_FONT", "/usr/share/fonts/opentype/comic-neue/ComicNeue-Bold.otf")
+
+
+def check_fonts():
+    missing = [f"{var}={path}" for var, path in (("KC_THAI_FONT", THAI_FONT), ("KC_HAND_FONT", HAND_FONT))
+               if not Path(path).is_file()]
+    if missing:
+        sys.exit("Font not found: " + ", ".join(missing) + ". Install fonts-tlwg-waree and fonts-comic-neue "
+                 "(Debian/Ubuntu), or set KC_THAI_FONT (a Thai font) and KC_HAND_FONT to font files you have.")
 W, H = 1240, 1754  # A4 at 150 dpi
 INK = (25, 25, 30)
 
@@ -147,8 +161,9 @@ def photo_effects(page, mess, rng):
 def main(out_dir, lesson_ids):
     from backend import content
     lessons = content.load_lessons()
-    if lesson_ids == ["--all-math"]:
-        lesson_ids = [lid for lid, l in lessons.items() if l.get("worksheet")]
+    check_fonts()
+    if lesson_ids == ["--all-math"]:  # maths only: the generator draws answer boxes, not multiple choice
+        lesson_ids = [lid for lid, l in lessons.items() if l.get("worksheet") and l.get("subject") == "math"]
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     truth = []

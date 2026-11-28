@@ -58,3 +58,12 @@ def test_all_right_and_errors():
                                                            "answers": {}}).status_code == 400
     assert client.post("/api/worksheet/answers", json={"student_id": "s01", "lesson_id": "p2-math-add-carry",
                                                        "answers": {"1": "9" * 30}}).status_code == 400
+
+
+def test_multiple_choice_photo_is_refused():
+    """D14: the photo endpoint does not read coloured-in circles; the child taps instead."""
+    jpeg = b"\xff\xd8\xff" + b"x" * 2000
+    r = client.post("/api/worksheet", data={"student_id": "s04", "lesson_id": choice_lesson()["id"]},
+                    files={"photo": ("w.jpg", jpeg, "image/jpeg")})
+    assert r.status_code == 400 and r.json()["detail"]["code"] == "use_tap_answers"
+    assert r.json()["detail"]["message_th"]

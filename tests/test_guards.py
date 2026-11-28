@@ -74,7 +74,14 @@ def test_blocked_question_never_reaches_encyclopedia(monkeypatch):
     monkeypatch.setattr(encyclopedia, "search", lambda *a, **k: (_ for _ in ()).throw(AssertionError("searched")))
     for q in ("ปืนยิงได้ไกลแค่ไหน", "what is a gun"):
         calls = fake_llm(monkeypatch, {"in_scope": False, "answer_th": "", "answer_en": ""})
-        assert tutor.answer(lesson(), q)["source"] == "none" and len(calls) == 1  # lesson call only
+        assert tutor.answer(lesson(), q)["source"] == "none" and calls == []  # no model call at all
+
+
+def test_blocked_question_goes_to_teacher_even_if_model_says_in_scope(monkeypatch):
+    no_wiki(monkeypatch)
+    calls = fake_llm(monkeypatch, {"in_scope": True, "answer_th": "ช้างสูบบุหรี่ไม่ได้จ้ะ", "answer_en": "No."})
+    out = tutor.answer(lesson(), "ช้างสูบบุหรี่ได้ไหม")
+    assert out["source"] == "none" and out["answer_th"] == tutor.ASK_TEACHER["answer_th"] and calls == []
 
 
 def test_blocked_article_title_is_dropped(monkeypatch):
@@ -90,7 +97,11 @@ def test_blocked_words():
 
 
 # ---- reader: copy only, unclear when nothing was read -----------------------------------------
-WS = {"id": "ws-test", "items": [{"n": 1, "question": "27 + 15"}, {"n": 2, "question": "38 + 4"}]}
+# The whole-page reader now only runs on multiple-choice sheets (maths needs the boxes), so its
+# guards are checked on a choice sheet.
+OPTS = [{"key": k, "th": k} for k in ("ก", "ข", "ค", "ง")]
+WS = {"id": "ws-test", "items": [{"n": 1, "type": "choice", "question_th": "ข้อหนึ่ง", "options": OPTS},
+                                 {"n": 2, "type": "choice", "question_th": "ข้อสอง", "options": OPTS}]}
 
 
 def test_all_null_read_is_unclear(monkeypatch):
@@ -108,10 +119,10 @@ def test_unreadable_is_unclear(monkeypatch):
 
 def test_answer_in_empty_box_is_ignored(monkeypatch):
     monkeypatch.setattr(llm, "prepare_image", lambda b: "img")
-    fake_llm(monkeypatch, {"readable": True, "answers": [{"n": 1, "box_has_handwriting": True, "answer": " 42 "},
-                                                         {"n": 2, "box_has_handwriting": False, "answer": "42"}]})
+    fake_llm(monkeypatch, {"readable": True, "answers": [{"n": 1, "box_has_handwriting": True, "answer": " ข "},
+                                                         {"n": 2, "box_has_handwriting": False, "answer": "ข"}]})
     status, items, _ = reader.read_worksheet(b"x", WS)
-    assert status == "ok" and [a for _, _, a in items] == ["42", None]
+    assert status == "ok" and [a for _, _, a in items] == ["ข", None]
 
 
 # ---- briefing: names and numbers must come from the facts --------------------------------------
