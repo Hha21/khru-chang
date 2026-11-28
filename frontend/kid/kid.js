@@ -445,7 +445,7 @@ function renderResult(s, lessonId) {
       <div class="stars">${stars}</div></div>
     </section>
     <div class="items">
-      ${d.items.map((it) => it.correct ? `
+      ${d.items.map((it) => it.type === "choice" ? choiceItem(it, ws) : it.correct ? `
         <div class="item"><span class="n">${it.n}</span>
           <span class="eq">${esc(it.question)} = ${esc(it.child_answer)}</span>
           <span class="mark ok" aria-label="ถูก">${icon("tick")}</span></div>` : `
@@ -459,6 +459,22 @@ function renderResult(s, lessonId) {
       <a class="ghost link" href="${esc(lessonHash(s.id, lessonId))}">กลับไปบทเรียน</a>
       <button class="ghost warm" data-act="photo">ส่งใบงานใหม่</button>
     </div>`);
+}
+
+// A multiple-choice item (D6): the question, the option the child marked, the right one.
+function choiceItem(it, ws) {
+  const src = ws && ws.items.find((i) => i.n === it.n);
+  const opt = (k) => {
+    const o = src && src.options && src.options.find((x) => x.key === k);
+    return `${esc(k)})${o ? " " + esc(o.th) : ""}`;
+  };
+  const picked = it.child_answer == null ? `<span class="blank">(ยังไม่ได้เลือก)</span>`
+    : `<span class="${it.correct ? "" : "strike"}">${opt(it.child_answer)}</span>`;
+  return `<div class="item choice ${it.correct ? "" : "wrong"}"><div class="row"><span class="n">${it.n}</span>
+      <span class="qt">${esc(it.question)}</span>
+      <span class="mark ${it.correct ? "ok" : "no"}" aria-label="${it.correct ? "ถูก" : "ผิด"}">${icon(it.correct ? "tick" : "cross")}</span></div>
+    <div class="pick">หนูเลือก ${picked}${it.correct ? "" : ` <span class="arrow">→</span> <span class="fix">${opt(it.correct_answer)}</span>`}</div>
+    ${!it.correct && it.explanation_th ? `<div class="explain">${esc(it.explanation_th)}</div>` : ""}</div>`;
 }
 
 // ---------- events ----------
