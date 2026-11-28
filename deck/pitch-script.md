@@ -1,6 +1,6 @@
 # Khru Chang (ครูช้าง): pitch script and Q&A prep
 
-3:00 pitch: about 285 spoken words plus a 60-second live demo on slide 6. This file is the current text. The deck's speaker notes (and slides 5 and 10) are an older draft that differs in these places: slide 5's "$249" (on the slide and in its notes) and "a few seconds per answer" (speed is not measured; the box is built on a $249 dev kit plus storage and OLEDs), slide 10's "$249 per school" and "Subjects beyond maths" tile (worksheets in science, Thai and English are already marked, D6), the slide 6 notes' demo question, slide 8's "no numbers yet" (there is now one synthetic run, below), slide 9's "AI code review" (the review ran in the agent session; the notes are not on GitHub), and the close slide's Q&A answers 4, 7, 9 and 10. Where they differ, this file is right.
+3:00 pitch: about 285 spoken words plus a 60-second live demo on slide 6. The same text is in each slide's speaker notes.
 Slide 8 now gives one scoped result: synthetic photos only, one run on the Jetson (commit f4ba629); real children's handwriting is not yet measured. The Thai has not yet been reviewed by a native speaker.
 
 | # | Slide | Time | Length |
@@ -62,18 +62,18 @@ The satellite brings the lesson. Khru Chang lets the children ask it questions. 
 
 ## Q&A prep (2 minutes)
 
-Not in the deck. An older version of this list is in the close slide's speaker notes; use this one. Keep each answer to one or two sentences.
+Not in the deck. The same list is in the close slide's speaker notes. Keep each answer to one or two sentences.
 
 1. **What if it misreads handwriting?**
    Worksheets have clear answer boxes. If the model is unsure it asks the child to retake the photo instead of guessing, and the teacher sees every mark and every child's question on the dashboard.
 2. **Could the AI tell a child something wrong or harmful?**
-   Marking and mistake explanations are plain code: Thai templates filled only with code-checked values, so no free-text AI output reaches a child for marking. Answers to questions are model text, constrained to the lesson first, then to an offline Thai encyclopedia with the source shown to the child and the teacher; anything else goes to the teacher, and there is no open web.
+   Marking and mistake explanations are plain code: Thai templates filled only with code-checked values, so no free-text AI output reaches a child for marking. Answers to questions are model text, constrained to the lesson first, then to an offline Thai encyclopedia with the source shown to the child and the teacher; anything else goes to the teacher, and there is no open web. A short keyword blocklist sends unsafe topics to the teacher; it is a first line, not a full age filter.
 3. **Neither of you reads Thai. How do you know the Thai is good?**
    The Thai has not yet been reviewed by a native speaker. Review by a Thai-speaking mentor is the next step; the marking explanations are fixed templates, so they can be checked once.
 4. **Why not a consumer chatbot on a tablet?**
    Remote schools have the weakest internet, consumer AI needs users aged 13+, children's photos would leave the school, and it costs per child. One box per school, built on a $249 Jetson dev kit plus storage and a small screen.
 5. **Does it replace teachers?**
-   No. In a multi-grade room the teacher can only work with one grade at a time. Khru Chang keeps the others practising and tells the teacher who is stuck. The teacher sees every conversation and answers the questions it can't.
+   No. In a multi-grade room the teacher can only work with one grade at a time. Khru Chang keeps the others practising (practice to mastery, D9) and tells the teacher who is stuck; the teacher's briefing groups children by skill and suggests a short activity (D10). The teacher sees every conversation and answers the questions it can't.
 6. **Who writes and updates the content?**
    Lesson packs are written centrally with AI help, to be reviewed by a teacher before use (these 18 have not been yet), and loaded onto the box to run offline, like DLTV (no affiliation): central production, local delivery. 18 lessons cover ป.1 addition up to ม.3 linear equations.
 7. **What does it cost and what does it need?**
