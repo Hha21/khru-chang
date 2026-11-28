@@ -18,15 +18,15 @@ Two people, each directing AI coding agents, split along a written contract ([`A
 
 ## What the repo shows, and what it doesn't
 
-- **Commit trailers.** Most commits on both sides end with `Co-Authored-By: Claude`, including Harry's: Claude was the orchestrator that committed the work on his side. Count them with `git log --format=%B | grep -c "Co-Authored-By: Claude"`.
+- **Commit trailers.** On `main` at `bc6cac8`, 71 of 103 commits end with `Co-Authored-By: Claude`: 57 of Patrick's 70 (12 of the 13 without it were made by GitHub's merge button) and 14 of Harry's 33. On Harry's side, Claude was the orchestrator that committed the work; his other commits have no trailer. Count them with `git log --format=%B | grep -c "Co-Authored-By: Claude"`.
 - **Codex.** On Harry's side, Claude handed implementation tasks to Codex agents and committed the results. The Codex sessions themselves (prompts and logs) were not saved in this repo, so the commits are the only record here; we don't claim more than that.
-- **Pull requests and review.** Patrick's work landed through 20+ pull requests on GitHub. Each was reviewed by AI agents and checked by hand before merging (D4 in API.md).
+- **Pull requests and review.** Patrick's work landed through 20+ pull requests on GitHub. Each was reviewed by an AI agent in the Claude Code session before the PR was opened, and checked by hand before merging (D4 in API.md). Those review notes stayed in the agent sessions and are not on GitHub: the PRs show no GitHub reviews. Some PR bodies list exactly what changed and why (for example #18).
 - **Tests.** Over 200 pytest tests (`pytest -q`). `tests/test_guards.py` feeds crafted model outputs to the code guards (English-only answers, invented names, changed numbers, empty reads) and checks that code, not the model, decides what reaches a child or a teacher.
 
 ## How we worked with the agents
 
 1. **Contract first.** `API.md` fixed every endpoint, JSON shape and content format before any code. The mock implemented it exactly, so the apps were built in parallel without the Jetson.
 2. **Decision log.** Every change to the contract is a numbered decision in API.md §9 (D1-D12), with who decided and its status.
-3. **Small, reviewed PRs.** Each of Patrick's features was its own branch and PR, reviewed by an agent and by a person, then merged; Harry integrated them on `main` (PR #7 onwards).
+3. **Small, reviewed PRs.** Each of Patrick's features was its own branch and PR, reviewed by an agent in the session (notes not on GitHub) and checked by a person, then merged; Harry integrated them on `main` (PR #7 onwards).
 4. **Code bounds the model.** The design rule in the plan and API.md: the model reads and words; code marks, computes and checks.
 
