@@ -55,6 +55,9 @@ li{display:flex;align-items:center;gap:4mm;font-size:27pt;font-weight:700;line-h
 li .n{width:13mm;flex:none}
 li .q{flex:1;white-space:nowrap}
 li .x{font-size:22pt;flex:none}
+li.story{font-size:24pt}
+li .tale{display:block;white-space:normal;font-size:12.5pt;font-weight:500;line-height:1.35;margin-bottom:1.5mm}
+li .tale .en{font-size:.8em}
 li .box{width:52mm;height:21mm;flex:none;border:3px solid #000;border-radius:14px 18px 13px 17px}
 footer{display:flex;justify-content:space-between;align-items:flex-end;font-size:10pt;border-top:2px solid #000;padding-top:2.5mm;margin-top:3mm}
 footer .en{display:inline;font-size:.9em}
@@ -76,6 +79,11 @@ def page(lesson: dict) -> str:
         if "=" in item["question"]:
             rows.append(f'<li><span class="n">{item["n"]})</span><span class="q">{pretty(item["question"])}</span>'
                         f'<span class="x">x =</span><span class="box"></span></li>')
+        elif item.get("story_th"):  # word problem: the story, then the sum to work out
+            rows.append(f'<li class="story"><span class="n">{item["n"]})</span><span class="q">'
+                        f'<span class="tale">{html.escape(item["story_th"])}'
+                        f'<span class="en">{html.escape(item.get("story_en", ""))}</span></span>'
+                        f'{pretty(item["question"])} =</span><span class="box"></span></li>')
         else:
             rows.append(f'<li><span class="n">{item["n"]})</span><span class="q">{pretty(item["question"])} =</span>'
                         f'<span class="box"></span></li>')
