@@ -294,3 +294,8 @@ def test_every_lesson_worksheet_speech_is_speakable():
             for text in marking.all_speech_for(lesson["worksheet"]):
                 spoken = to_speech(text)
                 assert re.fullmatch(r"[\u0E00-\u0E7F\s]+", spoken), (lesson["id"], text, spoken)
+
+
+def test_grade_th_labels():
+    from backend.store import grade_th
+    assert [grade_th(g) for g in (1, 6, 7, 9)] == ["ป.1", "ป.6", "ม.1", "ม.3"]

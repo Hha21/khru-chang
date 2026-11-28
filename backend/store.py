@@ -3,6 +3,11 @@ import threading
 import time
 from datetime import datetime, timezone
 
+def grade_th(grade: int) -> str:
+    """ป.1–ป.6 for grades 1–6, ม.1–ม.3 for grades 7–9 (API.md D1)."""
+    return f"ป.{grade}" if grade <= 6 else f"ม.{grade - 6}"
+
+
 SUBJECT_TH = {"math": "คณิต", "science": "วิทย์", "thai": "ไทย", "english": "อังกฤษ"}
 ERROR_LABEL = {
     "forgot_carry": ("ลืมทด", "forgot to carry"),
@@ -56,7 +61,7 @@ class Store:
 
     @staticmethod
     def lesson_line(lesson: dict) -> str:
-        return f"ป.{lesson['grade']} {SUBJECT_TH.get(lesson['subject'], lesson['subject'])}"
+        return f"{grade_th(lesson['grade'])} {SUBJECT_TH.get(lesson['subject'], lesson['subject'])}"
 
     # ---- recording activity ----------------------------------------------------------
     def _add_feed(self, entry):
