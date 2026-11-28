@@ -1,0 +1,402 @@
+// Khru Chang kids' app. Plain JS, no build step. Contract: API.md (relative URLs only).
+// Routes (hash, so the phone's back button works):
+//   #/                     who are you?
+//   #/s/{student}          lessons for the student's grade
+//   #/s/{student}/l/{id}   lesson: read, ask, take a worksheet photo
+//   #/s/{student}/l/{id}/result   worksheet result (in memory only)
+"use strict";
+
+const app = document.getElementById("app");
+const photoInput = document.getElementById("photo");
+const TIMEOUT_MS = 60000;
+
+const state = {
+  students: null,
+  grade: 0,             // 0 = all grades (picker filter)
+  picked: null,         // student id highlighted on the picker
+  lessons: {},          // grade -> [lesson summary]
+  lesson: {},           // id -> full lesson
+  chat: {},             // lesson id -> [{q, r | err | pending}]
+  result: null,         // {lessonId, photoUrl, data | err | pending}
+};
+
+// ---------- helpers ----------
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const gradeLabel = (g) => (g <= 6 ? `ป.${g}` : `ม.${g - 6}`);
+const SUBJECT = { math: "คณิตศาสตร์", science: "วิทยาศาสตร์", thai: "ภาษาไทย", english: "ภาษาอังกฤษ" };
+const AV_BG = ["#DCE3F0", "var(--turmeric-soft)", "var(--terracotta-soft)", "var(--leaf-soft)", "#EADCF0", "#D6EBEE"];
+const MOODS = ["idle", "listening", "thinking", "happy", "encouraging"];
+const ele = (mood, w = 84, cls = "") =>
+  `<svg class="ele ${cls}" width="${w}" height="${Math.round(w * 112 / 120)}" aria-hidden="true"><use href="#ele-${MOODS.includes(mood) ? mood : "idle"}"/></svg>`;
+const icon = (id, size = 16) => `<svg width="${size}" height="${size}" aria-hidden="true"><use href="#${id}"/></svg>`;
+const student = (id) => (state.students || []).find((s) => s.id === id);
+
+class ApiError extends Error {}
+// Readable Thai for every way a request can fail.
+function thaiError(e) {
+  if (e instanceof ApiError) return e.message;
+  if (e && e.name === "AbortError") return "ครูช้างใช้เวลานานเกินไป ลองใหม่อีกครั้งนะ";
+  return "ติดต่อกล่องครูช้างไม่ได้ ตรวจดูว่าต่อ WiFi KhruChang อยู่ แล้วลองใหม่นะ";
+}
+
+async function api(path, opts = {}) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
+  try {
+    const r = await fetch(path, { ...opts, signal: ctrl.signal });
+    let body = null;
+    try { body = await r.json(); } catch { /* non-JSON error page */ }
+    if (!r.ok) {
+      const d = body && body.detail;
+      throw new ApiError((d && d.message_th) || (r.status === 404 ? "ไม่พบข้อมูลนี้" : "กล่องครูช้างมีปัญหา ลองใหม่อีกครั้งนะ"));
+    }
+    return body;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+// ---------- audio (copied from frontend/dev) ----------
+// Phones block audio.play() unless it follows a tap. Unlock one <audio> element on the first
+// tap, then reuse it for every answer.
+const player = new Audio();
+let unlocked = false;
+let playingUrl = null;
+document.addEventListener("click", () => {
+  if (unlocked) return;
+  player.src = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=";
+  player.play().catch(() => {});
+  unlocked = true;
+}, { once: false });
+function say(url) {
+  if (!url) return;
+  playingUrl = url;
+  player.src = url;
+  player.play().catch(() => { playingUrl = null; markPlaying(); });
+  markPlaying();
+}
+function toggle(url) {
+  if (playingUrl === url && !player.paused) { player.pause(); playingUrl = null; markPlaying(); }
+  else say(url);
+}
+player.addEventListener("ended", () => { playingUrl = null; markPlaying(); });
+function markPlaying() {
+  document.querySelectorAll(".play-row").forEach((row) => {
+    const on = row.dataset.url === playingUrl;
+    row.classList.toggle("playing", on);
+    const b = row.querySelector(".play");
+    b.innerHTML = icon(on ? "pause" : "play", 22);
+    b.setAttribute("aria-label", on ? "หยุดเสียง" : "ฟังครูช้างพูด");
+  });
+}
+const WAVE = [10, 18, 12, 24, 16, 22, 9, 20, 14, 8];
+const playRow = (url) => !url ? "" : `
+  <div class="play-row" data-url="${esc(url)}">
+    <button class="play" data-play="${esc(url)}" aria-label="ฟังครูช้างพูด">${icon("play", 22)}</button>
+    <span class="wave" aria-hidden="true">${WAVE.map((h) => `<i style="--h:${h}px"></i>`).join("")}</span>
+    <small>กดฟัง</small>
+  </div>`;
+
+// ---------- photo resize (copied from frontend/dev) ----------
+// Resize to ≤1280 px, JPEG ~0.85, before upload (API.md: POST /api/worksheet).
+async function resizePhoto(file, maxSide = 1280) {
+  const img = await createImageBitmap(file);
+  const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(img.width * scale);
+  canvas.height = Math.round(img.height * scale);
+  canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+  return new Promise((res) => canvas.toBlob(res, "image/jpeg", 0.85));
+}
+
+// ---------- router ----------
+const go = (hash) => { if (location.hash !== hash) location.hash = hash; else route(); };
+window.addEventListener("hashchange", route);
+
+async function route() {
+  const parts = location.hash.replace(/^#\/?/, "").split("/").map(decodeURIComponent);
+  try {
+    if (!state.students) state.students = await api("/api/students");
+  } catch (e) {
+    return renderFatal(thaiError(e));
+  }
+  if (parts[0] !== "s" || !student(parts[1])) return renderPicker();
+  const s = student(parts[1]);
+  if (parts[2] !== "l" || !parts[3]) return renderLessons(s);
+  if (parts[4] === "result") {
+    if (state.result && state.result.lessonId === parts[3]) return renderResult(s, parts[3]);
+    return go(`#/s/${s.id}/l/${encodeURIComponent(parts[3])}`);
+  }
+  return renderLesson(s, parts[3]);
+}
+
+let shownHash = null;
+function show(html) {
+  // Animate only when the screen changes, not when the same screen re-renders.
+  const still = shownHash === location.hash;
+  shownHash = location.hash;
+  app.innerHTML = `<div class="screen${still ? " still" : ""}">${html}</div>`;
+  markPlaying();
+}
+
+function renderFatal(msg) {
+  show(`<div class="center">${ele("encouraging", 120)}
+    <h1>ยังติดต่อครูช้างไม่ได้</h1><p>${esc(msg)}</p>
+    <button class="bigbtn go" data-act="retry">ลองใหม่</button></div>`);
+}
+
+const topbar = (s, backHash, sub) => `
+  <div class="topbar">
+    <a class="back" href="${backHash}" aria-label="ย้อนกลับ">${icon("back")}</a>
+    <span class="mini-av">${esc(s.avatar)}</span>
+    <div class="who">${esc(s.name)}<small>${esc(sub)}</small></div>
+  </div>`;
+
+// ---------- 1. who are you? ----------
+function renderPicker() {
+  const all = state.students;
+  const grades = [...new Set(all.map((s) => s.grade))].sort((a, b) => a - b);
+  const list = state.grade ? all.filter((s) => s.grade === state.grade) : all;
+  const picked = student(state.picked);
+  show(`
+    <div class="hello">${ele(picked ? "happy" : "idle", 88)}<h1>สวัสดีจ้ะ!<br>หนูชื่ออะไรเอ่ย?</h1></div>
+    <div class="grade-tabs" role="group" aria-label="เลือกชั้น">
+      <button class="tab" data-grade="0" aria-pressed="${!state.grade}">ทุกชั้น</button>
+      ${grades.map((g) => `<button class="tab" data-grade="${g}" aria-pressed="${state.grade === g}">${gradeLabel(g)}</button>`).join("")}
+    </div>
+    <div class="kids">
+      ${list.map((s) => `
+        <button class="kid" data-pick="${esc(s.id)}" aria-pressed="${state.picked === s.id}">
+          <span class="av" style="background:${AV_BG[all.indexOf(s) % AV_BG.length]}">${esc(s.avatar)}</span>
+          <b>${esc(s.name)}</b><small>${esc(s.name_en)} · ${gradeLabel(s.grade)}</small>
+        </button>`).join("")}
+    </div>
+    <div class="dock">
+      <button class="bigbtn go" data-act="start" ${picked ? "" : "disabled"}>
+        ${picked ? `ฉันคือ ${esc(picked.name)} · ไปเรียนกัน` : "แตะชื่อของหนูก่อนนะ"}
+      </button>
+      <div class="foot-note"><span class="dot"></span>ไม่ต้องใช้อินเทอร์เน็ต</div>
+    </div>`);
+}
+
+// ---------- 2. lessons for the grade ----------
+async function renderLessons(s) {
+  const head = topbar(s, "#/", `${gradeLabel(s.grade)} · เลือกบทเรียน`);
+  let lessons = state.lessons[s.grade];
+  if (!lessons) {
+    show(`${head}<div class="center">${ele("thinking", 100, "bob")}<p>กำลังเปิดบทเรียน…</p></div>`);
+    try {
+      lessons = state.lessons[s.grade] = await api(`/api/lessons?grade=${s.grade}`);
+    } catch (e) {
+      return show(`${head}<div class="error-card">${esc(thaiError(e))}<button class="ghost" data-act="retry">ลองใหม่</button></div>`);
+    }
+  }
+  if (!lessons.length) {
+    return show(`${head}<div class="center">${ele("encouraging", 120)}
+      <h1>ยังไม่มีบทเรียนของ ${gradeLabel(s.grade)}</h1><p>ลองถามครูนะ</p></div>`);
+  }
+  show(`${head}
+    <div class="hello">${ele("happy", 72)}<h1 class="h2">วันนี้เรียน<br>อะไรดีจ๊ะ</h1></div>
+    <div class="lessons">
+      ${lessons.map((l) => `
+        <a class="lesson-card" href="#/s/${esc(s.id)}/l/${encodeURIComponent(l.id)}">
+          <span class="tag ${esc(l.subject)}">${esc(SUBJECT[l.subject] || l.subject)}</span>
+          <h3>${esc(l.title_th)}</h3>
+          ${l.has_worksheet ? `<span class="badge">มีใบงาน</span>` : ""}
+        </a>`).join("")}
+    </div>`);
+}
+
+// ---------- 3. lesson: read, ask, photo ----------
+async function renderLesson(s, id) {
+  const back = `#/s/${s.id}`;
+  let l = state.lesson[id];
+  if (!l) {
+    show(`${topbar(s, back, gradeLabel(s.grade))}<div class="center">${ele("thinking", 100, "bob")}<p>กำลังเปิดบทเรียน…</p></div>`);
+    try {
+      l = state.lesson[id] = await api(`/api/lessons/${encodeURIComponent(id)}`);
+    } catch (e) {
+      return show(`${topbar(s, back, gradeLabel(s.grade))}<div class="error-card">${esc(thaiError(e))}<button class="ghost" data-act="retry">ลองใหม่</button></div>`);
+    }
+  }
+  const chat = state.chat[id] || (state.chat[id] = []);
+  const asked = new Set(chat.map((c) => c.q));
+  const busy = chat.some((c) => c.pending);
+  const long = l.text_th.length > 220;
+  show(`
+    ${topbar(s, back, `${gradeLabel(l.grade)} · ${SUBJECT[l.subject] || ""}`)}
+    <article class="lesson ${long ? "clamped" : ""}">
+      <h1>${esc(l.title_th)}</h1>
+      <p>${esc(l.text_th)}</p>
+      ${long ? `<button class="more" data-act="more">อ่านต่อ</button>` : ""}
+    </article>
+    <h2 class="ask-h">${ele("idle", 44)}ถามครูช้างได้เลย</h2>
+    <div class="chips">
+      ${l.suggested_questions.map((q) => `<button class="chip ${asked.has(q.th) ? "used" : ""}" data-ask="${esc(q.th)}" ${busy ? "disabled" : ""}>${esc(q.th)}</button>`).join("")}
+    </div>
+    <div class="chat">${chat.map(chatTurn).join("")}</div>
+    <form class="askbar" data-form="ask">
+      <input name="q" maxlength="300" autocomplete="off" enterkeyhint="send" placeholder="พิมพ์คำถามของหนู…" aria-label="พิมพ์คำถาม">
+      <button type="submit" aria-label="ส่งคำถาม" ${busy ? "disabled" : ""}>${icon("send", 24)}</button>
+    </form>
+    ${l.worksheet ? `<div class="dock">
+      <button class="bigbtn" data-act="photo">${icon("camera", 28)} ถ่ายรูปใบงาน</button>
+    </div>` : ""}`);
+}
+
+function chatTurn(c) {
+  const q = `<div class="q">${esc(c.q)}</div>`;
+  if (c.pending) return q + `<div class="a">${ele("thinking", 56, "bob")}<div class="bub">ครูช้างกำลังคิด<span class="thinking-dots"><i></i><i></i><i></i></span></div></div>`;
+  if (c.err) return q + `<div class="a">${ele("encouraging", 56)}<div class="bub err">${esc(c.err)}</div></div>`;
+  const r = c.r;
+  const out = !r.in_scope;
+  return q + `<div class="a">${ele(r.mood || (out ? "encouraging" : "happy"), 56)}
+    <div class="bub ${out ? "ask-teacher" : ""}">${out ? "<b>ถามครูนะ</b>" : ""}${esc(r.answer_th)}${playRow(r.audio_url)}</div></div>`;
+}
+
+async function ask(s, lessonId, question) {
+  question = question.trim();
+  if (!question) return;
+  const chat = state.chat[lessonId];
+  const turn = { q: question, pending: true };
+  chat.push(turn);
+  renderLesson(s, lessonId);
+  scrollToEnd();
+  try {
+    turn.r = await api("/api/ask", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ student_id: s.id, lesson_id: lessonId, question }),
+    });
+  } catch (e) {
+    turn.err = thaiError(e);
+  }
+  turn.pending = false;
+  if (location.hash.endsWith(`/l/${encodeURIComponent(lessonId)}`)) {
+    renderLesson(s, lessonId);
+    scrollToEnd();
+  }
+  // Spoken answers matter for children who can't read well yet: play straight away
+  // (the audio element was unlocked by the tap that sent the question).
+  if (turn.r) say(turn.r.audio_url);
+}
+const scrollToEnd = () => {
+  const last = app.querySelector(".chat > :last-child");
+  if (last) last.scrollIntoView({ behavior: "smooth", block: "center" });
+};
+
+// ---------- 4. worksheet ----------
+async function submitWorksheet(s, lessonId, file) {
+  const photoUrl = URL.createObjectURL(file);
+  if (state.result && state.result.photoUrl) URL.revokeObjectURL(state.result.photoUrl);
+  const res = state.result = { lessonId, photoUrl, pending: true };
+  go(`#/s/${s.id}/l/${encodeURIComponent(lessonId)}/result`);
+  try {
+    let blob;
+    try { blob = await resizePhoto(file); } catch { blob = file; } // undecodable: let the box judge it
+    const fd = new FormData();
+    fd.append("student_id", s.id);
+    fd.append("lesson_id", lessonId);
+    fd.append("photo", blob, "worksheet.jpg");
+    res.data = await api("/api/worksheet", { method: "POST", body: fd });
+  } catch (e) {
+    res.err = thaiError(e);
+  }
+  res.pending = false;
+  if (state.result === res && location.hash.endsWith("/result")) renderResult(s, lessonId);
+  if (res.data) say(res.data.audio_url);
+}
+
+function renderResult(s, lessonId) {
+  const res = state.result;
+  const l = state.lesson[lessonId];
+  const ws = l && l.worksheet;
+  const head = topbar(s, `#/s/${s.id}/l/${encodeURIComponent(lessonId)}`, ws ? ws.title_th : "ใบงาน");
+  if (res.pending) {
+    return show(`${head}<div class="center">
+      <img class="snap" src="${res.photoUrl}" alt="รูปใบงานที่ถ่าย">
+      ${ele("thinking", 110, "bob")}
+      <h1>ครูช้างกำลังตรวจใบงาน<span class="thinking-dots"><i></i><i></i><i></i></span></h1>
+      <p>รอแป๊บนึงนะ</p></div>`);
+  }
+  if (res.err) {
+    return show(`${head}<div class="center">${ele("encouraging", 110)}
+      <h1>ตรวจไม่สำเร็จ</h1><p>${esc(res.err)}</p></div>
+      <div class="dock"><button class="bigbtn" data-act="photo">${icon("camera", 28)} ลองส่งรูปอีกครั้ง</button></div>`);
+  }
+  const d = res.data;
+  if (d.status === "unclear") {
+    return show(`${head}<div class="center">
+      <img class="snap" src="${res.photoUrl}" alt="รูปใบงานที่ถ่าย">
+      ${ele("encouraging", 110)}
+      <h1>ครูช้างมองไม่ค่อยเห็นจ้ะ</h1>
+      <p>${esc(d.feedback_th)}</p>${playRow(d.audio_url)}</div>
+      <div class="dock"><button class="bigbtn" data-act="photo">${icon("camera", 28)} ถ่ายรูปใหม่</button></div>`);
+  }
+  const stars = Array.from({ length: d.total }, (_, i) =>
+    `<svg width="22" height="22" fill="${i < d.score ? "var(--turmeric)" : "#fff8ea"}" aria-hidden="true"><use href="#star"/></svg>`).join("");
+  const wrong = d.total - d.score;
+  show(`${head}
+    <section class="score" aria-label="คะแนน ${d.score} จาก ${d.total}">
+      <div class="big">${d.score}<small>/${d.total}</small></div>
+      <div><p>ถูก ${d.score} ข้อจาก ${d.total} ข้อ</p>${wrong ? `<p class="muted">ข้อที่ผิดมาดูด้วยกันนะ</p>` : ""}
+      <div class="stars">${stars}</div></div>
+    </section>
+    <div class="items">
+      ${d.items.map((it) => it.correct ? `
+        <div class="item"><span class="n">${it.n}</span>
+          <span class="eq">${esc(it.question)} = ${esc(it.child_answer)}</span>
+          <span class="mark ok" aria-label="ถูก">${icon("tick")}</span></div>` : `
+        <div class="item wrong"><div class="row"><span class="n">${it.n}</span>
+          <span class="eq">${esc(it.question)} = ${it.child_answer == null ? `<span class="blank">(ว่าง)</span>` : `<span class="strike">${esc(it.child_answer)}</span>`} → <span class="fix">${esc(it.correct_answer)}</span></span>
+          <span class="mark no" aria-label="ผิด">${icon("cross")}</span></div>
+          ${it.explanation_th ? `<div class="explain">${esc(it.explanation_th)}</div>` : ""}</div>`).join("")}
+    </div>
+    <div class="cheer">${ele(d.mood || "encouraging", 86)}<div class="bub">${esc(d.feedback_th)}${playRow(d.audio_url)}</div></div>
+    <div class="dock row-btns">
+      <a class="ghost link" href="#/s/${esc(s.id)}/l/${encodeURIComponent(lessonId)}">กลับไปบทเรียน</a>
+      <button class="ghost warm" data-act="photo">ส่งใบงานใหม่</button>
+    </div>`);
+}
+
+// ---------- events ----------
+const current = () => {
+  const p = location.hash.replace(/^#\/?/, "").split("/").map(decodeURIComponent);
+  return { s: student(p[1]), lessonId: p[3] };
+};
+
+app.addEventListener("click", (ev) => {
+  const t = ev.target.closest("button");
+  if (!t) return;
+  const { s, lessonId } = current();
+  if (t.dataset.grade !== undefined) { state.grade = +t.dataset.grade; renderPicker(); }
+  else if (t.dataset.pick) { state.picked = t.dataset.pick; renderPicker(); }
+  else if (t.dataset.play) toggle(t.dataset.play);
+  else if (t.dataset.ask) ask(s, lessonId, t.dataset.ask);
+  else if (t.dataset.act === "start") go(`#/s/${state.picked}`);
+  else if (t.dataset.act === "retry") route();
+  else if (t.dataset.act === "photo") { photoInput.value = ""; photoInput.click(); }
+  else if (t.dataset.act === "more") { t.closest(".lesson").classList.remove("clamped"); t.remove(); }
+});
+
+app.addEventListener("submit", (ev) => {
+  ev.preventDefault();
+  const input = ev.target.elements.q;
+  const { s, lessonId } = current();
+  if (input.value.trim() && !state.chat[lessonId].some((c) => c.pending)) ask(s, lessonId, input.value);
+});
+
+// Elephant listens while the child types.
+app.addEventListener("focusin", (ev) => { if (ev.target.name === "q") setTopMood("listening"); });
+app.addEventListener("focusout", (ev) => { if (ev.target.name === "q") setTopMood(null); });
+function setTopMood(mood) {
+  const use = app.querySelector(".ask-h use");
+  if (use) use.setAttribute("href", `#ele-${mood || "idle"}`);
+}
+
+photoInput.addEventListener("change", () => {
+  const file = photoInput.files[0];
+  const { s, lessonId } = current();
+  if (file && s && lessonId) submitWorksheet(s, lessonId, file);
+});
+
+route();
