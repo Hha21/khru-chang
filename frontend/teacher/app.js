@@ -53,12 +53,19 @@
     thinking: ["กำลังคิด", "thinking"],
     happy: ["ดีใจ", "happy"],
     encouraging: ["ให้กำลังใจ", "encouraging"],
+    celebrate: ["ฉลองกัน", "celebrating"], // D11: 5/5 or mastered; unknown moods fall back to idle
   };
   const KINDS = {
     ask: ["ถาม", "asked"],
     worksheet: ["ส่งใบงาน", "worksheet"],
     flagged: ["ถามนอกบทเรียน", "needs you"],
+    practice: ["ฝึกซ้ำ", "practice"], // D9
   };
+  const WIKI = ["ถาม · วิกิพีเดีย", "asked · Wikipedia"]; // D7 ask entries answered from the encyclopedia
+  const ico = (id) => `<svg class="ico" width="15" height="15" aria-hidden="true"><use href="#${id}"/></svg>`;
+  // D8: home languages other than Thai get a small tag on the student.
+  const HOME_LANG = { ms: ["มลายู", "home: Malay"], my: ["พม่า", "home: Burmese"], en: ["อังกฤษ", "home: English"] };
+  let homeLang = {}; // student id -> home_lang, from /api/students (the dashboard doesn't carry it)
   const ANSWERED = ["ตอบแล้ว", "answered"];
 
   // ---------- state ----------
@@ -188,10 +195,14 @@
       const pct = Math.max(0, Math.min(100, Math.round((num(s.score) / num(s.total)) * 100)));
       score = `<span class="sc">${STAR}${num(s.score)}/${num(s.total)}<span class="bar"><i class="${pct < 60 ? "lo" : ""}" style="width:${pct}%"></i></span></span>`;
     }
-    const stuck = s.stuck_on.length
-      ? `<div class="chips">${s.stuck_on.map((k) => `<span class="stuck">${esc(k.label_th)}<span class="en">${esc(k.label_en)}</span></span>`).join("")}</div>`
+    // D9: mastered skills are calm green chips, after (and distinct from) the terracotta stuck chips.
+    const chips = s.stuck_on.map((k) => `<span class="stuck">${esc(k.label_th)}<span class="en">${esc(k.label_en)}</span></span>`)
+      .concat(s.mastered.map((k) => `<span class="mast">${ico("ico-check")}<span>เก่งแล้ว: ${esc(k.label_th)}<span class="en">mastered: ${esc(k.label_en)}</span></span></span>`));
+    const stuck = chips.length ? `<div class="chips">${chips.join("")}</div>`
       : s.attempts ? `<span class="ok-chip">ไม่มี<span class="en-inline">none</span></span>` : `<span class="muted">—</span>`;
-    return `<td><div class="nm"><span class="av">${avatar(s.avatar, s.name, 40)}</span><span><b>${esc(s.name)}</b><span class="en">${esc(s.name_en)}</span></span></div></td>
+    const hl = HOME_LANG[s.home_lang];
+    const tag = hl ? `<span class="hl">${hl[0]}<span class="en-inline">${hl[1]}</span></span>` : "";
+    return `<td><div class="nm"><span class="av">${avatar(s.avatar, s.name, 40)}</span><span><b>${esc(s.name)}</b><span class="en">${esc(s.name_en)}</span>${tag}</span></div></td>
 <td class="now">${nowCell}</td>
 <td>${score}</td>
 <td><span class="num">${n}</span></td>
@@ -203,7 +214,7 @@
     const now = Date.now();
     const latestWs = new Map(), latestAsk = new Map();
     for (const f of feed) {
-      const m = f.kind === "worksheet" ? latestWs : latestAsk;
+      const m = f.kind === "worksheet" || f.kind === "practice" ? latestWs : latestAsk;
       if (!m.has(f.student_id)) m.set(f.student_id, f);
     }
     const root = $("grades");
@@ -223,7 +234,7 @@
         sec = document.createElement("section");
         sec.className = "grade"; sec.id = "g" + g; prevHtml.delete("gh" + g);
         sec.innerHTML = `<div class="grade-h"></div><table><colgroup><col class="c-name"><col class="c-now"><col class="c-score"><col class="c-att"><col class="c-last"><col class="c-stuck"></colgroup>
-<thead><tr><th>นักเรียน<span class="en-inline">student</span></th><th>ล่าสุด<span class="en-inline">latest</span></th><th>คะแนน<span class="en-inline">score</span></th><th>ใบงาน<span class="en-inline">sent</span></th><th>เห็นล่าสุด<span class="en-inline">seen</span></th><th>ติดเรื่อง<span class="en-inline">stuck on</span></th></tr></thead><tbody></tbody></table>`;
+<thead><tr><th>นักเรียน<span class="en-inline">student</span></th><th>ล่าสุด<span class="en-inline">latest</span></th><th>คะแนน<span class="en-inline">score</span></th><th>ใบงาน<span class="en-inline">sent</span></th><th>เห็นล่าสุด<span class="en-inline">seen</span></th><th>ติดเรื่อง · เก่งแล้ว<span class="en-inline">stuck · mastered</span></th></tr></thead><tbody></tbody></table>`;
       }
       if (prevEl ? prevEl.nextSibling !== sec : root.firstChild !== sec) root.insertBefore(sec, prevEl ? prevEl.nextSibling : root.firstChild);
       prevEl = sec;
@@ -261,14 +272,17 @@
 
   function feedItem(f, av, pinned) {
     const done = f.kind === "flagged" && f.answered;
-    const k = done ? ANSWERED : KINDS[f.kind] || [f.kind, f.kind];
+    const k = done ? ANSWERED : f.wiki != null ? WIKI : KINDS[f.kind] || [f.kind, f.kind];
+    const icon = f.wiki != null ? ico("ico-book") : f.kind === "practice" ? ico("ico-target") : "";
+    const star = f.star ? STAR : "";
+    const src = f.wiki ? `<span class="src">${ico("ico-book")}<span>${esc(f.wiki)}<span class="en-inline">Wikipedia article</span></span></span>` : "";
     const open = f.kind === "flagged" && !f.answered;
     const body = pinned
       ? `<div class="flagbox"><div class="qt">${esc(f.summary_th)}</div><span class="en">${esc(f.summary_en)}</span>
          ${open ? replyForm(f) : ""}<button class="seen" type="button" data-seen="${esc(f.id)}">รับทราบ<span class="en-inline">got it</span></button></div>`
-      : `<div class="sum">${esc(f.summary_th)}<span class="en">${esc(f.summary_en)}</span></div>${f.answered ? replyShown(f) : open ? replyForm(f) : ""}`;
+      : `<div class="sum">${esc(f.summary_th)}${star}<span class="en">${esc(f.summary_en)}</span>${src}</div>${f.answered ? replyShown(f) : open ? replyForm(f) : ""}`;
     return `<time datetime="${esc(f.time)}">${hhmm(f.time)}</time><span class="av">${avatar(av, f.student_name, 32)}</span>
-<div><span class="who">${esc(f.student_name)}</span> <span class="kind${done ? " calm" : ""}">${k[0]}<span class="en-inline">${k[1]}</span></span>${body}</div>`;
+<div><span class="who">${esc(f.student_name)}</span> <span class="kind${done ? " calm" : ""}${icon ? " k-" + (f.wiki != null ? "wiki" : f.kind) : ""}">${icon}${k[0]}<span class="en-inline">${k[1]}</span></span>${body}</div>`;
   }
 
   function renderFeed(feed, students) {
@@ -374,6 +388,9 @@
       id: str(s.id), name: str(s.name), name_en: str(s.name_en), avatar: str(s.avatar),
       grade: num(s.grade) || 1, attempts: num(s.attempts), score: num(s.score), total: num(s.total),
       last_active: s.last_active || null,
+      home_lang: str(s.home_lang || homeLang[str(s.id)] || "th"),
+      mastered: (Array.isArray(s.mastered) ? s.mastered : []).filter(Boolean)
+        .map((k) => ({ skill: str(k.skill), label_th: str(k.label_th), label_en: str(k.label_en) })),
       stuck_on: (Array.isArray(s.stuck_on) ? s.stuck_on : []).filter(Boolean)
         .map((k) => ({ skill: str(k.skill), label_th: str(k.label_th), label_en: str(k.label_en) })),
     }));
@@ -385,6 +402,21 @@
     }));
     // Once answered, the backend's "Needs you: …" summary is stale (feed and the "latest" column).
     for (const f of feed) if (f.answered) f.summary_en = f.summary_en.replace(/^Needs you:\s*/, "");
+    const rawFeed = new Map((Array.isArray(d && d.feed) ? d.feed : []).filter(Boolean).map((x) => [str(x.id), x]));
+    for (const f of feed) {
+      // D7: encyclopedia answers. Use source/source_title if the feed ever carries them; today the
+      // backend appends "(ตอบจากวิกิพีเดีย: …)" / ", answered from Wikipedia: …" to the summaries.
+      const raw = rawFeed.get(f.id) || {};
+      const mEn = /,\s*answered from Wikipedia:\s*(.*)$/.exec(f.summary_en);
+      const mTh = /\s*\(ตอบจากวิกิพีเดีย:\s*(.*)\)$/.exec(f.summary_th);
+      f.wiki = raw.source === "encyclopedia" ? str(raw.source_title) : mEn ? mEn[1] : mTh ? mTh[1] : null;
+      if (mEn) f.summary_en = f.summary_en.slice(0, mEn.index);
+      if (mTh) f.summary_th = f.summary_th.slice(0, mTh.index);
+      // No emoji on the dashboard: the practice "mastered" star is drawn as SVG instead.
+      f.star = /\u2B50/.test(f.summary_th + f.summary_en);
+      f.summary_th = f.summary_th.replace(/\s*\u2B50\uFE0F?/g, "");
+      f.summary_en = f.summary_en.replace(/\s*\u2B50\uFE0F?/g, "");
+    }
     return { students, feed };
   }
 
@@ -424,9 +456,15 @@
       if (last.dash) render();
     } catch { setTimeout(loadTopics, 5000); }
   }
+  async function loadStudents() { // D8 home_lang; normalize() picks it up on the next poll
+    try {
+      for (const s of await getJson("/api/students")) homeLang[str(s.id)] = str(s.home_lang || "th");
+    } catch { setTimeout(loadStudents, 5000); }
+  }
 
   setLive("wait");
   renderDate();
   loadTopics();
+  loadStudents();
   poll();
 })();

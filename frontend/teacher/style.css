@@ -212,3 +212,19 @@ table,.feed{border:1.5px solid var(--line);border-radius:12px;box-shadow:0 1px 0
 th{background:var(--paper-2)}
 .stuck{border-width:1px;border-radius:6px}
 .reply-done{border-width:1px;border-radius:8px}
+
+/* ---------- D7–D11 ---------- */
+/* D9 mastered: calm leaf-green chip with a tick, set apart from the terracotta "stuck" chips */
+.mast{display:inline-flex;align-items:flex-start;gap:4px;border:1px solid var(--leaf);background:var(--leaf-soft);border-radius:6px;padding:2px 8px 2px 6px;font-size:14px;font-weight:600;color:#2F5A28;line-height:1.3}
+.mast .ico{flex:none;margin-top:2px}
+.mast .en{color:#3B6B33;font-size:12px}
+/* D8 home-language tag under the name */
+.hl{display:inline-block;margin-top:3px;font-size:12px;font-weight:600;color:var(--ink-2);background:var(--paper-3);border:1px solid var(--line);border-radius:999px;padding:0 8px;line-height:1.5}
+.hl .en-inline{margin-left:.35em;font-size:11px}
+/* feed icons (D9 practice, D7 encyclopedia) and the article title */
+.feed .kind .ico{vertical-align:-2px;margin-right:3px}
+.feed .kind.k-practice{color:#3B6B33;font-weight:600}
+.feed .kind.k-wiki{color:var(--ink-2);font-weight:600}
+.feed .sum .star{vertical-align:-2px;margin-left:4px}
+.src{display:inline-flex;align-items:center;gap:5px;margin-top:5px;font-size:13px;font-weight:600;color:var(--ink-2);background:var(--paper-2);border:1px solid var(--line);border-radius:6px;padding:1px 8px}
+.src .ico{flex:none}
