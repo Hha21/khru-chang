@@ -27,13 +27,16 @@ button{cursor:pointer;background:none;border:0}
 input{caret-color:var(--terracotta)}
 
 #app{max-width:480px;margin:0 auto;min-height:100dvh;display:flex;flex-direction:column}
-.screen{flex:1;display:flex;flex-direction:column;padding:12px 16px calc(20px + env(safe-area-inset-bottom));animation:enter .35s var(--ease)}
+.screen{flex:1;display:flex;flex-direction:column;padding:calc(12px + env(safe-area-inset-top)) 16px calc(20px + env(safe-area-inset-bottom));animation:enter .35s var(--ease)}
+/* fixed dock: reserve its height (+ safe area + gap) so it never covers the ask bar or the last bubble */
+.screen.has-dock{padding-bottom:calc(var(--dock-h, 96px) + 16px)}
 .screen.still{animation:none}
-@keyframes enter{from{opacity:.4;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes enter{from{opacity:.4}to{opacity:1}} /* opacity only: a transform would unpin the fixed dock */
 .ele{display:block;flex:none}
 
 /* ---------- top bar ---------- */
-.topbar{display:flex;align-items:center;gap:10px;padding:4px 0 12px}
+.topbar{display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:5;background:var(--paper);
+  margin:calc(-12px - env(safe-area-inset-top)) -16px 0;padding:calc(16px + env(safe-area-inset-top)) 16px 12px}
 .back{width:48px;height:48px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;background:var(--paper-2);flex:none}
 .back:active{background:var(--paper-3)}
 .mini-av{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-size:22px;border:2px solid var(--ink);background:var(--turmeric-soft);flex:none}
@@ -63,7 +66,7 @@ input{caret-color:var(--terracotta)}
 .dot{width:8px;height:8px;border-radius:50%;background:var(--leaf);display:inline-block}
 
 /* sticky action area at the bottom of a screen */
-.dock{position:sticky;bottom:0;margin:auto -16px 0;padding:14px 16px calc(6px + env(safe-area-inset-bottom));background:linear-gradient(rgba(247,239,221,0),var(--paper) 30%)}
+.dock{position:fixed;left:0;right:0;bottom:0;z-index:5;max-width:480px;margin:0 auto;padding:14px 16px calc(6px + env(safe-area-inset-bottom));background:linear-gradient(rgba(247,239,221,0),var(--paper) 30%)}
 
 .bigbtn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:60px;border:2.5px solid var(--ink);border-radius:22px 24px 20px 26px;font-size:20px;font-weight:700;padding:12px 16px;color:#fff;background:var(--terracotta);box-shadow:0 4px 0 var(--terracotta-deep),0 12px 20px -10px rgba(120,50,20,.5);transition:transform .1s,box-shadow .1s}
 .bigbtn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--terracotta-deep)}
@@ -140,6 +143,7 @@ input{caret-color:var(--terracotta)}
 .playing .wave i:nth-child(odd){animation-delay:.2s}
 @keyframes wave{to{transform:scaleY(.45)}}
 .play-row small{font-size:14px;color:var(--ink-3)}
+.play-row small.play-err{color:var(--terracotta-deep);font-weight:700}
 
 /* ---------- marking + result ---------- */
 .center{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:14px;padding:24px 8px}

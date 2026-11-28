@@ -77,19 +77,31 @@ document.addEventListener("click", () => {
   // Only count it unlocked once the silent play succeeds; otherwise retry on the next tap.
   player.play().then(() => { unlocked = true; }, () => {});
 }, { once: false });
+const MIN_PLAYING_MS = 1000; // short clips still show the playing/wave state long enough to notice
+let playStarted = 0, stopTimer = null, playErrUrl = null, errTimer = null;
 function say(url) {
   if (!url) return;
   if (url === freshUrl) freshUrl = null;
-  playingUrl = url;
+  clearTimeout(stopTimer);
+  playingUrl = url; playStarted = Date.now(); playErrUrl = null;
   player.src = url;
-  player.play().catch(() => { playingUrl = null; markPlaying(); });
+  player.play().catch(() => {
+    if (playingUrl !== url) return;
+    playingUrl = null; playErrUrl = url; markPlaying();
+    clearTimeout(errTimer);
+    errTimer = setTimeout(() => { playErrUrl = null; markPlaying(); }, 3000);
+  });
   markPlaying();
 }
 function toggle(url) {
   if (playingUrl === url && !player.paused) { player.pause(); playingUrl = null; markPlaying(); }
   else say(url);
 }
-player.addEventListener("ended", () => { playingUrl = null; markPlaying(); });
+player.addEventListener("ended", () => {
+  const url = playingUrl;
+  stopTimer = setTimeout(() => { if (playingUrl === url) { playingUrl = null; markPlaying(); } },
+    Math.max(0, MIN_PLAYING_MS - (Date.now() - playStarted)));
+});
 function markPlaying() {
   document.querySelectorAll(".play-row").forEach((row) => {
     const on = row.dataset.url === playingUrl;
@@ -98,6 +110,9 @@ function markPlaying() {
     if (row.dataset.url !== freshUrl) b.classList.remove("fresh");
     b.innerHTML = icon(on ? "pause" : "play", 22);
     b.setAttribute("aria-label", on ? "หยุดเสียง" : "ฟังครูช้างพูด");
+    const hint = row.querySelector("small"), err = row.dataset.url === playErrUrl;
+    hint.textContent = err ? "ฟังไม่ได้ ลองอีกครั้งนะ" : "กดฟัง";
+    hint.classList.toggle("play-err", err);
   });
 }
 const WAVE = [10, 18, 12, 24, 16, 22, 9, 20, 14, 8];
@@ -148,8 +163,17 @@ function show(html) {
   const still = shownHash === location.hash;
   shownHash = location.hash;
   app.innerHTML = `<div class="screen${still ? " still" : ""}">${html}</div>`;
+  fitDock();
   markPlaying();
 }
+// The dock is position:fixed; give the screen room for it (its height already includes the safe area).
+function fitDock() {
+  const screen = app.firstElementChild, dock = screen && screen.querySelector(".dock");
+  if (!screen) return;
+  screen.classList.toggle("has-dock", !!dock);
+  if (dock) screen.style.setProperty("--dock-h", dock.offsetHeight + "px");
+}
+window.addEventListener("resize", fitDock);
 
 function renderFatal(msg) {
   show(`<div class="center">${ele("encouraging", 120)}
@@ -171,8 +195,10 @@ function renderPicker() {
   const grades = [...new Set(all.map((s) => s.grade))].sort((a, b) => a - b);
   const list = state.grade ? all.filter((s) => s.grade === state.grade) : all;
   const picked = student(state.picked);
+  const tabs = app.querySelector(".grade-tabs"), tabsX = tabs ? tabs.scrollLeft : 0;
+  const older = (picked ? picked.grade : state.grade) >= 7; // ม.1–ม.3: "หนู" reads as for little kids
   show(`
-    <div class="hello">${ele(picked ? "happy" : "idle", 88)}<h1>สวัสดีจ้ะ!<br>หนูชื่ออะไรเอ่ย?</h1></div>
+    <div class="hello">${ele(picked ? "happy" : "idle", 88)}<h1>${older ? "สวัสดี!<br>เธอชื่ออะไร?" : "สวัสดีจ้ะ!<br>หนูชื่ออะไรเอ่ย?"}</h1></div>
     <div class="grade-tabs" role="group" aria-label="เลือกชั้น">
       <button class="tab" data-grade="0" aria-pressed="${!state.grade}">ทุกชั้น</button>
       ${grades.map((g) => `<button class="tab" data-grade="${g}" aria-pressed="${state.grade === g}">${gradeLabel(g)}</button>`).join("")}
@@ -186,10 +212,17 @@ function renderPicker() {
     </div>
     <div class="dock">
       <button class="bigbtn go" data-act="start" ${picked ? "" : "disabled"}>
-        ${picked ? `ฉันคือ ${esc(picked.name)} · ไปเรียนกัน` : "แตะชื่อของหนูก่อนนะ"}
+        ${picked ? `ฉันคือ ${esc(picked.name)} · ไปเรียนกัน` : older ? "แตะชื่อของเธอก่อนนะ" : "แตะชื่อของหนูก่อนนะ"}
       </button>
       <div class="foot-note"><span class="dot"></span>ไม่ต้องใช้อินเทอร์เน็ต</div>
     </div>`);
+  // Keep the chip row where it was, and the active chip in view (re-render resets scrollLeft).
+  const row = app.querySelector(".grade-tabs"), on = row && row.querySelector('[aria-pressed="true"]');
+  if (row) {
+    row.scrollLeft = tabsX;
+    if (on && (on.offsetLeft < row.scrollLeft || on.offsetLeft + on.offsetWidth > row.scrollLeft + row.clientWidth))
+      row.scrollLeft = on.offsetLeft - (row.clientWidth - on.offsetWidth) / 2;
+  }
 }
 
 // ---------- 2. lessons for the grade ----------
@@ -256,7 +289,7 @@ async function renderLesson(s, id) {
     </div>
     <div class="chat">${chat.map(chatTurn).join("")}</div>
     <form class="askbar" data-form="ask">
-      <input name="q" maxlength="300" autocomplete="off" enterkeyhint="send" placeholder="พิมพ์คำถามของหนู…" aria-label="พิมพ์คำถาม">
+      <input name="q" maxlength="300" autocomplete="off" enterkeyhint="send" placeholder="${s.grade >= 7 ? "พิมพ์คำถาม…" : "พิมพ์คำถามของหนู…"}" aria-label="พิมพ์คำถาม">
       <button type="submit" aria-label="ส่งคำถาม" ${busy ? "disabled" : ""}>${icon("send", 24)}</button>
     </form>
     ${l.worksheet ? `<div class="dock">
