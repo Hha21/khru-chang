@@ -74,7 +74,14 @@ def test_blocked_question_never_reaches_encyclopedia(monkeypatch):
     monkeypatch.setattr(encyclopedia, "search", lambda *a, **k: (_ for _ in ()).throw(AssertionError("searched")))
     for q in ("ปืนยิงได้ไกลแค่ไหน", "what is a gun"):
         calls = fake_llm(monkeypatch, {"in_scope": False, "answer_th": "", "answer_en": ""})
-        assert tutor.answer(lesson(), q)["source"] == "none" and len(calls) == 1  # lesson call only
+        assert tutor.answer(lesson(), q)["source"] == "none" and calls == []  # no model call at all
+
+
+def test_blocked_question_goes_to_teacher_even_if_model_says_in_scope(monkeypatch):
+    no_wiki(monkeypatch)
+    calls = fake_llm(monkeypatch, {"in_scope": True, "answer_th": "ช้างสูบบุหรี่ไม่ได้จ้ะ", "answer_en": "No."})
+    out = tutor.answer(lesson(), "ช้างสูบบุหรี่ได้ไหม")
+    assert out["source"] == "none" and out["answer_th"] == tutor.ASK_TEACHER["answer_th"] and calls == []
 
 
 def test_blocked_article_title_is_dropped(monkeypatch):

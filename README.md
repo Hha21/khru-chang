@@ -18,7 +18,7 @@ TSIN x OpenAI Codex Hackathon, 28 Nov 2026 · Track: Smart Cities and Global Con
 
 - **Who**: children in Thailand's small rural schools, where one teacher often teaches several grades in one room.
 - **What**: a box at the school with its own WiFi. Children ask about today's lesson and get a short spoken Thai answer; they photograph maths worksheets, and code marks them and explains each mistake; the teacher sees who is stuck on what.
-- **How AI is bounded**: the on-device model only answers from the lesson (or an offline Thai Wikipedia article it names) and only *copies* handwriting from cut-out answer boxes; code finds the boxes, marks, explains and generates practice.
+- **How AI is bounded**: the on-device model is instructed to answer only from the lesson (or an offline Thai Wikipedia article it names), and code checks the answer is marked in scope and in Thai and only *copies* handwriting from cut-out answer boxes; code finds the boxes, marks, explains and generates practice.
 - **Runs on**: a Jetson Orin Nano Super, fully offline, with no cloud model at runtime.
 - **Evidence and limits**: over 200 tests; one benchmark run on synthetic maths photos (see Limits); not yet tried with real children or reviewed by a Thai speaker.
 
@@ -256,7 +256,7 @@ Two people, each working with AI coding agents, split along a written contract.
 - Marking is done by code, never by the LLM; the LLM is told to copy what the child wrote, not to solve.
 - No free-text AI output reaches a child for marking: marks and mistake explanations are code templates filled with code-checked values.
 - Answers to questions are model text, constrained to the lesson first, then to an offline Thai Wikipedia article (named to the child and in the teacher's feed); anything else goes to the teacher, who can reply.
-- Before the encyclopedia is searched, code checks the question and every article title against a short hand-written list of topics not for young children (drugs, weapons, sex, violence and similar); a match goes to the teacher instead. This is a first line, not a complete filter: see Limits.
+- Before the model sees a question, code checks it (and later every encyclopedia article title found) against a short hand-written list of topics not for young children (drugs, weapons, sex, violence and similar); a match goes to the teacher instead. This is a first line, not a complete filter: see Limits.
 - No open web access; the teacher sees every question and every mark in the dashboard.
 - An unclear photo gets "please take the photo again", not a guess.
 - Children's photos, questions and results stay on the box; no accounts, no age-limited services. Roster names are made up. Shared phones never remember the child (every page open starts at the name picker).
