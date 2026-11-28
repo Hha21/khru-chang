@@ -271,3 +271,9 @@ th{background:var(--paper-2)}
 .key-prompt input:focus{outline:2px solid var(--turmeric);outline-offset:1px}
 .key-prompt .why{flex-basis:100%;font-size:13px;color:var(--ink-2)}
 #reset .key-prompt{position:absolute;right:0;top:calc(100% + 26px);z-index:21;width:360px;margin:0}
+.hl{border-radius:6px}
+.mast .nw{white-space:nowrap}
+.hl .en-inline{display:block;margin-left:0;line-height:1.2;padding-bottom:1px}
+.key-prompt .why{order:-1}
+.key-prompt input{flex:1 1 80px}
+.key-prompt .ghost{padding:6px 10px}

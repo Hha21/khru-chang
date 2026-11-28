@@ -64,7 +64,7 @@
   const WIKI = ["ถาม · วิกิพีเดีย", "asked · Wikipedia"]; // D7 ask entries answered from the encyclopedia
   const ico = (id) => `<svg class="ico" width="15" height="15" aria-hidden="true"><use href="#${id}"/></svg>`;
   // D8: home languages other than Thai get a small tag on the student.
-  const HOME_LANG = { ms: ["มลายู", "home: Malay"], my: ["พม่า", "home: Burmese"], en: ["อังกฤษ", "home: English"] };
+  const HOME_LANG = { ms: ["พูดมลายู", "speaks Malay"], my: ["พูดพม่า", "speaks Burmese"], en: ["พูดอังกฤษ", "speaks English"] };
   let homeLang = {}; // student id -> home_lang, from /api/students (the dashboard doesn't carry it)
   let roster = {};   // student id -> {name, name_en, avatar}, for the briefing groups
   const ANSWERED = ["ตอบแล้ว", "answered"];
@@ -246,7 +246,7 @@
     }
     // D9: mastered skills are calm green chips, after (and distinct from) the terracotta stuck chips.
     const chips = s.stuck_on.map((k) => `<span class="stuck">${esc(k.label_th)}<span class="en">${esc(k.label_en)}</span></span>`)
-      .concat(s.mastered.map((k) => `<span class="mast">${ico("ico-check")}<span>เก่งแล้ว: ${esc(k.label_th)}<span class="en">mastered: ${esc(k.label_en)}</span></span></span>`));
+      .concat(s.mastered.map((k) => `<span class="mast">${ico("ico-check")}<span>เก่งแล้ว: <span class="nw">${esc(k.label_th)}</span><span class="en">mastered: ${esc(k.label_en)}</span></span></span>`));
     const stuck = chips.length ? `<div class="chips">${chips.join("")}</div>`
       : s.attempts ? `<span class="ok-chip">ไม่มี<span class="en-inline">none</span></span>` : `<span class="muted">—</span>`;
     const hl = HOME_LANG[s.home_lang];
@@ -283,7 +283,7 @@
         sec = document.createElement("section");
         sec.className = "grade"; sec.id = "g" + g; prevHtml.delete("gh" + g);
         sec.innerHTML = `<div class="grade-h"></div><table><colgroup><col class="c-name"><col class="c-now"><col class="c-score"><col class="c-att"><col class="c-last"><col class="c-stuck"></colgroup>
-<thead><tr><th>นักเรียน<span class="en-inline">student</span></th><th>ล่าสุด<span class="en-inline">latest</span></th><th>คะแนน<span class="en-inline">score</span></th><th>ใบงาน<span class="en-inline">sent</span></th><th>เห็นล่าสุด<span class="en-inline">seen</span></th><th>ติดเรื่อง · เก่งแล้ว<span class="en-inline">stuck · mastered</span></th></tr></thead><tbody></tbody></table>`;
+<thead><tr><th>นักเรียน<span class="en-inline">student</span></th><th>ล่าสุด<span class="en-inline">latest</span></th><th>คะแนน<span class="en-inline">score</span></th><th>ใบงาน<span class="en-inline">sent</span></th><th>เห็นล่าสุด<span class="en-inline">seen</span></th><th>ติด · เก่งแล้ว<span class="en-inline">stuck · mastered</span></th></tr></thead><tbody></tbody></table>`;
       }
       if (prevEl ? prevEl.nextSibling !== sec : root.firstChild !== sec) root.insertBefore(sec, prevEl ? prevEl.nextSibling : root.firstChild);
       prevEl = sec;
