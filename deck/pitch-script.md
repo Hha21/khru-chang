@@ -44,10 +44,10 @@ It's a 249-dollar box with its own WiFi. Children's data never leaves the school
 Backup: the recorded demo video.
 
 **7. How it works (2:12–2:20)**
-Under the hood, the model reads the photo, plain code marks it, and the model explains using only the numbers code gives it.
+The model reads the photo; plain code marks it and builds the Thai explanation, so no free-text AI reaches a child.
 
 **8. Benchmark (2:20–2:32)** *(placeholders)*
-We benchmarked [N] edge models: the best read [X] percent of handwritten answers, marked a worksheet in [Y] seconds, and a Thai-speaking mentor rated its explanations [Z] out of ten.
+We benchmarked [N] edge models: the best read [X] percent of handwritten answers, marked a worksheet in [Y] seconds, and a Thai-speaking mentor rated the Thai explanations [Z] out of ten.
 
 **9. Use of AI to build it (2:32–2:40)**
 Codex agents built the box's pipeline, Claude Code agents built the apps and lessons, and the box runs its own model.
@@ -67,7 +67,7 @@ Not in the deck. The same list is in the close slide's speaker notes. Keep each 
 1. **What if it misreads handwriting?**
    Worksheets have clear answer boxes. If the model is unsure it asks the child to retake the photo instead of guessing, and the teacher can override any mark on the dashboard.
 2. **Could the AI tell a child something wrong or harmful?**
-   Marking is plain code, never the LLM. The model only explains using numbers code gives it, a check runs, and a fixed Thai template is the fallback. Lesson answers come only from the lesson text, anything else goes to the teacher, and there is no open web.
+   Marking and mistake explanations are plain code: Thai templates filled only with code-checked values, so no free-text AI output reaches a child for marking. Lesson answers come only from the lesson text, anything else goes to the teacher, and there is no open web.
 3. **Neither of you reads Thai. How do you know the Thai is good?**
    A Thai-speaking mentor reviewed the explanations and the voice for correctness and age-appropriateness.
 4. **Why not a consumer chatbot on a tablet?**
