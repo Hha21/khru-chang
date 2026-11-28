@@ -29,7 +29,7 @@ def main(d):
             exact += got.get(n) == want
             total += 1
             marks.append(f"{n}:{got.get(n)!s:>6}{'' if ok else '✗(' + str(want) + ')'}")
-        print(f"{case['file']:45} {status:7} {secs:5.1f}s  " + "  ".join(marks), flush=True)
+        print(f"{case['file']:45} {status:7} {reader.LAST['method'] or '':5} {secs:5.1f}s  " + "  ".join(marks), flush=True)
     print(f"\nmodel {llm.MODEL}: {right}/{total} answers read correctly "
           f"({100 * right / max(1, total):.0f}%; {exact} character-for-character), "
           f"mean {sum(times) / len(times):.1f}s per worksheet "

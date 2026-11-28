@@ -1,5 +1,47 @@
-"""Read a photographed worksheet with the vision model. Reading only: marking is marking.py."""
-from . import llm
+"""Read a photographed worksheet with the vision model. Reading only: marking is marking.py.
+
+Maths worksheets: code finds the answer boxes and decides which are blank (boxes.py); the model
+reads only a strip of cut-out boxes, never the questions, so it has nothing to solve. If the
+boxes don't match the worksheet, it falls back to reading the whole page.
+"""
+import base64
+
+from . import boxes, llm
+
+LAST = {"method": None}  # which path the last read took ("boxes" or "page"), for the benchmark
+
+STRIP_SCHEMA = {
+    "type": "object",
+    "properties": {"answers": {"type": "array", "items": {
+        "type": "object", "properties": {"n": {"type": "integer"}, "answer": {"type": "string"}},
+        "required": ["n", "answer"]}}},
+    "required": ["answers"],
+}
+STRIP_PROMPT = (
+    "These are answer boxes cut out of a photo of a child's maths worksheet. Each row starts with a "
+    "question number printed in black, then the box with what the child HANDWROTE. For each row, copy "
+    "exactly what the child wrote: the digits, a minus sign if there is one, or 'x = ...' if they wrote "
+    "that. Do not calculate or correct anything."
+)
+
+
+def _read_boxes(found, items):
+    inked = [(item, box) for item, box, ok in zip(items, found["boxes"], found["inked"]) if ok]
+    if not inked:
+        return "unclear", [], 0.0
+    img = boxes.strip(found["img"], [b for _, b in inked], [i["n"] for i, _ in inked])
+    out, secs = llm.chat_json([{"role": "user", "content": STRIP_PROMPT,
+                                "images": [base64.b64encode(img).decode()]}], STRIP_SCHEMA, num_predict=300)
+    by_n = {}
+    for a in out.get("answers", []):
+        try:
+            ans = str(a.get("answer") or "").strip()
+            by_n[int(a.get("n"))] = ans if ans not in ("", "null", "-") else None
+        except (TypeError, ValueError):
+            continue
+    written = {i["n"] for i, _ in inked}
+    return "ok", [(i["n"], i.get("question") or i["question_th"], by_n.get(i["n"]) if i["n"] in written else None)
+                  for i in items], secs
 
 SCHEMA = {
     "type": "object",
@@ -60,6 +102,15 @@ def read_worksheet(photo: bytes, worksheet: dict):
     """Returns (status, [(n, question, child_answer_or_None)], seconds).
 
     status is "ok" or "unclear" (unreadable, wrong page, or nothing read at all)."""
+    if not any(i.get("type") == "choice" for i in worksheet["items"]):
+        try:
+            found = boxes.analyse(photo, len(worksheet["items"]))
+        except Exception:
+            found = None
+        if found:
+            LAST["method"] = "boxes"
+            return _read_boxes(found, worksheet["items"])
+    LAST["method"] = "page"
     out, secs = llm.chat_json(
         [{"role": "user", "content": prompt_for(worksheet), "images": [llm.prepare_image(photo)]}],
         SCHEMA, num_predict=400)
