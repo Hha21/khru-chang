@@ -300,6 +300,38 @@ Response:
 - The figures in this section (16 photos, 70/70, the hand-drawn tries) are from informal runs whose output is not in the repo; treat them as informal, not as a benchmark. The kids' app answers multiple-choice sheets this way (tap ก ข ค ง) and offers typed maths answers as a fallback to the photo.
 - Errors: `400 no_worksheet`.
 
+#### D15 Family view (โหมดครอบครัว)
+About 21% of Thai children don't live with their parents, mostly because the parents migrated for work; in the Northeast it is nearly one in three, mostly raised by grandparents. The family view is written for a grandparent who may not read well (big text, read aloud) and for a parent far away (a short message to send on LINE when there's signal). Everything is built by **code** from the box's own data, so it's the same in the mock.
+
+`GET /api/family/codes` (teacher only: needs `X-Teacher-Key` when `KC_TEACHER_KEY` is set) returns every child's family code and a QR code to print or show:
+```json
+[{"student_id": "s01", "name": "ฟ้า", "name_en": "Fah", "grade": 2, "code": "4821",
+  "url": "http://10.42.0.1:8000/family/#/s01/4821", "qr_svg": "<svg …>…</svg>"}]
+```
+- Codes are 4 digits, stable across restarts (derived from a secret kept on the box in `runtime/`).
+- The `url` uses `KC_APP_URL`'s host. `qr_svg` encodes the `url`.
+
+`GET /api/family/{student_id}?code=4821`:
+```json
+{"student": {"id": "s01", "name": "ฟ้า", "name_en": "Fah", "grade": 2, "avatar": "🐘"},
+ "summary_th": "สัปดาห์นี้ฟ้าทำใบงาน 3 ชุด เก่งเรื่องการทดแล้ว กำลังฝึกสูตรคูณอยู่ค่ะ",
+ "summary_en": "This week Fah did 3 worksheets and has mastered carrying. She is still practising times tables.",
+ "stats": {"worksheets": 3, "questions": 2, "coding_solved": 1, "mastered": 1},
+ "latest_score": {"score": 4, "total": 5},
+ "mastered": [{"skill": "carrying", "label_th": "การทด", "label_en": "carrying in addition"}],
+ "stuck_on": [{"skill": "times-tables", "label_th": "สูตรคูณ", "label_en": "times tables"}],
+ "home_activities": [{"skill": "times-tables", "th": "นับไข่ในแผงทีละ 2 ทีละ 5 ด้วยกัน", "en": "Count eggs in a tray in twos and fives together."}],
+ "highlights": [{"time": "2026-11-28T13:05:12+00:00", "kind": "worksheet", "summary_th": "…", "summary_en": "…"}],
+ "line_message_th": "ข่าวจากครูช้าง: ฟ้า …", "line_message_en": "News from Khru Chang: Fah …",
+ "audio_url": "/audio/f_3c9d0a.wav", "generated_at": "2026-11-28T15:40:00+00:00"}
+```
+- `home_activities`: one per skill in `stuck_on` (at most 3), using everyday things at home, so a carer needs no maths. When nothing is stuck, it's one general activity (ask the child to explain today's lesson).
+- `highlights`: the child's latest 5 feed entries.
+- `line_message_*`: under 300 characters, for the teacher or carer to copy into LINE when there's signal. The box itself stays offline.
+- `audio_url` reads `summary_th` and the first home activity aloud (Thai voice). Show a big ▶ listen button.
+- Errors: `404 student_not_found`; `403 wrong_code`; `429 too_many_tries` after 10 wrong codes for a child within 10 minutes.
+- The page is served at `/family/` (`frontend/family/`). A link opens `/family/#/s01/4821` directly; without a code in the link, ask for the 4 digits on a big keypad.
+
 ## 4. Lesson pack format (`content/lessons/*.json`, written by Patrick)
 
 One file per lesson. The backend loads every file at startup.
@@ -407,3 +439,4 @@ Run the tests with `pytest` (they cover the marking rules, the lesson-pack check
 | D12 | 2026-11-28 | Patrick | Hardening: teacher key, upload limits, photo retention (`KC_TEACHER_KEY`, `KC_KEEP_PHOTOS`, §2). | Decided; merged (PR #18) |
 | D13 | 2026-11-28 | Harry | Elephant coding game for computing science: `GET /api/coding/puzzles`, `POST /api/coding/run`; code simulates the route, gives step-exact hints and stars, animates on the box; feed `coding`, dashboard `coding_solved`. | Decided by Harry; backend merged (PR #30); kids' app game and dashboard coding progress merged (PR #31) |
 | D14 | 2026-11-28 | Harry | `POST /api/worksheet/answers`: answer a worksheet in the app (multiple choice by tapping: photo reading of circles isn't reliable). | Decided by Harry; backend merged; kids' app answer screen built (tap for multiple choice, typed maths as a fallback) |
+| D15 | 2026-11-28 | Harry | Family view: `GET /api/family/codes` (teacher), `GET /api/family/{id}?code=`; code-built summary read aloud, home activities with household things, a LINE message for parents far away; page at `/family/`. | Decided by Harry; UI by a subagent |

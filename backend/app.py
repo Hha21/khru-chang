@@ -382,4 +382,5 @@ async def audio(rid: str):
 # ---- static files (after the API routes) ------------------------------------------------
 app.mount("/dev", StaticFiles(directory=ROOT / "frontend" / "dev", html=True), name="dev")
 app.mount("/teacher", StaticFiles(directory=ROOT / "frontend" / "teacher", html=True), name="teacher")
+app.mount("/family", StaticFiles(directory=ROOT / "frontend" / "family", html=True), name="family")  # D15
 app.mount("/", StaticFiles(directory=ROOT / "frontend" / "kid", html=True), name="kid")
