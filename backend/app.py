@@ -236,7 +236,7 @@ def practice_start(req: PracticeRequest):
                                "items": items, "answers": {}})
     store.set_box("listening", store.lesson_line(lesson), "ฝึกอีกนิด")
     return {"id": pid, "skill": plan["skill"], "label_th": skill["label_th"], "label_en": skill["label_en"],
-            "intro_th": intro_th, "intro_en": intro_en, "intro_home": None, "items": items,
+            "intro_th": intro_th, "intro_en": intro_en, "intro_home": home_copies(student, [intro_en])[0], "items": items,
             "audio_url": speak(intro_th, pid)}
 
 
@@ -261,7 +261,9 @@ def practice_answer(pid: str, req: PracticeAnswerRequest):
         audio = speak(f"เก่งมาก ผ่าน{session['label_th']}แล้ว", "p_" + secrets.token_hex(3))
     return {**{k: marked[k] for k in ("n", "question", "child_answer", "correct_answer", "correct", "error_type",
                                        "explanation_th", "explanation_en")},
-            "explanation_home": None, "streak": streak, "done": done, "mastered": mastered, "mood": mood,
+            "explanation_home": (home_copies(STUDENTS[session["student_id"]], [marked["explanation_en"]])[0]
+                                 if marked["explanation_en"] else None),
+            "streak": streak, "done": done, "mastered": mastered, "mood": mood,
             "audio_url": audio}
 
 

@@ -192,3 +192,18 @@ def test_briefing_endpoint_mock():
     client.post("/api/reset")
     b = client.get("/api/briefing").json()
     assert b["source"] == "template" and b["groups"] == [] and b["questions_waiting"] == 0 and b["text_th"]
+
+
+def test_mastered_skill_is_not_stuck_and_a_new_mistake_unmasters_it():
+    from backend.app import store
+    sid = "s02"
+    lesson = store.lessons["p2-math-add-carry"]
+    result = {"items": [{"n": 1, "question": "27 + 15", "correct": False, "error_type": "forgot_carry"}],
+              "score": 4, "total": 5}
+    store.record_worksheet("w_aaaaaa", store.students[sid], lesson, result)
+    store.mastered[sid].add("carrying")
+    ton = next(x for x in store.dashboard()["students"] if x["id"] == sid)
+    assert [m["skill"] for m in ton["mastered"]] == ["carrying"] and ton["stuck_on"] == []
+    store.record_worksheet("w_bbbbbb", store.students[sid], lesson, result)
+    ton = next(x for x in store.dashboard()["students"] if x["id"] == sid)
+    assert ton["mastered"] == [] and [s["skill"] for s in ton["stuck_on"]] == ["carrying"]

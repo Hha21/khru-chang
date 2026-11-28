@@ -102,6 +102,8 @@ class Store:
         wrong = [i for i in result["items"] if not i["correct"]]
         with self.lock:
             self.last_active[student["id"]] = now_iso()
+            for sk in [skill_of.get(i["n"]) for i in wrong]:
+                self.mastered[student["id"]].discard(sk)  # a new mistake on a worksheet: not mastered any more
             self.worksheets[student["id"]].append({
                 "time": now_iso(), "score": result["score"], "total": result["total"],
                 "wrong_skills": [skill_of.get(i["n"]) for i in wrong if skill_of.get(i["n"])],
@@ -208,6 +210,7 @@ class Store:
                 stuck = {sk for sk, c in counts.items() if c >= 2}
                 if latest:
                     stuck |= set(latest["wrong_skills"])
+                stuck -= self.mastered.get(sid, set())  # practised to mastery since the mistake
                 students.append({
                     **{k: s[k] for k in ("id", "name", "name_en", "grade", "avatar")},
                     "attempts": len(attempts),
