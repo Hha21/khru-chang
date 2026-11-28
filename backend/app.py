@@ -15,7 +15,7 @@ from fastapi.staticfiles import StaticFiles
 
 from . import content, marking, mock
 from .schemas import (AskRequest, AskResponse, BoxState, Dashboard, Health, Lesson, LessonSummary,
-                      Ok, Student, WorksheetResponse)
+                      Ok, Reply, Student, TeacherReplyRequest, WorksheetResponse)
 from .store import Store
 
 VERSION = "0.1.0"
@@ -148,6 +148,26 @@ async def worksheet(student_id: str = Form(...), lesson_id: str = Form(...), pho
 @app.get("/api/dashboard", response_model=Dashboard)
 def dashboard():
     return store.dashboard()
+
+
+@app.post("/api/teacher/reply", response_model=Ok)
+def teacher_reply(req: TeacherReplyRequest):
+    q = store.flagged_question(req.question_id)
+    if q is None:
+        fail(404, "question_not_found", "Unknown question", "ไม่พบคำถาม")
+    if not req.answer_th.strip():
+        fail(400, "empty_answer", "The reply is empty", "ยังไม่ได้พิมพ์คำตอบ")
+    rid = "a_" + secrets.token_hex(3)  # same id shape as /api/ask, so /audio serves it
+    store.record_reply(req.question_id, req.answer_th.strip(), (req.answer_en or "").strip() or None,
+                       speak(req.answer_th.strip(), rid))
+    store.set_box("happy", store.lesson_line(q["lesson"]), "ครูตอบแล้ว!")
+    return {"ok": True}
+
+
+@app.get("/api/replies", response_model=List[Reply])
+def replies(student_id: str):
+    get_student(student_id)
+    return store.replies(student_id)
 
 
 @app.get("/api/box", response_model=BoxState)
