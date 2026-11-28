@@ -142,6 +142,7 @@
       <section>
         <h2 class="panel-h">หน้าจอกล่องครูช้าง<span class="en-inline">the box, mirrored</span></h2>
         <div class="box">
+          <div class="box3d" id="box3d" hidden aria-hidden="true"></div>
           <div class="oled">
             <svg class="oled-ele" width="76" height="71" aria-label="elephant mood"><use id="oled-use" href="#oled-idle"/></svg>
             <div class="oled-txt"><span id="l1">&nbsp;</span><span id="l2">&nbsp;</span><span id="wifi">&nbsp;</span></div>
@@ -164,5 +165,8 @@
 
 <script src="avatars.js"></script>
 <script src="app.js"></script>
+<!-- Live 3D box: three.js vendored in vendor/three (MIT), no CDN. Falls back to the 2D mirror. -->
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.min.js"}}</script>
+<script type="module" src="box3d.js"></script>
 </body>
 </html>
