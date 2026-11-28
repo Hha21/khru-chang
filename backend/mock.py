@@ -33,15 +33,20 @@ def write_chime(path: Path, seconds: float = 0.7, rate: int = 16000):
         w.writeframes(bytes(frames))
 
 
-def ask(lesson: dict, question: str) -> dict:
+def ask(lesson, question: str) -> dict:
     q = question.lower()
-    if "ช้าง" in q or "elephant" in q:
-        return {"in_scope": False,
+    if "ไดโนเสาร์" in q or "dinosaur" in q:  # D7: answered from the (mock) encyclopedia
+        return {"in_scope": False, "source": "encyclopedia", "source_title": "ไดโนเสาร์",
+                "answer_th": "(คำตอบตัวอย่างจากวิกิพีเดีย) ไดโนเสาร์เป็นสัตว์เลื้อยคลานที่อาศัยอยู่บนโลกเมื่อหลายล้านปีก่อน",
+                "answer_en": "(Mock answer from Wikipedia) Dinosaurs were reptiles that lived on Earth millions of years ago.",
+                "mood": "happy"}
+    if "ช้าง" in q or "elephant" in q or lesson is None:
+        return {"in_scope": False, "source": "none", "source_title": None,
                 "answer_th": "คำถามนี้ดีมาก แต่ไม่ได้อยู่ในบทเรียนวันนี้ ลองถามครูนะ",
                 "answer_en": "That's a great question, but it isn't in today's lesson. Try asking your teacher!",
                 "mood": "encouraging"}
     first_th = lesson["text_th"].split(" ")[0]
-    return {"in_scope": True,
+    return {"in_scope": True, "source": "lesson", "source_title": None,
             "answer_th": f"(คำตอบตัวอย่าง) {first_th}",
             "answer_en": f"(Mock answer) This is where Khru Chang answers “{question}” from the lesson "
                          f"“{lesson['title_en']}”.",

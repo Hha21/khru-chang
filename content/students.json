@@ -17,5 +17,7 @@
   {"id": "s16", "name": "ชมพู่", "name_en": "Chompoo", "grade": 8, "avatar": "🐨"},
   {"id": "s17", "name": "เต้ย", "name_en": "Toey", "grade": 8, "avatar": "🐧"},
   {"id": "s18", "name": "แพม", "name_en": "Pam", "grade": 9, "avatar": "🦊"},
-  {"id": "s19", "name": "เก่ง", "name_en": "Keng", "grade": 9, "avatar": "🐳"}
+  {"id": "s19", "name": "เก่ง", "name_en": "Keng", "grade": 9, "avatar": "🐳"},
+  {"id": "s20", "name": "อาอีชะห์", "name_en": "Aisah", "grade": 4, "avatar": "🦜", "home_lang": "ms"},
+  {"id": "s21", "name": "มินตู", "name_en": "Min Thu", "grade": 2, "avatar": "🐿️", "home_lang": "my"}
 ]

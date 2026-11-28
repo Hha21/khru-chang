@@ -1,7 +1,7 @@
 """Answer a child's question from the lesson text only (POST /api/ask)."""
 import unicodedata
 
-from . import llm
+from . import encyclopedia, llm
 from .store import grade_th
 
 SCHEMA = {
@@ -40,13 +40,70 @@ def thai_ratio(text: str) -> float:
     return len(thai) / max(1, len(letters))
 
 
-def answer(lesson: dict, question: str) -> dict:
+KEYWORDS = {"type": "object", "properties": {"keywords": {"type": "array", "items": {"type": "string"}}},
+            "required": ["keywords"]}
+# Answer first, verdict last: with "found" first the model commits to "not found" before reading,
+# then writes a good grounded answer anyway (measured on "ภูเขาไฟเกิดจากอะไร").
+ENCYCLOPEDIA = {
+    "type": "object",
+    "properties": {"answer_th": {"type": "string"}, "answer_en": {"type": "string"},
+                   "article": {"type": "integer"}, "found": {"type": "boolean"}},
+    "required": ["answer_th", "answer_en", "article", "found"],
+}
+
+
+def from_lesson(lesson: dict, question: str):
     out, _ = llm.chat_json([{"role": "system", "content": system_prompt(lesson)},
                             {"role": "user", "content": question}],
                            SCHEMA, temperature=0.2, num_predict=300)
-    if not out.get("in_scope") or not out.get("answer_th", "").strip():
-        return {"in_scope": False, **ASK_TEACHER, "mood": "encouraging"}
-    if thai_ratio(out["answer_th"]) < 0.8:  # wrong script or mixed languages: don't say it
-        return {"in_scope": False, **ASK_TEACHER, "mood": "encouraging"}
-    return {"in_scope": True, "answer_th": out["answer_th"].strip(),
-            "answer_en": out.get("answer_en", "").strip(), "mood": "happy"}
+    if out.get("in_scope") and out.get("answer_th", "").strip() and thai_ratio(out["answer_th"]) >= 0.8:
+        return {"in_scope": True, "answer_th": out["answer_th"].strip(),
+                "answer_en": out.get("answer_en", "").strip(), "mood": "happy",
+                "source": "lesson", "source_title": None}
+    return None
+
+
+def from_encyclopedia(question: str, grade: int):
+    """Answer from offline Thai Wikipedia (D7), or None. The model only picks search words and
+    then answers from the article text code found; it never answers from memory."""
+    if not encyclopedia.available():
+        return None
+    kw, _ = llm.chat_json([{"role": "user", "content":
+                            "A Thai child asked this question:\n" + question + "\n\n"
+                            "Give 1 to 3 short Thai Wikipedia article titles to look up, main topic first "
+                            "(for example, for ช้างกินอะไร give [\"ช้าง\"]). Nouns only."}],
+                          KEYWORDS, temperature=0, num_predict=60)
+    found = encyclopedia.search(kw.get("keywords", [])[:3])
+    if not found:
+        return None
+    docs = "\n\n".join(f"[{i}] {title}\n{text}" for i, (title, text) in enumerate(found))
+    out, _ = llm.chat_json([{"role": "system", "content":
+                             "You are Khru Chang (ครูช้าง), a kind elephant helping a "
+                             f"{grade + 6}-year-old Thai child. Answer the child's question using ONLY facts "
+                             "from the Wikipedia articles below. If the articles say anything that helps answer "
+                             "it, even partly, set found to true and explain what they say. Set found to false "
+                             "only if they have nothing relevant to the question.\n"
+                             "answer_th: simple, warm Thai for a child, at most 3 short sentences. "
+                             "answer_en: its English translation. article: the number of the article you used.\n\n"
+                             + docs},
+                            {"role": "user", "content": question}],
+                           ENCYCLOPEDIA, temperature=0.2, num_predict=350)
+    if not out.get("found") or thai_ratio(out.get("answer_th", "")) < 0.8 or not out.get("answer_th", "").strip():
+        return None
+    idx = out.get("article", 0)
+    title = found[idx][0] if isinstance(idx, int) and 0 <= idx < len(found) else found[0][0]
+    return {"in_scope": False, "answer_th": out["answer_th"].strip(), "answer_en": out.get("answer_en", "").strip(),
+            "mood": "happy", "source": "encyclopedia", "source_title": title}
+
+
+def answer(lesson, question: str, grade: int = 4) -> dict:
+    """Lesson first, then offline Wikipedia, then "ask your teacher" (D7). lesson may be None."""
+    if lesson is not None:
+        out = from_lesson(lesson, question)
+        if out:
+            return out
+        grade = lesson["grade"]
+    out = from_encyclopedia(question, grade)
+    if out:
+        return out
+    return {"in_scope": False, **ASK_TEACHER, "mood": "encouraging", "source": "none", "source_title": None}
