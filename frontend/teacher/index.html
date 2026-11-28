@@ -1,3 +1,137 @@
-<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Khru Chang (teacher)</title>
-<p>Placeholder: Patrick's <b>teacher</b> page goes in <code>frontend/teacher/</code>. The contract is in <code>API.md</code>; a bare-bones reference client is at <a href="/dev/">/dev/</a>.</p>
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ครูช้าง · Teacher</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- Elephant library. Picture-book elephant for the header, white line art for the OLED mirror. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <filter id="wobble" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="4"/>
+      <feDisplacementMap in="SourceGraphic" scale="2.2"/>
+    </filter>
+    <symbol id="ele-happy" viewBox="0 0 120 112">
+      <g filter="url(#wobble)">
+        <path d="M30 34c-16-6-28 6-26 24 2 16 14 26 28 22" fill="var(--ele)" stroke="var(--ink)" stroke-width="3.2" stroke-linejoin="round"/>
+        <path d="M26 42c-9-2-15 6-13 16 1 8 8 13 15 12" fill="var(--ele-ear)"/>
+        <path d="M90 34c16-6 28 6 26 24-2 16-14 26-28 22" fill="var(--ele)" stroke="var(--ink)" stroke-width="3.2" stroke-linejoin="round"/>
+        <path d="M94 42c9-2 15 6 13 16-1 8-8 13-15 12" fill="var(--ele-ear)"/>
+        <path d="M60 14c-20 0-33 14-33 33 0 15 8 26 19 30" fill="var(--ele)" stroke="var(--ink)" stroke-width="3.2" stroke-linecap="round"/>
+        <path d="M60 14c20 0 33 14 33 33 0 15-8 26-19 30" fill="var(--ele)" stroke="var(--ink)" stroke-width="3.2" stroke-linecap="round"/>
+        <path d="M46 72c2 0 6 2 8 2h12c3 0 6-2 8-2" fill="var(--ele)"/>
+        <path d="M52 62c0 12 0 22 4 30 3 7 12 10 16 4 3-5-2-9-6-6" fill="var(--ele)" stroke="var(--ink)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M68 62c0 10 1 18 4 26" fill="none" stroke="var(--ink)" stroke-width="3.2" stroke-linecap="round"/>
+        <circle cx="47" cy="47" r="4" fill="var(--ink)"/><circle cx="73" cy="47" r="4" fill="var(--ink)"/>
+        <circle cx="48.5" cy="45.5" r="1.3" fill="#fff"/><circle cx="74.5" cy="45.5" r="1.3" fill="#fff"/>
+        <ellipse cx="40" cy="58" rx="5" ry="3" fill="var(--ele-ear)" opacity=".9"/><ellipse cx="80" cy="58" rx="5" ry="3" fill="var(--ele-ear)" opacity=".9"/>
+      </g>
+    </symbol>
+
+    <!-- OLED faces: shared outline + one face per mood -->
+    <g id="oled-base">
+      <path d="M30 34c-16-6-28 6-26 24 2 16 14 26 28 22"/>
+      <path d="M90 34c16-6 28 6 26 24-2 16-14 26-28 22"/>
+      <path d="M46 77c-11-4-19-15-19-30 0-19 13-33 33-33s33 14 33 33c0 15-8 26-19 30"/>
+    </g>
+    <symbol id="oled-idle" viewBox="0 0 120 112">
+      <g fill="none" stroke="#dfe9ff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+        <use href="#oled-base"/>
+        <path d="M52 62c0 12 0 22 2 32"/><path d="M68 62c0 12 0 22-2 32"/><path d="M54 94h12"/>
+        <path d="M42 48h10"/><path d="M68 48h10"/>
+      </g>
+    </symbol>
+    <symbol id="oled-listening" viewBox="0 0 120 112">
+      <g fill="none" stroke="#dfe9ff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+        <use href="#oled-base"/>
+        <path d="M52 62c0 12 0 22 2 32"/><path d="M68 62c0 12 0 22-2 32"/><path d="M54 94h12"/>
+        <circle cx="47" cy="47" r="4.5"/><circle cx="73" cy="47" r="4.5"/>
+        <path d="M3 30c-4 6-4 14 0 20"/><path d="M117 30c4 6 4 14 0 20"/>
+      </g>
+    </symbol>
+    <symbol id="oled-thinking" viewBox="0 0 120 112">
+      <g fill="none" stroke="#dfe9ff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+        <use href="#oled-base"/>
+        <path d="M52 62c0 10 2 18 8 22 7 4 16 0 18-8 2-6-3-10-7-7"/>
+        <circle cx="48" cy="47" r="3.5"/><circle cx="74" cy="44" r="3.5"/>
+        <path d="M42 37c3-3 8-4 11-3"/><path d="M69 34c4-1 8 0 10 2"/>
+      </g>
+      <circle cx="100" cy="14" r="3.5" fill="#dfe9ff"/><circle cx="110" cy="5" r="4.5" fill="#dfe9ff"/>
+    </symbol>
+    <symbol id="oled-happy" viewBox="0 0 120 112">
+      <g fill="none" stroke="#dfe9ff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+        <use href="#oled-base"/>
+        <path d="M52 62c0 12 0 22 4 30 3 7 12 10 16 4 3-5-2-9-6-6"/>
+        <path d="M68 62c0 10 1 18 4 26"/>
+        <path d="M43 49c2-4 7-4 9 0"/><path d="M68 49c2-4 7-4 9 0"/>
+      </g>
+    </symbol>
+    <symbol id="oled-encouraging" viewBox="0 0 120 112">
+      <g fill="none" stroke="#dfe9ff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+        <use href="#oled-base"/>
+        <path d="M52 62c-2 10 2 16 10 16 8 0 14-8 16-20 1-8 6-12 10-12"/>
+        <path d="M43 47c2-4 7-4 9 0"/><path d="M66 47c2-4 7-4 9 0"/>
+        <path d="M100 26l3.6 7.4 8.1 1.2-5.9 5.7 1.4 8.1-7.2-3.8-7.2 3.8 1.4-8.1-5.9-5.7 8.1-1.2z"/>
+      </g>
+    </symbol>
+    <symbol id="star" viewBox="0 0 24 24"><path d="M12 2.5l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.3l-5.8 3.1 1.1-6.5L2.6 9.3l6.5-.9z" stroke="var(--ink)" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+  </defs>
+</svg>
+
+<div class="dash">
+  <header class="top">
+    <svg class="top-ele" width="48" height="45" aria-hidden="true"><use href="#ele-happy"/></svg>
+    <h1>ครูช้าง · ห้องเรียนรวม<span class="en">Khru Chang · combined classroom</span></h1>
+    <div class="meta">
+      <div class="today"><b id="date">–</b><span class="en" id="date-en"></span></div>
+      <div class="active"><b id="active-count">–</b><span class="en">active in the last 15 min</span></div>
+      <span class="live" id="live"><i class="dot"></i><span id="live-th">กำลังเชื่อมต่อ</span><span class="en-inline" id="live-en">connecting</span></span>
+      <button class="toggle" id="subs" type="button" aria-pressed="true">ซับ EN<span class="en-inline">subtitles</span><i class="sw" aria-hidden="true"></i></button>
+      <div class="reset" id="reset">
+        <button class="ghost" id="reset-btn" type="button">รีเซ็ตเดโม<span class="en-inline">reset demo</span></button>
+        <span class="confirm" hidden>
+          <span class="q">ล้างคะแนนและความเคลื่อนไหวทั้งหมด?<span class="en">Clears all attempts and the feed. Roster and lessons stay.</span></span>
+          <span class="err" id="reset-err" role="alert" hidden>ล้างไม่สำเร็จ<span class="en">Reset failed. Try again.</span></span>
+          <button class="danger" id="reset-yes" type="button">ล้างเลย<span class="en-inline">clear</span></button>
+          <button class="ghost" id="reset-no" type="button">ยกเลิก<span class="en-inline">cancel</span></button>
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <div class="body">
+    <main class="main">
+      <section class="insight" id="insight" aria-live="polite"></section>
+      <div id="grades"></div>
+    </main>
+
+    <aside class="side">
+      <section>
+        <h2 class="panel-h">หน้าจอกล่องครูช้าง<span class="en-inline">the box, mirrored</span></h2>
+        <div class="box">
+          <div class="oled">
+            <svg class="oled-ele" width="76" height="71" aria-label="elephant mood"><use id="oled-use" href="#oled-idle"/></svg>
+            <div class="oled-txt"><span id="l1">&nbsp;</span><span id="l2">&nbsp;</span><span id="wifi">&nbsp;</span></div>
+          </div>
+          <div class="box-side">
+            <b id="mood-th">–</b><span class="en" id="mood-en"></span>
+            <span class="offline">ไม่ใช้อินเทอร์เน็ต<span class="en">offline · local WiFi only</span></span>
+          </div>
+        </div>
+      </section>
+
+      <section class="feed-wrap">
+        <h2 class="panel-h">ความเคลื่อนไหว<span class="en-inline">activity feed</span><span class="badge" id="flag-count" hidden></span></h2>
+        <ol class="feed" id="feed"></ol>
+      </section>
+    </aside>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
