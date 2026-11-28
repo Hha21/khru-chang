@@ -40,7 +40,6 @@ const subject = (k) => (EN() ? SUBJECT_EN : SUBJECT_TH)[k] || k || "";
 const langSwitch = () => `
   <button class="lang" data-act="lang" aria-label="${L("เปลี่ยนภาษา (Language)", "Change language (ภาษา)")}">
     <span${EN() ? "" : ' class="on"'}>ไทย</span><span${EN() ? ' class="on"' : ""}>EN</span></button>`;
-const AV_BG = ["#DCE3F0", "var(--turmeric-soft)", "var(--terracotta-soft)", "var(--leaf-soft)", "#EADCF0", "#D6EBEE"];
 const MOODS = ["idle", "listening", "thinking", "happy", "encouraging"];
 const ele = (mood, w = 84, cls = "") =>
   `<svg class="ele ${cls}" width="${w}" height="${Math.round(w * 112 / 120)}" aria-hidden="true"><use href="#ele-${MOODS.includes(mood) ? mood : "idle"}"/></svg>`;
@@ -203,7 +202,7 @@ function renderFatal(msg) {
 const topbar = (s, backHash, sub) => `
   <div class="topbar">
     <a class="back" href="${backHash}" aria-label="${L("ย้อนกลับ", "Back")}">${icon("back")}</a>
-    <span class="mini-av">${avatar(s, 32)}</span>
+    <span class="mini-av">${avatar(s, 40)}</span>
     <div class="who">${esc(nameOf(s))}<small>${esc(sub)}</small></div>
     ${langSwitch()}
     <button class="switch" data-act="switch">${L("เปลี่ยนคน", "Switch")}</button>
@@ -226,7 +225,7 @@ function renderPicker() {
     <div class="kids">
       ${list.map((s) => `
         <button class="kid" data-pick="${esc(s.id)}" aria-pressed="${state.picked === s.id}">
-          <span class="av" style="background:${AV_BG[all.indexOf(s) % AV_BG.length]}">${avatar(s, 52)}</span>
+          <span class="av">${avatar(s, 64)}</span>
           <b>${esc(nameOf(s))}</b><small>${esc(EN() ? s.name : s.name_en)} · ${gradeLabel(s.grade)}</small>
         </button>`).join("")}
     </div>
@@ -249,7 +248,7 @@ function renderPicker() {
 // ---------- 2. lessons for the grade ----------
 async function renderLessons(s) {
   const here = location.hash;
-  const head = topbar(s, "#/", `${gradeLabel(s.grade)} · ${L("เลือกบทเรียน", "Pick a lesson")}`);
+  const head = topbar(s, "#/", gradeLabel(s.grade));
   let lessons = state.lessons[s.grade];
   if (!lessons) {
     show(`${head}<div class="center">${ele("thinking", 100, "bob")}<p>${L("กำลังเปิดบทเรียน…", "Opening the lesson…")}</p></div>`);
@@ -270,9 +269,9 @@ async function renderLessons(s) {
     <div class="lessons">
       ${lessons.map((l) => `
         <a class="lesson-card" href="${esc(lessonHash(s.id, l.id))}">
-          <span class="tag ${esc(l.subject)}">${esc(subject(l.subject))}</span>
           <h3>${esc(tx(l, "title"))}</h3>
-          ${l.has_worksheet ? `<span class="badge">${icon("camera", 18)}${L("มีใบงาน", "Has a worksheet")}</span>` : ""}
+          <span class="meta"><span class="tag ${esc(l.subject)}">${esc(subject(l.subject))}</span>${l.has_worksheet
+            ? `<span class="badge">${icon("camera", 18)}${L("มีใบงาน", "Worksheet")}</span>` : ""}</span>
         </a>`).join("")}
     </div>`);
 }
