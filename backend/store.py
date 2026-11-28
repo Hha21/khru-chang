@@ -31,7 +31,7 @@ class Store:
             self.worksheets = {sid: [] for sid in self.students}  # sid -> [{"time", "wrong_skills", ...}]
             self.last_active = {}
             self.feed = []
-            self._box = {"mood": "idle", "line1": "Khru Chang", "line2": f"WiFi: {self.wifi}",
+            self._box = {"mood": "idle", "line1": "ครูช้าง", "line2": "สวัสดี",
                          "updated": time.time()}
 
     # ---- the two displays -------------------------------------------------------------
@@ -47,7 +47,7 @@ class Store:
         with self.lock:
             b = dict(self._box)
         if b["mood"] != "idle" and b["mood"] != "thinking" and time.time() - b["updated"] > IDLE_AFTER_S:
-            b.update(mood="idle", line1="Khru Chang", line2=f"WiFi: {self.wifi}")
+            b.update(mood="idle", line1="ครูช้าง", line2="สวัสดี")
         return {"mood": b["mood"], "line1": b["line1"], "line2": b["line2"], "wifi": self.wifi,
                 "updated_at": datetime.fromtimestamp(b["updated"], timezone.utc).isoformat(timespec="seconds")}
 
