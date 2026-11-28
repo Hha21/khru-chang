@@ -32,7 +32,7 @@ Our users are children from Grade 1 to Grade 9 in these schools, and the multi-g
 A child asks about today's lesson or photographs a worksheet, and Khru Chang explains in spoken Thai. The teacher sees who is stuck on what. It supports the teacher; it never replaces them.
 
 **5. Why a box at the school (0:57–1:12)**
-It's a 249-dollar box with its own WiFi. Children's data never leaves the school, there are no age-limited accounts, one box serves every cheap phone, and it works where the internet doesn't.
+It's a box built on a 249-dollar Jetson dev kit, with its own WiFi. Children's data never leaves the school, there are no age-limited accounts, one box serves every cheap phone, and it works where the internet doesn't.
 
 **6. Live demo (1:12–2:12): cue sheet, not a script**
 1. A judge joins the WiFi "KhruChang" on their phone and picks Fah, ป.2 maths.
@@ -71,19 +71,19 @@ Not in the deck. The same list is in the close slide's speaker notes. Keep each 
 3. **Neither of you reads Thai. How do you know the Thai is good?**
    The Thai has not yet been reviewed by a native speaker. Review by a Thai-speaking mentor is the next step; the marking explanations are fixed templates, so they can be checked once.
 4. **Why not a consumer chatbot on a tablet?**
-   Remote schools have the weakest internet, consumer AI needs users aged 13+, children's photos would leave the school, and it costs per child. One box is $249 per school.
+   Remote schools have the weakest internet, consumer AI needs users aged 13+, children's photos would leave the school, and it costs per child. One box per school, built on a $249 Jetson dev kit plus storage and a small screen.
 5. **Does it replace teachers?**
    No. In a multi-grade room the teacher can only work with one grade at a time. Khru Chang keeps the others practising and tells the teacher who is stuck. The teacher sees every conversation and answers the questions it can't.
 6. **Who writes and updates the content?**
    Lesson packs are written centrally with AI help, to be reviewed by a teacher before use (these 18 have not been yet), and loaded onto the box to run offline, like DLTV (no affiliation): central production, local delivery. 18 lessons cover ป.1 addition up to ม.3 linear equations.
 7. **What does it cost and what does it need?**
-   An NVIDIA Jetson Orin Nano Super, $249, drawing 7–25 W, so it can run on solar. Children use whatever phones or tablets the school already has.
+   An NVIDIA Jetson Orin Nano Super dev kit ($249, plus storage for the model and Wikipedia, and one or two small OLEDs), drawing 7–25 W, so it can run on solar. Children use whatever phones or tablets the school already has.
 8. **What about licensing?**
    The Thai voice is CC-BY-NC, which is fine for a hackathon. A deployment would license a commercial Thai voice.
 9. **How did you use AI to build it?**
    Codex agents, orchestrated by Claude, built the box's AI pipeline (vision read, code marking, Thai explanation, TTS). Claude Code agents built the kids' app, dashboard and 18 lessons to a shared contract (API.md), through PRs, AI code review and QC, with over 200 automated tests.
 10. **Other subjects and languages?**
-    Lesson Q&A works for any lesson pack. Worksheet marking is maths for now. Isan and Patani Malay explanations are on the roadmap.
+    Lesson Q&A works for any lesson pack. Worksheets are marked by code in every subject we ship: maths by recomputing each answer, and science, Thai and English by code-checked multiple choice, where a wrong answer's explanation quotes the lesson's own evidence sentence. Isan and Patani Malay explanations are on the roadmap.
 
 ## Sources (cited on slides)
 
