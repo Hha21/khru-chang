@@ -66,3 +66,11 @@ def test_translation_check_rejects_lost_numbers_and_foreign_script():
     assert translate.check(en, "8 tambah 4 ialah 12: tulis 2 dan bawa 1 ke puluh. Jawapannya ialah 62.", "ms")
     assert not translate.check(en, "8 tambah 4 ialah 13: tulis 2 dan bawa 1. Jawapannya 62.", "ms")        # wrong number
     assert translate.to_home(["x"], "th") == [None] and translate.to_home(["Hi"], "en") == ["Hi"]
+
+
+def test_questions_only_the_teacher_can_answer_skip_the_encyclopedia(monkeypatch):
+    from backend import encyclopedia, llm, tutor
+    monkeypatch.setattr(encyclopedia, "available", lambda: True)
+    monkeypatch.setattr(encyclopedia, "search", lambda kws: (_ for _ in ()).throw(AssertionError("searched")))
+    monkeypatch.setattr(llm, "chat_json", lambda *a, **k: ({"keywords": ["การบ้าน"], "general_knowledge": False}, 0.1))
+    assert tutor.from_encyclopedia("พรุ่งนี้ครูให้การบ้านไหม", 1) is None

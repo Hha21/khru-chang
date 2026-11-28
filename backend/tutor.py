@@ -41,8 +41,12 @@ def thai_ratio(text: str) -> float:
     return len(thai) / max(1, len(letters))
 
 
-KEYWORDS = {"type": "object", "properties": {"keywords": {"type": "array", "items": {"type": "string"}}},
-            "required": ["keywords"]}
+# general_knowledge after the keywords (verdict last): questions about this class, the teacher, homework,
+# the school or the child's own life go to the teacher, not Wikipedia. Measured 10/10 on the box;
+# before this, "พรุ่งนี้ครูให้การบ้านไหม" was answered from the Wikipedia article on homework.
+KEYWORDS = {"type": "object", "properties": {"keywords": {"type": "array", "items": {"type": "string"}},
+                                             "general_knowledge": {"type": "boolean"}},
+            "required": ["keywords", "general_knowledge"]}
 # Answer first, verdict last: with "found" first the model commits to "not found" before reading,
 # then writes a good grounded answer anyway (measured on "ภูเขาไฟเกิดจากอะไร").
 ENCYCLOPEDIA = {
@@ -85,9 +89,15 @@ def from_encyclopedia(question: str, grade: int):
         return None
     kw, _ = llm.chat_json([{"role": "user", "content":
                             "A Thai child asked this question:\n" + question + "\n\n"
-                            "Give 1 to 3 short Thai Wikipedia article titles to look up, main topic first "
-                            "(for example, for ช้างกินอะไร give [\"ช้าง\"]). Nouns only."}],
-                          KEYWORDS, temperature=0, num_predict=60)
+                            "keywords: 1 to 3 short Thai Wikipedia article titles to look up, main topic first "
+                            "(for example, for ช้างกินอะไร give [\"ช้าง\"]). Nouns only.\n"
+                            "general_knowledge: true only if an encyclopedia could answer it (the world, nature, "
+                            "science, animals, places, history, sport). False if it is about this class, the "
+                            "teacher, homework or tests, the school, plans for today or tomorrow, or the child's "
+                            "own life, family or feelings: only the teacher can answer those."}],
+                          KEYWORDS, temperature=0, num_predict=80)
+    if not kw.get("general_knowledge", True):
+        return None  # -> "ask your teacher", flagged on the dashboard
     found = [(t, x) for t, x in encyclopedia.search(kw.get("keywords", [])[:3]) if not blocked(t)]
     if not found:
         return None
