@@ -108,7 +108,8 @@ if not MOCK:
 # ---- endpoints -------------------------------------------------------------------------
 @app.get("/api/health", response_model=Health)
 def health():
-    return {"ok": True, "mock": MOCK, "model": MODEL, "tts": TTS_OK, "version": VERSION}
+    return {"ok": True, "mock": MOCK, "model": MODEL, "tts": TTS_OK, "wiki": encyclopedia.available(),
+            "version": VERSION}
 
 
 @app.get("/api/students", response_model=List[Student])

@@ -1,10 +1,12 @@
 # Khru Chang (ครูช้าง): an offline AI teaching assistant for Thailand's small schools
 
+> **This is the morning plan, kept for history.** [`README.md`](README.md) and [`API.md`](API.md) describe what shipped. Lines below that no longer match the code have been corrected or marked; where they differ, the README and API.md win.
+
 **TSIN × OpenAI Codex Hackathon** · Sat 28 Nov 2026 · Skempton 164, Imperial College London
 **Track:** Smart Cities and Global Connectivity, under the Smart Urban Services sub-challenge
 **Team:** Harry + Patrick (2 people)
 
-> **Pitch line:** "In Bangkok, parents pay for cram school. In a small school in Isan, one teacher teaches six grades. Khru Chang is a teaching assistant in a $249 box that never needs the internet."
+> **Pitch line:** "In Bangkok, parents pay for cram school. In a small school in Isan, one teacher teaches six grades. Khru Chang is a teaching assistant in a small box that runs without the internet."
 >
 > **One sentence:** A small box at the school runs its own WiFi. Children use any cheap phone or tablet to ask about today's lesson and to photograph their worksheets. A small AI model on the box marks the work and explains mistakes in simple spoken Thai, and the teacher sees who is stuck on what. Nothing leaves the school.
 
@@ -30,8 +32,8 @@
 |---|---|
 | Real-world impact | About 15,000 schools with fewer than 120 pupils (World Bank, 2017); around 64% of primary schools critically short of teachers (World Bank, 2016). About 1,500 stand-alone schools can't be merged (EEF, 2024), so they need help where they are. |
 | Innovation | Turns Thailand's one-way satellite lessons (DLTV) into two-way ones. A small multimodal model on a box serves a whole classroom of cheap devices. Code does the marking; the model reads and explains. |
-| Use of AI to build | The organisers changed this criterion from "use of Codex" to how AI was used to build the project. Both halves were built with AI coding agents (Claude Code), working through a written contract (`API.md`), PRs, AI-assisted review and QC, and tests (about 150). The product itself runs on AI: a small on-device model reads worksheets and answers questions. |
-| Technical implementation | Photo → vision model reads the worksheet → code marks it and classifies the error → small LLM explains in Thai → Thai TTS, OLED face, teacher dashboard. All on edge hardware, plus a model benchmark. |
+| Use of AI to build | The organisers changed this criterion from "use of Codex" to how AI was used to build the project. Harry's box and AI pipeline was built by Codex agents, orchestrated by Claude; Patrick's apps, lessons and deck were built with Claude Code agents. Both worked through a written contract (`API.md`), PRs, AI-assisted review and QC, and over 200 automated tests. Evidence: [`docs/ai-build.md`](docs/ai-build.md). The product itself runs on AI: a small on-device model reads worksheets and answers questions. |
+| Technical implementation | Photo → vision model reads the worksheet → code marks it and classifies the error → code-built Thai explanation (fixed templates) → Thai TTS, OLED face, teacher dashboard. All on edge hardware, plus a model benchmark. |
 | Pitch and communication | An emotional hook, a live demo judges join from their own phones, and a character (an elephant face on the box). |
 
 **The submission must cover:** problem statement, target users, proposed solution, working prototype, use of AI, potential impact, scalability.
@@ -59,7 +61,7 @@ The app is a web page the box serves over its WiFi, so there's nothing to instal
 2. **Checks their worksheet.** The child photographs a maths worksheet. The upload uses `<input type="file" accept="image/*" capture>`, which works over plain HTTP, so no camera hardware is needed on the box.
    - The **vision model reads** each question and the child's answer.
    - **Code marks it.** It recomputes the correct answer and classifies the error, e.g. "27 + 15 = 32 → forgot to carry the ten".
-   - The **small LLM explains** each mistake in 1–2 encouraging Thai sentences, using only values supplied by code.
+   - **Code explains** each mistake in 1–2 encouraging Thai sentences, from fixed templates filled with code-computed values. (The morning plan had a small LLM reword these; that is not wired in, and the templates are what children hear.)
    - The explanation is **spoken aloud** with Thai text-to-speech.
 
 ### For the teacher (dashboard)
@@ -76,10 +78,10 @@ The app is a web page the box serves over its WiFi, so there's nothing to instal
 2. **No age-limited accounts.** Primary-school children (ages 6–12) are below most chatbots' minimum age. The school owns the box, and the teacher is in charge.
 3. **One box per school, not one subscription per child.** One GPU box serves every cheap device in the room. Phones only capable of a web browser get the same AI.
 4. **It works in schools too remote to merge,** which are also where connectivity is weakest.
-5. **It runs vision, language and speech at the same time,** locally, in a few seconds on the box. A Raspberry Pi can't do this; a Jetson can, at 7–25 W.
+5. **It runs vision, language and speech at the same time,** locally on the box (speed not yet measured). A Raspberry Pi can't do this; a Jetson can, at 7–25 W.
 
 ### Content: the DLTV model, central production with local delivery
-- **Lesson packs** (lesson text, suggested questions, worksheets) are written centrally, with AI help, and are to be reviewed by a teacher before use (the current ones have not been). They are loaded onto the box whenever there's a connection; after that the box runs offline. Today: 15 lessons from ป.1 adding to ม.3 equations, written by Patrick with AI assistance.
+- **Lesson packs** (lesson text, suggested questions, worksheets) are written centrally, with AI help, and are to be reviewed by a teacher before use (the current ones have not been). They are loaded onto the box whenever there's a connection; after that the box runs offline. Today: 18 lessons from ป.1 adding to ม.3 equations, written by Patrick with AI assistance.
 
 ### Child safety
 - Marking is done by code, never by the LLM; no free-text AI output reaches a child for marking.
@@ -107,12 +109,12 @@ The app is a web page the box serves over its WiFi, so there's nothing to instal
             ┌──────────────── Jetson Orin Nano Super (offline, own WiFi "KhruChang") ────────────────┐
  Kids'      │ app.py (FastAPI)   serves the kids' app + teacher dashboard, JSON API                  │
  phones ──▶ │   ├── tutor.py      lesson Q&A grounded in the lesson pack text                         │
- (WiFi,     │   ├── worksheet.py  photo → vision model reads Q + answer → code marks + classifies     │
- photo      │   │                 error → LLM explains (fact slots) → check → template fallback       │
+ (WiFi,     │   ├── reader.py     photo → vision model reads only the child's answers                 │
+ photo      │   ├── marking.py    code recomputes, marks, classifies the error, template explanation  │
  upload)    │   ├── llm.py        Ollama client: gemma4:e2b-it-qat (vision + Thai), :11435            │
             │   ├── tts.py        Thai TTS (sherpa-onnx + MMS Thai voice) → WAV                       │
             │   ├── display.py    OLED A = elephant face (bus 7), OLED B = status (bus 1) via oledkit │
-            │   └── store.py      SQLite: students, attempts, flagged questions                       │
+            │   └── store.py      in memory: attempts, feed, flagged questions, replies (lost on restart)│
             │ content/lessons/*.json   lesson packs (text, questions, worksheets), AI-assisted       │
             └─────────────────────────────────────────────────────────────────────────────────────────┘
    USB-C ── Harry's laptop: teacher dashboard in a browser; audio out to speakers / aux headphones
@@ -154,12 +156,12 @@ tools/              synthetic worksheet photos, reading benchmark
 | gemma4 vision reading a photo of a Thai document | Numbers read correctly; **Thai labels misread**; its own arithmetic was wrong |
 | Memory | Model + vision ≈ 6.2 GB of 7.4 GB. The first image request ran out of memory when the page cache was full. |
 
-**Lesson for the design:** the model reads, code does the maths, and the model explains using values supplied by code. A different model checks the meaning, because a model is too lenient when it checks its own output.
+**Lesson for the design:** the model reads, code does the maths, and the model explains using values supplied by code. A different model checks the meaning, because a model is too lenient when it checks its own output. (Not built: the code checks numbers and names instead; see `backend/briefing.py` and `backend/translate.py`.)
 
 ### Model benchmark (afternoon)
 - **Test set:** about 20 worksheet photos (handwritten, some deliberately messy) plus about 20 lesson questions.
 - **Metrics:** % of answers read correctly; % of marks correct; quality of the Thai explanations (checked by the Thai-speaking mentor); seconds per worksheet on the Jetson.
-- **The resulting slide:** "We tested N edge models; X read 95% of handwritten answers and marked them in Y s on a $249 box."
+- **Status:** not run yet; no accuracy or speed numbers exist (README, "Limits and roadmap").
 
 ---
 
@@ -238,8 +240,8 @@ Check: `i2cdetect -y -r 7` and `i2cdetect -y -r 1` should each show `3c`.
 6. **Demo:** live or recorded.
 7. **How it works:** architecture; the model reads, code marks, code explains; Thai TTS; the face.
 8. **Model benchmark:** reading accuracy, marking accuracy, explanation quality (mentor-checked), seconds per worksheet.
-9. **How we used AI to build it:** two people, each with an AI coding agent, working to a shared contract (`API.md`) with PRs, reviews and about 150 tests; plus the on-device model in the product.
-10. **Impact and scale:** about 15,000 small schools; DLTV classrooms as a ready-made distribution network; about $249 per school, roughly 7–25 W (could run on solar). Roadmap: voice questions, Isan and Patani Malay explanations for children whose home language isn't Central Thai, reading-aloud practice.
+9. **How we used AI to build it:** two people, each with an AI coding agent, working to a shared contract (`API.md`) with PRs, reviews and over 200 tests (see `docs/ai-build.md`); plus the on-device model in the product.
+10. **Impact and scale:** about 15,000 small schools; DLTV classrooms as a ready-made distribution network; hardware built on a $249 Jetson Orin Nano Super dev kit (plus storage and one or two small OLEDs), roughly 7–25 W (could run on solar). Roadmap: voice questions, Isan and Patani Malay explanations for children whose home language isn't Central Thai, reading-aloud practice.
 11. **Close:** "The satellite brings the lesson. Khru Chang lets the children ask it questions."
 
 **Framing note:** present Khru Chang as **supporting** the teacher (a teaching assistant), never replacing them.

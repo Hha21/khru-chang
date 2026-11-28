@@ -16,6 +16,7 @@ class Health(BaseModel):
     mock: bool
     model: str
     tts: bool
+    wiki: bool = False  # offline Thai Wikipedia (D7) found: libzim installed and the ZIM file present
     version: str
 
 

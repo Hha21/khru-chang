@@ -1,8 +1,8 @@
 """Deterministic marking for maths worksheets (API.md §4, D2).
 
 The model only *reads* the worksheet. This module decides what is right, what kind of mistake
-it is, and provides template explanations (also the fallback when the LLM fails or its
-explanation doesn't keep the facts).
+it is, and builds the explanations from fixed Thai/English templates filled with code-computed
+values. These templates are what children read and hear; no model rewords them.
 
 Questions: `a + b`, `a - b`, `a × b` (or `x`, `*`), `a ÷ b` (or `/`, exact only), and linear
 equations in x such as `2x + 3 = 11` or `5x - 7 = 3x + 1` (the answer is the value of x).

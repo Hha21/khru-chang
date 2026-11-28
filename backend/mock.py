@@ -1,7 +1,10 @@
 """Mock AI: canned but contract-exact behaviour so the frontend can be built without the Jetson.
 
 Mock rules (documented in API.md §8):
-- /api/ask: a question containing "ช้าง" or "elephant" is treated as out of scope.
+- /api/ask: a question that trips the real box's blocklist (tutor.blocked, e.g. "บุหรี่"), or that
+  contains "ช้าง" or "elephant" (kept for older tests), is out of scope and goes to the teacher.
+  The blocklist case matches the real box; "ช้าง" does not (a real box with the Wikipedia ZIM
+  answers it from the encyclopedia, D7).
 - /api/worksheet: a photo under 10 KB comes back "unclear"; otherwise question 1 is read as a
   carrying/borrowing mistake and the rest as correct. On a multiple-choice worksheet (D6)
   question 1 circles the wrong option and the rest the right one.
@@ -12,6 +15,7 @@ import wave
 from pathlib import Path
 
 from . import marking
+from .tutor import blocked
 
 UNCLEAR_BELOW_BYTES = 10_000
 
@@ -35,12 +39,12 @@ def write_chime(path: Path, seconds: float = 0.7, rate: int = 16000):
 
 def ask(lesson, question: str) -> dict:
     q = question.lower()
-    if "ไดโนเสาร์" in q or "dinosaur" in q:  # D7: answered from the (mock) encyclopedia
+    if ("ไดโนเสาร์" in q or "dinosaur" in q) and not blocked(question):  # D7: answered from the (mock) encyclopedia
         return {"in_scope": False, "source": "encyclopedia", "source_title": "ไดโนเสาร์",
                 "answer_th": "(คำตอบตัวอย่างจากวิกิพีเดีย) ไดโนเสาร์เป็นสัตว์เลื้อยคลานที่อาศัยอยู่บนโลกเมื่อหลายล้านปีก่อน",
                 "answer_en": "(Mock answer from Wikipedia) Dinosaurs were reptiles that lived on Earth millions of years ago.",
                 "mood": "happy"}
-    if "ช้าง" in q or "elephant" in q or lesson is None:
+    if blocked(question) or "ช้าง" in q or "elephant" in q or lesson is None:
         return {"in_scope": False, "source": "none", "source_title": None,
                 "answer_th": "คำถามนี้ดีมาก แต่ไม่ได้อยู่ในบทเรียนวันนี้ ลองถามครูนะ",
                 "answer_en": "That's a great question, but it isn't in today's lesson. Try asking your teacher!",
