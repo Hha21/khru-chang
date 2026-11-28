@@ -4,7 +4,8 @@
 // KCBox3D.update(box) from renderBox(). If WebGL is missing or anything throws, this module
 // removes itself and the 2D mirror (always kept up to date by app.js) shows instead.
 import * as THREE from "three";
-import { RoundedBoxGeometry } from "./vendor/three/RoundedBoxGeometry.js";
+import { GLTFLoader } from "./vendor/three/loaders/GLTFLoader.js";
+import { RoomEnvironment } from "./vendor/three/RoomEnvironment.js";
 
 const host = document.getElementById("box3d");
 const boxEl = host && host.closest(".box");
@@ -13,7 +14,6 @@ const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 const C = {
   cream: 0xf3e6c8, terracotta: 0xb9573a, ink: 0x27335c, ink2: 0x4a5482, slate: 0x6b7499,
   turmeric: 0xe2a22b, leaf: 0x4f8545, bezel: 0x1b1f36,
-  ele: 0x9fb0cc, eleDark: 0x8596b4, earInner: 0xe9b9a1, cheek: 0xe08f74,
 };
 const OLED_FG = "#e8f0ff", OLED_BG = "#04050a";
 const THAI = '"Noto Sans Thai","Sukhumvit Set","Thonburi","Leelawadee UI","Tahoma",sans-serif';
@@ -120,213 +120,84 @@ function drawStatus(s, b) {
   present(s);
 }
 
-// ---------- geometry helpers (model is built in millimetres) ----------
-// Merge already-positioned geometries into one (position + normal only) so each material is one draw call.
-function merge(list) {
-  const parts = list.map((g) => (g.index ? g.toNonIndexed() : g));
-  const n = parts.reduce((a, g) => a + g.attributes.position.count, 0);
-  const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3);
-  let o = 0;
-  for (const g of parts) {
-    pos.set(g.attributes.position.array, o); nor.set(g.attributes.normal.array, o);
-    o += g.attributes.position.count * 3;
-  }
-  const out = new THREE.BufferGeometry();
-  out.setAttribute("position", new THREE.BufferAttribute(pos, 3));
-  out.setAttribute("normal", new THREE.BufferAttribute(nor, 3));
-  return out;
-}
-const bx = (w, h, d, x, y, z) => new THREE.BoxGeometry(w, h, d).translate(x, y, z);
-const rbx = (w, h, d, x, y, z, r = 1) => new RoundedBoxGeometry(w, h, d, 2, r).translate(x, y, z);
-// Rounded box with its flat top face removed: the opening for the window over the Jetson.
-function openTopBox(w, h, d, r) {
-  const g = new RoundedBoxGeometry(w, h, d, 6, r);
-  const p = g.attributes.position.array, nm = g.attributes.normal.array, top = h / 2 - 1e-3;
-  const keepP = [], keepN = [];
-  for (let i = 0; i < p.length; i += 9) {
-    if (p[i + 1] > top && p[i + 4] > top && p[i + 7] > top) continue;
-    for (let j = 0; j < 9; j++) { keepP.push(p[i + j]); keepN.push(nm[i + j]); }
-  }
-  const out = new THREE.BufferGeometry();
-  out.setAttribute("position", new THREE.Float32BufferAttribute(keepP, 3));
-  out.setAttribute("normal", new THREE.Float32BufferAttribute(keepN, 3));
-  return out;
-}
-
 // ---------- scene ----------
-// Real proportions: Jetson Orin Nano Super dev kit 103 x 90.5 x 34.77 mm; shell 132 mm long just around it;
-// each SSD1306 0.96" OLED shows a 21.74 x 10.86 mm active area in a small recessed bezel on a flank.
-const MM = 0.02;                         // scene units per mm
-const BODY = { w: 132, h: 70, d: 108, r: 16, y: 9 + 35 };
-const BODY_TOP = BODY.y + BODY.h / 2;    // 79 mm
-const JET = { w: 103, d: 90.5, y: 40 };  // carrier board underside height inside the shell
-const SCREEN_X = -20;
-function build() {
+// The model is the approved Blender v3 build (khru-chang-briefs/renders/v3), exported to models/khru-chang.glb in
+// metres: one moulded shell with the ears, trunk and tail unioned in, the Jetson Orin Nano kit inside with >= 2 mm
+// clearance, a clear window on the back and a 0.96" OLED in a recessed bezel on each flank. Named meshes:
+// "screenA" / "screenB" (OLED active areas, UV 0..1) get the live canvases, "fan" spins.
+const MODEL_URL = "models/khru-chang.glb";
+const UNITS = 20;                        // scene units per metre (the model is ~17 cm long -> ~3.4 units)
+function build(gltf) {
   const canvas = document.createElement("canvas");
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "low-power" });
   renderer.setClearColor(0x000000, 0);
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.toneMapping = THREE.NeutralToneMapping;
   host.appendChild(canvas);
 
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(26, 1.4, 0.05, 50);
-  const HOME = new THREE.Vector3(0, 6.9, 8.4), HOME_T = new THREE.Vector3(0, 0.9, 0);
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  scene.environment = envTex; scene.environmentIntensity = 0.55;
+  pmrem.dispose();
+  const camera = new THREE.PerspectiveCamera(26, 1.4, 0.4, 40);
+  const HOME = new THREE.Vector3(0, 6.9, 8.4), HOME_T = new THREE.Vector3(0, 1.1, 0);
   camera.position.copy(HOME); camera.lookAt(HOME_T);
 
-  scene.add(new THREE.HemisphereLight(0xfff6e4, 0xb9a78a, 1.6));
-  const sun = new THREE.DirectionalLight(0xffffff, 2.2);
+  scene.add(new THREE.HemisphereLight(0xfff6e4, 0xb9a78a, 1.1));
+  const sun = new THREE.DirectionalLight(0xffffff, 2.0);
   sun.position.set(-3, 5, 4); scene.add(sun);
-
-  // three-step picture-book shading
-  const grad = new THREE.DataTexture(new Uint8Array([150, 205, 255]), 3, 1, THREE.RedFormat);
-  grad.minFilter = grad.magFilter = THREE.NearestFilter; grad.needsUpdate = true;
-  const toon = (color, side) => new THREE.MeshToonMaterial({ color, gradientMap: grad, side: side || THREE.FrontSide });
-
-  // ink outline: inverted hull pushed out along normals; offset is in each mesh's own units
-  const hulls = {};
-  const hullMat = (off) => hulls[off] || (hulls[off] = (() => {
-    const m = new THREE.MeshBasicMaterial({ color: C.ink, side: THREE.BackSide });
-    m.onBeforeCompile = (sh) => {
-      sh.vertexShader = sh.vertexShader.replace("#include <begin_vertex>", `vec3 transformed = position + normal * ${off.toFixed(3)};`);
-    };
-    m.customProgramCacheKey = () => "hull" + off; // same source text, different offset: keep programs apart
-    return m;
-  })());
-  const add = (parent, geom, mat, { hull = 0 } = {}) => {
-    const m = new THREE.Mesh(geom, mat); parent.add(m);
-    if (hull) m.add(new THREE.Mesh(geom, hullMat(hull)));
-    return m;
-  };
-  const HULL_MM = 1.7, HULL_HEAD = 0.035;
+  const rim = new THREE.DirectionalLight(0xfff0dd, 0.8);
+  rim.position.set(3, 3, -4); scene.add(rim);
 
   const rig = new THREE.Group(); scene.add(rig);   // hop / bob
   const turn = new THREE.Group(); rig.add(turn);   // yaw / tilt
-  const ele = new THREE.Group(); ele.scale.setScalar(MM); ele.position.x = -26 * MM; turn.add(ele); // faces +x
+  // glTF is +y up with the trunk toward +x and screen A on -z; turn it so screen A faces the camera at yaw 0
+  const model = gltf.scene;
+  model.rotation.y = Math.PI; model.scale.setScalar(UNITS);
+  turn.add(model);
+  model.updateMatrixWorld(true);
+  const bb = new THREE.Box3().setFromObject(model), c = bb.getCenter(new THREE.Vector3());
+  model.position.set(-c.x, -bb.min.y, -c.z);
+  model.updateMatrixWorld(true);
 
-  // No legs: a toy-loaf body sitting straight on a flat rounded base.
-  const skin = toon(C.ele), skinDark = toon(C.eleDark);
-  add(ele, new RoundedBoxGeometry(168, 9, 124, 3, 4), toon(C.terracotta), { hull: HULL_MM }).position.set(12, 4.5, 0);
-  const body = add(ele, openTopBox(BODY.w, BODY.h, BODY.d, BODY.r), skin, { hull: HULL_MM });
-  body.position.y = BODY.y;
-  // dark inner liner so the cavity reads as "inside" and the board stands out
-  add(ele, openTopBox(BODY.w - 5, BODY.h - 5, BODY.d - 5, BODY.r - 2.5), toon(0x66708f, THREE.BackSide)).position.y = BODY.y;
-
-  // window frame around the opening on the back (flat top is 88 x 64 mm)
-  const ox = BODY.w / 2 - BODY.r, oz = BODY.d / 2 - BODY.r;
-  add(ele, merge([
-    rbx(2 * ox + 10, 3, 5, 0, BODY_TOP + 1.5, oz + 2.5), rbx(2 * ox + 10, 3, 5, 0, BODY_TOP + 1.5, -oz - 2.5),
-    rbx(5, 3, 2 * oz, ox + 2.5, BODY_TOP + 1.5, 0), rbx(5, 3, 2 * oz, -ox - 2.5, BODY_TOP + 1.5, 0),
-  ]), toon(C.turmeric), { hull: HULL_MM });
-
-  // tail with a turmeric tuft
-  const tailCurve = new THREE.CatmullRomCurve3([[-64, 62, 0], [-74, 56, 0], [-78, 44, 0], [-74, 35, 0]].map((p) => new THREE.Vector3(...p)));
-  add(ele, new THREE.TubeGeometry(tailCurve, 16, 2.6, 8), skinDark);
-  add(ele, new THREE.SphereGeometry(5.5, 12, 10), toon(C.turmeric), { hull: HULL_MM }).position.set(-73, 31, 0);
-
-  // ---- simplified Jetson Orin Nano Super dev kit at true scale (ports face -z, toward screen B) ----
-  const jet = new THREE.Group(); jet.position.set(0, JET.y, 0); ele.add(jet);
-  const B = 1.6; // board thickness
-  const feet = [[-47, -41], [47, -41], [-47, 41], [47, 41]].map(([x, z]) => new THREE.CylinderGeometry(2.6, 2.6, 3.7, 10).translate(x, -1.85, z));
-  add(jet, merge([bx(JET.w, B, JET.d, 0, B / 2, 0), ...feet]), toon(0x2c6148));
-  // module + black finned heatsink + fan shroud
-  const fins = [];
-  for (let i = 0; i < 15; i++) fins.push(bx(1.3, 15, 52, -33 + i * (66 / 14), B + 5.4 + 4 + 7.5, 4));
-  const shroud = [bx(72, 3.6, 4, 0, B + 26.2, -20), bx(72, 3.6, 4, 0, B + 26.2, 28), bx(4, 3.6, 44, -34, B + 26.2, 4), bx(4, 3.6, 44, 34, B + 26.2, 4)];
-  add(jet, merge([bx(70, 5.4, 45, 0, B + 2.7, 4), bx(72, 4, 52, 0, B + 5.4 + 2, 4), ...fins, ...shroud]), toon(0x26292f));
-  // fan rotor on top of the fins (spins slowly)
-  const fan = new THREE.Group(); fan.position.set(0, B + 26.2, 4); jet.add(fan);
-  const blades = [new THREE.CylinderGeometry(7, 7, 3.4, 20)];
-  for (let i = 0; i < 7; i++) blades.push(bx(19, 0.8, 7, 13, 0, 0).rotateX(0.4).rotateY((i * Math.PI * 2) / 7));
-  add(fan, merge(blades), toon(0x3b414c));
-  add(fan, new THREE.CylinderGeometry(4.2, 4.2, 0.6, 16).translate(0, 1.9, 0), toon(0x7f8794)); // hub label
-  // I/O edge: barrel jack, DP, 2x USB-A stacks, Ethernet, USB-C
-  const e = -JET.d / 2, up = (h) => B + h / 2;
-  const ports = [
-    [-30, 19, 9, 13], [-12, 14.5, 16, 17], [5, 14.5, 16, 17], [24, 16, 13.5, 21], [40, 9, 3.5, 7.5],
-  ];
-  add(jet, merge(ports.map(([x, w, h, d]) => bx(w, h, d, x, up(h), e + d / 2))), toon(0xb9bec8));
-  add(jet, merge([
-    bx(9, 11, 14, -44, up(11), e + 7),                                  // barrel jack body
-    bx(15, 4.5, 0.6, -30, up(9), e - 0.3),                              // DP opening
-    bx(12, 5, 0.6, -12, B + 4.5, e - 0.3), bx(12, 5, 0.6, -12, B + 12, e - 0.3),
-    bx(12, 5, 0.6, 5, B + 4.5, e - 0.3), bx(12, 5, 0.6, 5, B + 12, e - 0.3),
-    bx(12, 9, 0.6, 24, up(13.5), e - 0.3),                              // RJ45 opening
-    bx(7, 2.2, 0.6, 40, up(3.5), e - 0.3),                              // USB-C opening
-    bx(51, 2.5, 5.1, 0, B + 1.25, 40),                                  // 40-pin header base
-  ]), toon(0x24262c));
-  const pins = [];
-  for (let i = 0; i < 20; i++) for (const dz of [-1.27, 1.27]) pins.push(bx(0.64, 6, 0.64, -24.13 + i * 2.54, B + 3, 40 + dz));
-  add(jet, merge(pins), toon(0xd8aa4c));
-
-  // tinted saddle window over the opening: drawn last, no depth write
-  const wgeo = new THREE.PlaneGeometry(2 * ox - 1, 2 * oz - 1, 16, 10).rotateX(-Math.PI / 2);
-  const wp = wgeo.attributes.position;
-  for (let i = 0; i < wp.count; i++) {
-    const x = wp.getX(i) / (ox - 0.5), z = wp.getZ(i) / (oz - 0.5);
-    wp.setY(i, 6 * (1 - z * z) * (1 - x ** 6));
+  const byName = {};
+  model.traverse((o) => { if (o.isMesh || o.name) byName[o.name] = byName[o.name] || o; });
+  const fan = byName.fan;
+  if (!byName.screenA || !byName.screenB || !fan) throw new Error("GLB is missing screenA / screenB / fan");
+  // clear acrylic window: cheap tinted glass instead of a transmission pass
+  if (byName.window) {
+    byName.window.material = new THREE.MeshPhongMaterial({
+      color: 0xeaf4ff, specular: 0xffffff, shininess: 90, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide,
+    });
+    byName.window.renderOrder = 10;
   }
-  wgeo.computeVertexNormals(); wgeo.translate(0, BODY_TOP + 1.5, 0);
-  const win = new THREE.Mesh(wgeo, new THREE.MeshPhongMaterial({
-    color: 0x8fcfe0, specular: 0xffffff, shininess: 90, transparent: true, opacity: 0.18, depthWrite: false, side: THREE.DoubleSide,
-  }));
-  win.renderOrder = 10; ele.add(win);
 
-  // ---- head: built in head units (radius 0.82), scaled to ~41 mm ----
-  const head = new THREE.Group(); head.position.set(70, 84, 0); head.scale.setScalar(50); ele.add(head);
-  add(head, new THREE.SphereGeometry(0.82, 32, 24), skin, { hull: HULL_HEAD }).scale.set(1, 0.95, 1);
-  // painted eyes: ink dot + white sparkle, terracotta cheeks
-  for (const s of [-1, 1]) {
-    const dir = new THREE.Vector3(0.74, 0.2, 0.42 * s).normalize();
-    const eye = add(head, new THREE.SphereGeometry(0.105, 16, 12), toon(C.ink));
-    eye.position.copy(dir).multiplyScalar(0.77); eye.scale.set(0.7, 1.15, 1);
-    const glint = add(head, new THREE.SphereGeometry(0.035, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffffff }));
-    glint.position.copy(dir).multiplyScalar(0.86).add(new THREE.Vector3(0, 0.05, 0.02 * s));
-    const cheek = add(head, new THREE.SphereGeometry(0.12, 12, 8), toon(C.cheek));
-    cheek.position.copy(new THREE.Vector3(0.6, -0.22, 0.5 * s).normalize().multiplyScalar(0.77)); cheek.scale.set(0.4, 0.7, 1);
-  }
-  // big floppy ears, hinged at the head so they can flap
-  const ears = [];
-  for (const s of [-1, 1]) {
-    const hinge = new THREE.Group(); hinge.position.set(-0.1, 0.12, 0.95 * s); head.add(hinge);
-    const ear = add(hinge, new THREE.SphereGeometry(0.72, 24, 16), skin, { hull: HULL_HEAD });
-    ear.scale.set(0.62, 1, 0.13); ear.position.set(-0.12, -0.08, 0.3 * s); ear.rotation.y = 0.45 * s; // swept back, clear of the flanks
-    const inner = add(ear, new THREE.SphereGeometry(0.6, 20, 14), toon(C.earInner));
-    inner.position.z = 0.35 * s; inner.scale.set(0.82, 0.82, 0.75);
-    ears.push([hinge, s]);
-  }
-  // short curled trunk, pivoting at the head so it can rise on celebrate
-  const trunk = new THREE.Group(); trunk.position.set(0.66, -0.12, 0); head.add(trunk);
-  const trunkCurve = new THREE.CatmullRomCurve3([[0, 0, 0], [0.22, -0.32, 0], [0.26, -0.66, 0], [0.4, -0.84, 0], [0.56, -0.76, 0], [0.56, -0.6, 0]].map((p) => new THREE.Vector3(...p)));
-  const trunkGeo = new THREE.TubeGeometry(trunkCurve, 32, 0.2, 14);
-  // taper toward the tip
-  const tp = trunkGeo.attributes.position, tn = new THREE.Vector3();
-  for (let i = 0; i < tp.count; i++) {
-    const seg = Math.floor(i / 15) / 32, c = trunkCurve.getPointAt(Math.min(1, seg));
-    tn.fromBufferAttribute(tp, i).sub(c).multiplyScalar(1 - seg * 0.45).add(c);
-    tp.setXYZ(i, tn.x, tn.y, tn.z);
-  }
-  trunkGeo.computeVertexNormals();
-  add(trunk, trunkGeo, skin, { hull: HULL_HEAD });
-  // turmeric cap with a little terracotta band, toy-like
-  add(head, new THREE.CylinderGeometry(0.2, 0.26, 0.18, 20), toon(C.turmeric), { hull: HULL_HEAD }).position.set(-0.1, 0.82, 0);
-  add(head, new THREE.CylinderGeometry(0.265, 0.265, 0.06, 20), toon(C.terracotta)).position.set(-0.1, 0.76, 0);
-
-  // ---- the two 0.96" OLEDs in small recessed bezels on the flanks (A = face on +z, B = status on -z) ----
+  // ---- the two OLEDs: live canvases on the GLB's screen faces; an anchor on each for the camera zoom ----
   const screens = { a: makeScreen(), b: makeScreen() };
-  const screenMats = [], sides = {}, hitList = [body];
-  const ringGeo = merge([rbx(36, 4.5, 3, 0, 11.25, 1.5), rbx(36, 4.5, 3, 0, -11.25, 1.5), rbx(4, 18, 3, 16, 0, 1.5), rbx(4, 18, 3, -16, 0, 1.5)]);
-  [["a", 1], ["b", -1]].forEach(([id, s]) => {
-    const side = new THREE.Group(); side.position.set(SCREEN_X, BODY.y + 1, (BODY.d / 2) * s); side.rotation.y = s > 0 ? 0 : Math.PI; ele.add(side);
-    const ring = add(side, ringGeo, toon(C.cream), { hull: HULL_MM });
-    const glass = add(side, bx(28, 18, 1.6, 0, 0, 0.8), toon(C.bezel));   // module glass, 1.4 mm below the frame
-    const mat = new THREE.MeshBasicMaterial({ map: screens[id].tex, toneMapped: false });
-    screenMats.push(mat);
-    const plane = new THREE.Mesh(new THREE.PlaneGeometry(21.74, 10.86), mat);
-    plane.position.set(0, 1, 1.65); side.add(plane);
-    ring.userData.side = glass.userData.side = plane.userData.side = id;
-    hitList.push(ring, glass, plane);
-    sides[id] = side;
+  const screenMats = [], sides = {}, hitList = [];
+  const proxyMat = new THREE.MeshBasicMaterial({ visible: false });
+  [["a", byName.screenA], ["b", byName.screenB]].forEach(([id, mesh]) => {
+    screens[id].tex.flipY = false;   // glTF UV convention
+    const mat = new THREE.MeshBasicMaterial({ map: screens[id].tex, toneMapped: false, side: THREE.DoubleSide });
+    mesh.material = mat; screenMats.push(mat);
+    // anchor: at the screen centre, +z along the screen's outward normal (model space)
+    const g = mesh.geometry; g.computeBoundingBox();
+    const ctr = g.boundingBox.getCenter(new THREE.Vector3());
+    const n = new THREE.Vector3().fromBufferAttribute(g.attributes.normal, 0);
+    const anchor = new THREE.Object3D(); anchor.position.copy(ctr);
+    anchor.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), n.normalize()).premultiply(mesh.quaternion);
+    mesh.parent.add(anchor); anchor.position.applyMatrix4(mesh.matrix);
+    // invisible bezel-sized pick target (cheap to raycast, bigger than the 22 x 11 mm active area)
+    const proxy = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.038, 0.012), proxyMat);
+    proxy.userData.side = id; anchor.add(proxy);
+    hitList.push(proxy); sides[id] = anchor;
   });
+  // body pick target: the model's bounding box (turn space), not its 29k triangles
+  const bsz = bb.getSize(new THREE.Vector3());
+  const bodyProxy = new THREE.Mesh(new THREE.BoxGeometry(bsz.x, bsz.y, bsz.z), proxyMat);
+  bodyProxy.position.y = bsz.y / 2; turn.add(bodyProxy);
+  hitList.push(bodyProxy);
 
   // soft contact shadow
   const sc = document.createElement("canvas"); sc.width = sc.height = 128;
@@ -363,12 +234,13 @@ function build() {
 
   // ---------- state + loop ----------
   let mood = "idle", key = "", hopAt = -9, thinking = false;
-  let tiltY = 0, aimX = 0, aimY = 0, hovering = false, hoverBase = 0, spin = -0.45, trunkLift = 0;
+  let tiltY = 0, aimX = 0, aimY = 0, hovering = false, hoverBase = 0, spin = -0.45;
   // screen focus: the screens are true-size (tiny), so the camera turns/zooms to one on hover and every few seconds
   let hoverSide = null, forced = null, lastSide = "a", focusAmt = 0, autoT = 0;
   const AUTO_PERIOD = 12, AUTO_HOLD = 4.5; // seconds: overview, then hold on a screen, alternating A / B
   const ndc = new THREE.Vector2(), ray = new THREE.Raycaster();
   const sp = new THREE.Vector3(), sn = new THREE.Vector3(), camGoal = new THREE.Vector3(), lookAt = new THREE.Vector3();
+  let camOverride = null; // [[x,y,z],[tx,ty,tz]] from KCBox3D.view(), for QC shots
   let visible = !document.hidden, onScreen = true, running = false, raf = 0;
   const clock = new THREE.Clock();
   const frames = []; let lastT = 0;
@@ -412,10 +284,8 @@ function build() {
     else spin += dt * 0.3;
     turn.rotation.y = spin;
     turn.rotation.x = still || side ? 0 : tiltY * 0.1;
-    trunkLift += ((mood === "celebrate" && !still ? 1 : 0) - trunkLift) * Math.min(1, dt * 3);
-    trunk.rotation.z = trunkLift * 0.95 + (still ? 0 : Math.sin(t * 1.3) * 0.06);
-    for (const [hinge, s] of ears) hinge.rotation.y = -s * (still ? 0.1 : 0.1 + Math.sin(t * (2 + trunkLift * 6)) * (0.08 + trunkLift * 0.12));
-    if (!still) fan.rotation.y += dt * 2.4;
+    // ears, trunk and tail are moulded into the shell: celebrate is the hop + sparks, no deforming
+    if (!still) fan.rotation.y += dt * 6;
     let y = still ? 0 : Math.sin(t * 1.6) * 0.02 + 0.02;
     let sq = 1;
     const hp = (t - hopAt) / 0.9;
@@ -436,6 +306,7 @@ function build() {
       camera.position.lerpVectors(HOME, camGoal, f);
       lookAt.lerpVectors(HOME_T, sp, f);
     } else { camera.position.copy(HOME); lookAt.copy(HOME_T); }
+    if (camOverride) { camera.position.fromArray(camOverride[0]); lookAt.fromArray(camOverride[1]); }
     camera.lookAt(lookAt);
     const b = thinking && !still ? 0.72 + 0.28 * (0.5 + 0.5 * Math.cos(t * 2.6)) : 1;
     for (const m of screenMats) m.color.setScalar(b);
@@ -509,7 +380,7 @@ function build() {
     document.removeEventListener("visibilitychange", onVis);
     reduced.removeEventListener("change", sync);
     scene.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
-    renderer.dispose();
+    envTex.dispose(); renderer.dispose();
     canvas.remove();
   }
 
@@ -526,7 +397,9 @@ function build() {
   const look = (yaw) => { forced = null; focusAmt = 0; autoT = 0; spin = yaw; hoverBase = yaw - aimX * Math.PI; redraw(); };
   // hold the camera on a screen ("a" | "b"), or null to release
   const focus = (s) => { forced = s === "a" || s === "b" ? s : null; autoT = 0; redraw(); };
-  return { update, dispose, stats, look, focus };
+  // put the camera somewhere fixed (QC close-ups), or null to release
+  const view = (p, t) => { camOverride = p ? [p, t || [0, 1.1, 0]] : null; redraw(); };
+  return { update, dispose, stats, look, focus, view };
 }
 
 let api = null;
@@ -538,20 +411,22 @@ function fail(e) {
   if (boxEl) boxEl.classList.remove("is-3d");
 }
 
+// The 2D mirror stays up until the GLB has loaded and the scene is built; any failure leaves it in place.
 if (host && boxEl && !/[?&]box2d\b/.test(location.search)) {
   if (!hasWebGL2()) fail(new Error("WebGL2 not available"));
   else {
-    try {
+    new GLTFLoader().loadAsync(MODEL_URL).then((gltf) => {
       host.hidden = false;
       boxEl.classList.add("is-3d");
-      api = build();
+      api = build(gltf);
       window.KCBox3D = {
         update: (b) => { try { api && api.update(b); } catch (e) { fail(e); } },
         stats: () => api && api.stats(),
         look: (y) => api && api.look(y),
         focus: (side) => api && api.focus(side),
+        view: (p, t) => api && api.view(p, t),
       };
       window.KCBox3D.update(window.KCBoxState || {});
-    } catch (e) { fail(e); }
+    }).catch(fail);
   }
 }
