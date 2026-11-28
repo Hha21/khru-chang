@@ -259,9 +259,7 @@ A short note for the multi-grade teacher, written by the small model from the bo
 #### D11 Celebrate
 `mood` gains `"celebrate"`: 5/5 on a worksheet, or `mastered` in practice. The box raises the elephant's trunk with stars. The kid app may play a cheer. Unknown moods should fall back to `idle`, as the kid app already does.
 
-#### D13 Elephant coding game (proposed, not built)
-**Status: proposed, not implemented.** Neither the backend nor the mock serves these endpoints yet (they return 404), and there is no UI. This section is the design for a computing-science game (วิทยาการคำนวณ), kept here so the frontend and backend can build it to the same shape.
-
+#### D13 Elephant coding game (วิทยาการคำนวณ, computing science)
 Computing science has been compulsory from ป.1 since the 2017 curriculum, and teachers in small schools report the least confidence teaching it. In this game the child plans steps that walk the elephant to the bananas around the trees, presses Run, and **code** simulates the route and says exactly where it went wrong. No model is involved, so it is always right and behaves the same in the mock.
 
 `GET /api/coding/puzzles`, sorted by `level`:
@@ -299,7 +297,7 @@ Response:
 `POST /api/worksheet/answers` with `{"student_id": "s04", "lesson_id": "p4-sci-plant-parts", "answers": {"1": "ข", "2": "ก", "3": null}}` returns exactly what `POST /api/worksheet` returns (`status: "ok"`), marked by the same code.
 - For multiple-choice items the answer is the option key (`ก ข ค ง`); for maths items it's the typed answer (`"42"`, `"-5"`, `"x = 4"`). A missing or `null` item counts as blank.
 - **Multiple-choice worksheets should be answered this way, by tapping, not from a photo.** On 16 rendered phone photos the model found the coloured-in circles no better than chance once it couldn't see the questions; with the questions in view it answered them itself instead of reading the child's marks. Maths worksheets stay photo-first, since box reading scored 70/70 on rendered sheets and read the hand-drawn ones it was tried on; typing maths answers is a fallback.
-- The figures in this section (16 photos, 70/70, the hand-drawn tries) are from informal runs whose output is not in the repo; treat them as informal, not as a benchmark. The kids' app answers multiple-choice sheets this way (tap ก ข ค ง); it does not offer typed maths answers.
+- The figures in this section (16 photos, 70/70, the hand-drawn tries) are from informal runs whose output is not in the repo; treat them as informal, not as a benchmark. The kids' app answers multiple-choice sheets this way (tap ก ข ค ง) and offers typed maths answers as a fallback to the photo.
 - Errors: `400 no_worksheet`.
 
 ## 4. Lesson pack format (`content/lessons/*.json`, written by Patrick)
@@ -407,5 +405,5 @@ Run the tests with `pytest` (they cover the marking rules, the lesson-pack check
 | D10 | 2026-11-28 | Harry | Teacher's briefing: `GET /api/briefing`, LLM-written, names and numbers checked by code, template fallback. | Decided; UI merged (PR #20 dashboard) |
 | D11 | 2026-11-28 | Harry | `mood: "celebrate"` for 5/5 and mastery. | Decided; UI merged (PR #20 dashboard, #21 kids' app, #22 celebration) |
 | D12 | 2026-11-28 | Patrick | Hardening: teacher key, upload limits, photo retention (`KC_TEACHER_KEY`, `KC_KEEP_PHOTOS`, §2). | Decided; merged (PR #18) |
-| D13 | 2026-11-28 | Harry | Elephant coding game for computing science: `GET /api/coding/puzzles`, `POST /api/coding/run`; code simulates the route, gives step-exact hints and stars, animates on the box; feed `coding`, dashboard `coding_solved`. | **Proposed, not implemented** (no backend, mock or UI yet) |
-| D14 | 2026-11-28 | Harry | `POST /api/worksheet/answers`: answer a worksheet in the app (multiple choice by tapping: photo reading of circles isn't reliable). | Decided by Harry; backend merged; kids' app tap-to-answer screen for multiple choice built |
+| D13 | 2026-11-28 | Harry | Elephant coding game for computing science: `GET /api/coding/puzzles`, `POST /api/coding/run`; code simulates the route, gives step-exact hints and stars, animates on the box; feed `coding`, dashboard `coding_solved`. | Decided by Harry; backend merged (PR #30); kids' app game and dashboard coding progress merged (PR #31) |
+| D14 | 2026-11-28 | Harry | `POST /api/worksheet/answers`: answer a worksheet in the app (multiple choice by tapping: photo reading of circles isn't reliable). | Decided by Harry; backend merged; kids' app answer screen built (tap for multiple choice, typed maths as a fallback) |

@@ -47,12 +47,12 @@ Backup: the recorded demo video (kept with the team, not committed to this repo)
 The model reads the photo; plain code marks it and builds the Thai explanation, so no free-text AI reaches a child for marking.
 
 **8. Benchmark: in progress (2:20–2:32)**
-One run on the box, synthetic maths photos only: 92 of 92 answers right, every blank caught, 3.3 seconds a sheet. Code finds the boxes and spots the blanks; the model only reads the handwriting. Real children's handwriting is not measured yet. And to be plain: the Thai hasn't yet been reviewed by a native speaker; that review is our next step.
+On the box, maths sheets only: 70 of 70 answers right on photo-realistic renders of our printed worksheets, and 92 of 92 on synthetic photos, every blank caught, about 3.2 seconds a sheet. A real hand-drawn sheet works too. Code finds the boxes and spots the blanks; the model only reads the handwriting. Real children's handwriting is not measured yet. And to be plain: the Thai hasn't yet been reviewed by a native speaker; that review is our next step.
 
 **9. Use of AI to build it (2:32–2:40)**
-Codex agents built the box's pipeline, Claude Code agents built the apps and lessons, and the box runs its own model.
+Claude Code built the box's pipeline, running Claude subagents in parallel on their own branches; Claude Code agents built the apps and lessons; and the box runs its own model.
 
-On the slide: "Built with Codex: the box's AI pipeline (vision read → code marking → Thai explanation → TTS) was built by Codex agents, orchestrated by Claude." The kids' app, teacher dashboard and 18 lessons (ป.1–ม.3) were built with Claude Code agents working to a shared contract (API.md) through PRs (reviewed in the agent session before each PR was opened) and hand QC, with over 200 automated tests. The product runs an on-device model. Lesson packs are written centrally with AI help, to be reviewed by a teacher before use, then loaded onto the box to run offline (like DLTV: central production, local delivery; no affiliation with DLTV or OBEC).
+On the slide: "Built with AI agents: the box's AI pipeline (vision read → code marking → Thai explanation → TTS) was built in Claude Code, with parallel Claude subagents (each in its own branch and PR) for practice, the coding game and the test renders." The kids' app, teacher dashboard and 18 lessons (ป.1–ม.3) were built with Claude Code agents working to a shared contract (API.md) through PRs (reviewed in the agent session before each PR was opened) and hand QC, with over 200 automated tests. The product runs an on-device model. Lesson packs are written centrally with AI help, to be reviewed by a teacher before use, then loaded onto the box to run offline (like DLTV: central production, local delivery; no affiliation with DLTV or OBEC).
 
 **10. Impact and scale (2:40–2:54)**
 Fifteen thousand small schools, including about fifteen hundred that can't be merged, a DLTV network that already reaches them, and a box of at most 25 watts that can run on solar. Next: voice questions, Isan and Patani Malay, and reading-aloud practice.
@@ -81,7 +81,7 @@ Not in the deck. The same list is in the close slide's speaker notes. Keep each 
 8. **What about licensing?**
    The Thai voice is CC-BY-NC, which is fine for a hackathon. A deployment would license a commercial Thai voice.
 9. **How did you use AI to build it?**
-   Codex agents, orchestrated by Claude, built the box's AI pipeline (vision read, code marking, Thai explanation, TTS). Claude Code agents built the kids' app, dashboard and 18 lessons to a shared contract (API.md), through PRs (reviewed in the agent session before each PR was opened) and hand QC, with over 200 automated tests.
+   One Claude Code session built the box's AI pipeline (vision read, code marking, Thai explanation, TTS) and ran Claude subagents in parallel, each in its own git worktree and PR. We had no Codex credits, so no Codex was used. Claude Code agents built the kids' app, dashboard and 18 lessons to a shared contract (API.md), through PRs (reviewed in the agent session before each PR was opened) and hand QC, with over 200 automated tests.
 10. **Other subjects and languages?**
     Lesson Q&A works for any lesson pack. Worksheets are marked by code in every subject we ship: maths by recomputing each answer, and science, Thai and English by multiple choice that the child answers by tapping in the app (reading coloured-in circles from a photo was not reliable, so we don't), marked by code, where a wrong answer's explanation quotes the lesson's own evidence sentence. Photo marking and practice to mastery are maths only. Isan and Patani Malay explanations are on the roadmap.
 

@@ -22,7 +22,7 @@ TSIN x OpenAI Codex Hackathon, 28 Nov 2026 · Track: Smart Cities and Global Con
 - **What**: a box at the school with its own WiFi. Children ask about today's lesson and get a short spoken Thai answer; they photograph maths worksheets, and code marks them and explains each mistake; the teacher sees who is stuck on what.
 - **How AI is bounded**: the on-device model is instructed to answer only from the lesson (or an offline Thai Wikipedia article it names), and code checks the answer is marked in scope and in Thai and only *copies* handwriting from cut-out answer boxes; code finds the boxes, marks, explains and generates practice.
 - **Runs on**: a Jetson Orin Nano Super, fully offline, with no cloud model at runtime.
-- **Evidence and limits**: over 200 tests; one benchmark run on synthetic maths photos (see Limits); not yet tried with real children or reviewed by a Thai speaker.
+- **Evidence and limits**: over 200 tests; benchmark runs on synthetic and rendered maths photos and one real hand-drawn sheet (see Limits); not yet tried with real children or reviewed by a Thai speaker.
 
 | Part | Status |
 |---|---|
@@ -30,7 +30,7 @@ TSIN x OpenAI Codex Hackathon, 28 Nov 2026 · Track: Smart Cities and Global Con
 | Multiple-choice worksheets (science, Thai, English) | **Real, answered by tapping** in the app; reading coloured-in circles from a photo was not reliable, so the photo endpoint refuses multiple-choice sheets (`400 use_tap_answers`) |
 | Screenshots in this README | **Mock** backend (`KC_MOCK=1`): placeholder answers, real marking code |
 | Elephant-shaped shell (renders) | **Concept**; the prototype is a bare dev kit with two small OLEDs |
-| Elephant coding game ([API.md D13](API.md#d13-elephant-coding-game-proposed-not-built)) | **Proposed, not built**: no endpoint or UI yet |
+| Elephant coding game ([API.md D13](API.md#9-decision-log)) | **Real**: code simulates the route and gives step-exact hints; no model involved |
 
 ## The problem
 
@@ -94,7 +94,7 @@ flowchart LR
 - **Explanations**: on `main` the shipped explanations are code-built Thai/English templates filled with code-computed values (the column walk, the carry, the right answer). The plan's step of letting the small LLM reword them, with a fact check and the template as fallback, is not wired into the request path; the templates are what children hear. Because the sentences are known in advance, `tts.py` pre-synthesises them at startup so spoken feedback is instant.
 - **Speech**: `thai_speech.py` turns digits and maths symbols into Thai words (the MMS voice only knows Thai letters), then sherpa-onnx synthesises on the CPU. Audio is played by the browser (the Jetson has no audio jack).
 - **State**: `store.py` keeps attempts, the feed, teacher replies and the OLED state **in memory** (lost on restart, fine for a demo). Worksheet photos are marked in memory and not saved; with `KC_KEEP_PHOTOS=1` they are kept in `runtime/photos/` as benchmark data (off by default, because a worksheet carries the child's written name; [hardening](API.md#9-decision-log)).
-- The contract between the two halves is [`API.md`](API.md): the endpoints with example JSON, the lesson-pack format, the paper-worksheet rules and the [decision log](API.md#9-decision-log). One section, the coding game (D13), is a proposal with no endpoint built yet. No cloud model is used at runtime.
+- The contract between the two halves is [`API.md`](API.md): the endpoints with example JSON, the lesson-pack format, the paper-worksheet rules and the [decision log](API.md#9-decision-log). No cloud model is used at runtime.
 
 ## Tech stack
 
@@ -244,7 +244,7 @@ docs/ai-build.md    who built what, with which AI agents, and the commits and PR
 
 Two people, each working with AI coding agents, split along a written contract.
 
-- **Harry: the box and its AI pipeline** (backend API and mock, vision read, code marking, Thai TTS, OLED face, Jetson setup, benchmark tools), built with **Codex agents orchestrated by Claude**.
+- **Harry: the box and its AI pipeline** (backend API and mock, vision read, code marking, Thai TTS, OLED face, Jetson setup, benchmark tools), built in **Claude Code** (one session, Claude Opus 5.5), which wrote the core itself and ran **Claude subagents in parallel**, each in its own git worktree, branch and PR: practice/briefing/celebrate (PR #17), the coding game backend (PR #30), the kids' app screens for D13/D14 (PR #31) and photo-realistic Blender test renders. No Codex was used: the team had no Codex credits, and the organisers changed the criterion to how AI was used to build the project.
 - **Patrick: what people use and the story** (kids' app, teacher dashboard, 18 lesson packs and printable worksheets, the deck), built with **Claude Code agents**.
 - **The contract first**: [`API.md`](API.md) fixed the endpoints, JSON shapes and content format before code, and the mock implemented the built endpoints exactly, so the frontends were built in parallel without the Jetson. Changes to the contract were logged as decisions ([decision log](API.md#9-decision-log)), e.g. widening grades to ม.3, multiple-choice marking, teacher replies, the offline encyclopedia.
 - **PRs, AI code review and QC**: Patrick's side landed through pull requests, reviewed by an AI agent in the session before each PR was opened and checked by hand before merging. The review notes are not on GitHub.
@@ -266,12 +266,11 @@ Two people, each working with AI coding agents, split along a written contract.
 ## Limits and roadmap
 
 - **The Thai has not yet been reviewed by a native speaker.** Treat all Thai text (lessons, templates, answers, the voice) as unreviewed; review by a Thai-speaking mentor is the next step.
-- **Benchmark: synthetic maths photos only, one run on the Jetson.** 16 synthetic photos of maths worksheets over 6 sheet types (`tools/make_test_worksheets.py`, scored by `tools/bench_reader.py`): 92/92 answers correct (was 87/92 with the whole-page reader), every blank detected, 3.3 s per sheet (was 5.5 s); reported in [f4ba629](https://github.com/Hha21/TSIN_Codex_Hack_FLOODTOWER/commit/f4ba629). The raw run output and the exact lesson list for that run are not in the repo; the commands above regenerate a comparable set. Multiple-choice sheets are not in the benchmark.
+- **Benchmark: synthetic and rendered photos, plus one real hand-drawn sheet, on the Jetson; no real children's handwriting yet.** 12 photo-realistic Blender renders of our printed maths worksheets (`tools/render_worksheets_blender.py`): 70/70 answers correct, every blank caught, about 3.2 s a sheet. A real phone photo of a hand-drawn sheet with open boxes: every box found, the blank caught (kept as a regression test). Multiple choice read from photos was not reliable (the model answered the questions instead of reading the circles), so multiple choice is answered by tapping in the app (D14); multiple-choice sheets are not in the benchmark. Earlier: 16 synthetic photos over 6 sheet types (`tools/make_test_worksheets.py`, scored by `tools/bench_reader.py`): 92/92 answers correct (was 87/92 with the whole-page reader), every blank detected, 3.3 s per sheet (was 5.5 s); reported in [f4ba629](https://github.com/Hha21/TSIN_Codex_Hack_FLOODTOWER/commit/f4ba629). The raw run output and the exact lesson list for these runs are not in the repo; the commands above regenerate a comparable set.
 - **Real children's handwriting is not yet measured.** Beyond the synthetic set, the reader has only been tried on a few real photos; accuracy on real children's handwriting is unmeasured. Earlier tests showed it misreads Thai labels, which is why printed questions come from the lesson pack, not the photo.
 - **A photo where the boxes aren't found must be retaken.** If `boxes.py` doesn't find exactly the sheet's number of answer boxes (a crooked, cropped or shadowed photo), the child is asked to retake it; there is no whole-page fallback for maths, since that reader was measured filling blanks. How often this happens on real classroom photos is not measured, and the raw output of the f4ba629 benchmark is not in the repo, so which path each photo took is not on record (`tools/bench_reader.py` prints it per photo: `boxes` or `none`).
 - **Multiple-choice photos are not read.** In an informal test (not recorded in the repo), the model found coloured-in circles in rendered photos no better than chance, and with the questions in view it answered them itself instead of reading the child's marks. So multiple choice is answered by tapping in the app; only maths is marked from a photo.
 - **The printed worksheet id is not checked.** On the maths box path the sheet is the one for the lesson the child opened; the box finder checks only the number of answer boxes, so a different sheet with the same layout would be read and marked against the wrong lesson.
-- **The coding game in API.md (D13) is a proposal**: no endpoint or UI is built.
 - **LLM-reworded explanations are not wired in**; children hear the code templates.
 - **TTS licence**: the MMS Thai voice is CC-BY-NC-4.0; a deployment needs a commercially licensed Thai voice.
 - **State is in memory**; a restart clears the day's attempts.
