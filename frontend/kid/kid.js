@@ -23,8 +23,23 @@ const state = {
 
 // ---------- helpers ----------
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const gradeLabel = (g) => (g <= 6 ? `ป.${g}` : `ม.${g - 6}`);
-const SUBJECT = { math: "คณิตศาสตร์", science: "วิทยาศาสตร์", thai: "ภาษาไทย", english: "ภาษาอังกฤษ" };
+// Language: a UI preference for whoever holds the phone (Patrick tests in English), not the child.
+// Thai is the default; English uses the API's *_en fields and falls back to Thai when one is null.
+const LANG_KEY = "kc-lang";
+let lang = "th";
+try { if (localStorage.getItem(LANG_KEY) === "en") lang = "en"; } catch { /* private mode: Thai */ }
+document.documentElement.lang = lang;
+const EN = () => lang === "en";
+const L = (th, en) => (EN() ? en : th);
+const tx = (o, base) => (o ? (EN() && o[base + "_en"] != null ? o[base + "_en"] : o[base + "_th"]) : "");
+const nameOf = (s) => (EN() && s.name_en ? s.name_en : s.name);
+const gradeLabel = (g) => (EN() ? `Grade ${g}` : g <= 6 ? `ป.${g}` : `ม.${g - 6}`);
+const SUBJECT_TH = { math: "คณิตศาสตร์", science: "วิทยาศาสตร์", thai: "ภาษาไทย", english: "ภาษาอังกฤษ" };
+const SUBJECT_EN = { math: "Maths", science: "Science", thai: "Thai", english: "English" };
+const subject = (k) => (EN() ? SUBJECT_EN : SUBJECT_TH)[k] || k || "";
+const langSwitch = () => `
+  <button class="lang" data-act="lang" aria-label="${L("เปลี่ยนภาษา (Language)", "Change language (ภาษา)")}">
+    <span${EN() ? "" : ' class="on"'}>ไทย</span><span${EN() ? ' class="on"' : ""}>EN</span></button>`;
 const AV_BG = ["#DCE3F0", "var(--turmeric-soft)", "var(--terracotta-soft)", "var(--leaf-soft)", "#EADCF0", "#D6EBEE"];
 const MOODS = ["idle", "listening", "thinking", "happy", "encouraging"];
 const ele = (mood, w = 84, cls = "") =>
@@ -37,12 +52,13 @@ const kidHash = (sid) => `#/s/${enc(sid)}`;
 const lessonHash = (sid, lid) => `${kidHash(sid)}/l/${enc(lid)}`;
 const key = (sid, lid) => `${sid}:${lid}`; // per child, so a shared phone doesn't show A's chat to B
 
-class ApiError extends Error {}
+class ApiError extends Error { constructor(th, en) { super(th); this.en = en || th; } }
 // Readable Thai for every way a request can fail.
 function thaiError(e) {
-  if (e instanceof ApiError) return e.message;
-  if (e && e.name === "AbortError") return "ครูช้างใช้เวลานานเกินไป ลองใหม่อีกครั้งนะ";
-  return "ติดต่อกล่องครูช้างไม่ได้ ตรวจดูว่าต่อ WiFi KhruChang อยู่ แล้วลองใหม่นะ";
+  if (e instanceof ApiError) return L(e.message, e.en);
+  if (e && e.name === "AbortError") return L("ครูช้างใช้เวลานานเกินไป ลองใหม่อีกครั้งนะ", "Khru Chang took too long. Please try again.");
+  return L("ติดต่อกล่องครูช้างไม่ได้ ตรวจดูว่าต่อ WiFi KhruChang อยู่ แล้วลองใหม่นะ",
+    "Can't reach the Khru Chang box. Check you're on the KhruChang WiFi, then try again.");
 }
 
 async function api(path, opts = {}) {
@@ -56,9 +72,11 @@ async function api(path, opts = {}) {
     }
     if (!r.ok) {
       const d = body && body.detail;
-      throw new ApiError((d && d.message_th) || (r.status === 404 ? "ไม่พบข้อมูลนี้" : "กล่องครูช้างมีปัญหา ลองใหม่อีกครั้งนะ"));
+      if (d && d.message_th) throw new ApiError(d.message_th, d.message_en);
+      throw r.status === 404 ? new ApiError("ไม่พบข้อมูลนี้", "Not found.")
+        : new ApiError("กล่องครูช้างมีปัญหา ลองใหม่อีกครั้งนะ", "The Khru Chang box had a problem. Please try again.");
     }
-    if (body == null) throw new ApiError("กล่องครูช้างตอบกลับมาไม่ครบ ลองใหม่อีกครั้งนะ");
+    if (body == null) throw new ApiError("กล่องครูช้างตอบกลับมาไม่ครบ ลองใหม่อีกครั้งนะ", "The reply was cut off. Please try again.");
     return body;
   } finally {
     clearTimeout(timer);
@@ -110,18 +128,18 @@ function markPlaying() {
     const b = row.querySelector(".play");
     if (row.dataset.url !== freshUrl) b.classList.remove("fresh");
     b.innerHTML = icon(on ? "pause" : "play", 22);
-    b.setAttribute("aria-label", on ? "หยุดเสียง" : "ฟังครูช้างพูด");
+    b.setAttribute("aria-label", on ? L("หยุดเสียง", "Stop") : L("ฟังครูช้างพูด", "Listen to Khru Chang"));
     const hint = row.querySelector("small"), err = row.dataset.url === playErrUrl;
-    hint.textContent = err ? "ฟังไม่ได้ ลองอีกครั้งนะ" : "กดฟัง";
+    hint.textContent = err ? L("ฟังไม่ได้ ลองอีกครั้งนะ", "Couldn't play. Tap again.") : L("กดฟัง", "Tap to listen");
     hint.classList.toggle("play-err", err);
   });
 }
 const WAVE = [10, 18, 12, 24, 16, 22, 9, 20, 14, 8];
 const playRow = (url) => !url ? "" : `
   <div class="play-row" data-url="${esc(url)}">
-    <button class="play${url === freshUrl ? " fresh" : ""}" data-play="${esc(url)}" aria-label="ฟังครูช้างพูด">${icon("play", 22)}</button>
+    <button class="play${url === freshUrl ? " fresh" : ""}" data-play="${esc(url)}" aria-label="${L("ฟังครูช้างพูด", "Listen to Khru Chang")}">${icon("play", 22)}</button>
     <span class="wave" aria-hidden="true">${WAVE.map((h) => `<i style="--h:${h}px"></i>`).join("")}</span>
-    <small>กดฟัง</small>
+    <small>${L("กดฟัง", "Tap to listen")}</small>
   </div>`;
 
 // ---------- photo resize (copied from frontend/dev) ----------
@@ -178,16 +196,17 @@ window.addEventListener("resize", fitDock);
 
 function renderFatal(msg) {
   show(`<div class="center">${ele("encouraging", 120)}
-    <h1>ยังติดต่อครูช้างไม่ได้</h1><p>${esc(msg)}</p>
-    <button class="bigbtn go" data-act="retry">ลองใหม่</button></div>`);
+    <h1>${L("ยังติดต่อครูช้างไม่ได้", "Can't reach Khru Chang yet")}</h1><p>${esc(msg)}</p>
+    <button class="bigbtn go" data-act="retry">${L("ลองใหม่", "Try again")}</button></div>`);
 }
 
 const topbar = (s, backHash, sub) => `
   <div class="topbar">
-    <a class="back" href="${backHash}" aria-label="ย้อนกลับ">${icon("back")}</a>
+    <a class="back" href="${backHash}" aria-label="${L("ย้อนกลับ", "Back")}">${icon("back")}</a>
     <span class="mini-av">${avatar(s, 32)}</span>
-    <div class="who">${esc(s.name)}<small>${esc(sub)}</small></div>
-    <button class="switch" data-act="switch">เปลี่ยนคน</button>
+    <div class="who">${esc(nameOf(s))}<small>${esc(sub)}</small></div>
+    ${langSwitch()}
+    <button class="switch" data-act="switch">${L("เปลี่ยนคน", "Switch")}</button>
   </div>`;
 
 // ---------- 1. who are you? ----------
@@ -199,23 +218,24 @@ function renderPicker() {
   const tabs = app.querySelector(".grade-tabs"), tabsX = tabs ? tabs.scrollLeft : 0;
   const older = (picked ? picked.grade : state.grade) >= 7; // ม.1–ม.3: "หนู" reads as for little kids
   show(`
-    <div class="hello">${ele(picked ? "happy" : "idle", 88)}<h1>${older ? "สวัสดี!<br>เธอชื่ออะไร?" : "สวัสดีจ้ะ!<br>หนูชื่ออะไรเอ่ย?"}</h1></div>
-    <div class="grade-tabs" role="group" aria-label="เลือกชั้น">
-      <button class="tab" data-grade="0" aria-pressed="${!state.grade}">ทุกชั้น</button>
+    <div class="hello">${ele(picked ? "happy" : "idle", 88)}<h1>${EN() ? "Hello!<br>What's your name?" : older ? "สวัสดี!<br>เธอชื่ออะไร?" : "สวัสดีจ้ะ!<br>หนูชื่ออะไรเอ่ย?"}</h1>${langSwitch()}</div>
+    <div class="grade-tabs" role="group" aria-label="${L("เลือกชั้น", "Choose a class")}">
+      <button class="tab" data-grade="0" aria-pressed="${!state.grade}">${L("ทุกชั้น", "All")}</button>
       ${grades.map((g) => `<button class="tab" data-grade="${g}" aria-pressed="${state.grade === g}">${gradeLabel(g)}</button>`).join("")}
     </div>
     <div class="kids">
       ${list.map((s) => `
         <button class="kid" data-pick="${esc(s.id)}" aria-pressed="${state.picked === s.id}">
           <span class="av" style="background:${AV_BG[all.indexOf(s) % AV_BG.length]}">${avatar(s, 52)}</span>
-          <b>${esc(s.name)}</b><small>${esc(s.name_en)} · ${gradeLabel(s.grade)}</small>
+          <b>${esc(nameOf(s))}</b><small>${esc(EN() ? s.name : s.name_en)} · ${gradeLabel(s.grade)}</small>
         </button>`).join("")}
     </div>
     <div class="dock">
       <button class="bigbtn go" data-act="start" ${picked ? "" : "disabled"}>
-        ${picked ? `ฉันคือ ${esc(picked.name)} · ไปเรียนกัน` : older ? "แตะชื่อของเธอก่อนนะ" : "แตะชื่อของหนูก่อนนะ"}
+        ${picked ? L(`ฉันคือ ${esc(picked.name)} · ไปเรียนกัน`, `I'm ${esc(nameOf(picked))}. Let's learn`)
+          : EN() ? "Tap your name first" : older ? "แตะชื่อของเธอก่อนนะ" : "แตะชื่อของหนูก่อนนะ"}
       </button>
-      <div class="foot-note"><span class="dot"></span>ไม่ต้องใช้อินเทอร์เน็ต</div>
+      <div class="foot-note">${L("ไม่ต้องใช้อินเทอร์เน็ต", "Works without the internet")}</div>
     </div>`);
   // Keep the chip row where it was, and the active chip in view (re-render resets scrollLeft).
   const row = app.querySelector(".grade-tabs"), on = row && row.querySelector('[aria-pressed="true"]');
@@ -229,30 +249,30 @@ function renderPicker() {
 // ---------- 2. lessons for the grade ----------
 async function renderLessons(s) {
   const here = location.hash;
-  const head = topbar(s, "#/", `${gradeLabel(s.grade)} · เลือกบทเรียน`);
+  const head = topbar(s, "#/", `${gradeLabel(s.grade)} · ${L("เลือกบทเรียน", "Pick a lesson")}`);
   let lessons = state.lessons[s.grade];
   if (!lessons) {
-    show(`${head}<div class="center">${ele("thinking", 100, "bob")}<p>กำลังเปิดบทเรียน…</p></div>`);
+    show(`${head}<div class="center">${ele("thinking", 100, "bob")}<p>${L("กำลังเปิดบทเรียน…", "Opening the lesson…")}</p></div>`);
     try {
       lessons = state.lessons[s.grade] = await api(`/api/lessons?grade=${s.grade}`);
     } catch (e) {
       if (location.hash !== here) return;
-      return show(`${head}<div class="error-card">${esc(thaiError(e))}<button class="ghost" data-act="retry">ลองใหม่</button></div>`);
+      return show(`${head}<div class="error-card">${esc(thaiError(e))}<button class="ghost" data-act="retry">${L("ลองใหม่", "Try again")}</button></div>`);
     }
   }
   if (location.hash !== here) return;
   if (!lessons.length) {
     return show(`${head}<div class="center">${ele("encouraging", 120)}
-      <h1>ยังไม่มีบทเรียนของ ${gradeLabel(s.grade)}</h1><p>ลองถามครูนะ</p></div>`);
+      <h1>${L(`ยังไม่มีบทเรียนของ ${gradeLabel(s.grade)}`, `No lessons for ${gradeLabel(s.grade)} yet`)}</h1><p>${L("ลองถามครูนะ", "Ask your teacher.")}</p></div>`);
   }
   show(`${head}
-    <div class="hello">${ele("happy", 72)}<h1 class="h2">วันนี้เรียน<br>อะไรดีจ๊ะ</h1></div>
+    <div class="hello">${ele("happy", 72)}<h1 class="h2">${L("วันนี้เรียน<br>อะไรดีจ๊ะ", "What shall we<br>learn today?")}</h1></div>
     <div class="lessons">
       ${lessons.map((l) => `
         <a class="lesson-card" href="${esc(lessonHash(s.id, l.id))}">
-          <span class="tag ${esc(l.subject)}">${esc(SUBJECT[l.subject] || l.subject)}</span>
-          <h3>${esc(l.title_th)}</h3>
-          ${l.has_worksheet ? `<span class="badge">มีใบงาน</span>` : ""}
+          <span class="tag ${esc(l.subject)}">${esc(subject(l.subject))}</span>
+          <h3>${esc(tx(l, "title"))}</h3>
+          ${l.has_worksheet ? `<span class="badge">${icon("camera", 18)}${L("มีใบงาน", "Has a worksheet")}</span>` : ""}
         </a>`).join("")}
     </div>`);
 }
@@ -264,49 +284,50 @@ async function renderLesson(s, id) {
   let l = state.lesson[id]; // lesson content is the same for every child
 
   if (!l) {
-    show(`${topbar(s, back, gradeLabel(s.grade))}<div class="center">${ele("thinking", 100, "bob")}<p>กำลังเปิดบทเรียน…</p></div>`);
+    show(`${topbar(s, back, gradeLabel(s.grade))}<div class="center">${ele("thinking", 100, "bob")}<p>${L("กำลังเปิดบทเรียน…", "Opening the lesson…")}</p></div>`);
     try {
       l = state.lesson[id] = await api(`/api/lessons/${enc(id)}`);
     } catch (e) {
       if (location.hash !== here) return;
-      return show(`${topbar(s, back, gradeLabel(s.grade))}<div class="error-card">${esc(thaiError(e))}<button class="ghost" data-act="retry">ลองใหม่</button></div>`);
+      return show(`${topbar(s, back, gradeLabel(s.grade))}<div class="error-card">${esc(thaiError(e))}<button class="ghost" data-act="retry">${L("ลองใหม่", "Try again")}</button></div>`);
     }
   }
   if (location.hash !== here) return;
   const chat = state.chat[key(s.id, id)] || (state.chat[key(s.id, id)] = []);
   const asked = new Set(chat.map((c) => c.q));
+  const text = tx(l, "text");
   const busy = chat.some((c) => c.pending);
-  const long = l.text_th.length > 220;
+  const long = text.length > (EN() ? 420 : 220);
   show(`
-    ${topbar(s, back, `${gradeLabel(l.grade)} · ${SUBJECT[l.subject] || ""}`)}
+    ${topbar(s, back, `${gradeLabel(l.grade)} · ${subject(l.subject)}`)}
     <article class="lesson ${long ? "clamped" : ""}">
-      <h1>${esc(l.title_th)}</h1>
-      <p>${esc(l.text_th)}</p>
-      ${long ? `<button class="more" data-act="more">อ่านต่อ</button>` : ""}
+      <h1>${esc(tx(l, "title"))}</h1>
+      <p>${esc(text)}</p>
+      ${long ? `<button class="more" data-act="more">${L("อ่านต่อ", "Read more")}</button>` : ""}
     </article>
-    <h2 class="ask-h">${ele("idle", 44)}ถามครูช้างได้เลย</h2>
+    <h2 class="ask-h">${ele("idle", 44)}${L("ถามครูช้างได้เลย", "Ask Khru Chang")}</h2>
     <div class="chips">
-      ${l.suggested_questions.map((q) => `<button class="chip ${asked.has(q.th) ? "used" : ""}" data-ask="${esc(q.th)}" ${busy ? "disabled" : ""}>${esc(q.th)}</button>`).join("")}
+      ${l.suggested_questions.map((q) => `<button class="chip ${asked.has(q.th) ? "used" : ""}" data-ask="${esc(q.th)}" data-ask-en="${esc(q.en || "")}" ${busy ? "disabled" : ""}>${esc(EN() && q.en ? q.en : q.th)}</button>`).join("")}
     </div>
     <div class="chat">${chat.map(chatTurn).join("")}</div>
     <form class="askbar" data-form="ask">
-      <input name="q" maxlength="300" autocomplete="off" enterkeyhint="send" placeholder="${s.grade >= 7 ? "พิมพ์คำถาม…" : "พิมพ์คำถามของหนู…"}" aria-label="พิมพ์คำถาม">
-      <button type="submit" aria-label="ส่งคำถาม" ${busy ? "disabled" : ""}>${icon("send", 24)}</button>
+      <input name="q" maxlength="300" autocomplete="off" enterkeyhint="send" placeholder="${EN() ? "Type your question…" : s.grade >= 7 ? "พิมพ์คำถาม…" : "พิมพ์คำถามของหนู…"}" aria-label="${L("พิมพ์คำถาม", "Type a question")}">
+      <button type="submit" aria-label="${L("ส่งคำถาม", "Send question")}" ${busy ? "disabled" : ""}>${icon("send", 24)}</button>
     </form>
     ${l.worksheet ? `<div class="dock">
-      <button class="bigbtn" data-act="photo">${icon("camera", 28)} ถ่ายรูปใบงาน</button>
+      <button class="bigbtn" data-act="photo">${icon("camera", 28)} ${L("ถ่ายรูปใบงาน", "Photo of my worksheet")}</button>
     </div>` : ""}`);
   startReplyPoll(s.id, id);
 }
 
 function chatTurn(c) {
-  const q = `<div class="q">${esc(c.q)}</div>`;
-  if (c.pending) return q + `<div class="a">${ele("thinking", 56, "bob")}<div class="bub">ครูช้างกำลังคิด<span class="thinking-dots"><i></i><i></i><i></i></span></div></div>`;
+  const q = `<div class="q">${esc(EN() && c.qEn ? c.qEn : c.q)}</div>`;
+  if (c.pending) return q + `<div class="a">${ele("thinking", 56, "bob")}<div class="bub">${L("ครูช้างกำลังคิด", "Khru Chang is thinking")}<span class="thinking-dots"><i></i><i></i><i></i></span></div></div>`;
   if (c.err) return q + `<div class="a">${ele("encouraging", 56)}<div class="bub err">${esc(c.err)}</div></div>`;
   const r = c.r;
   const out = !r.in_scope;
   return q + `<div class="a">${ele(r.mood || (out ? "encouraging" : "happy"), 56)}
-    <div class="bub ${out ? "ask-teacher" : ""}">${out ? "<b>ถามครูนะ</b>" : ""}${esc(r.answer_th)}${playRow(r.audio_url)}</div></div>`
+    <div class="bub ${out ? "ask-teacher" : ""}">${out ? `<b>${L("ถามครูนะ", "Ask your teacher")}</b>` : ""}${esc(tx(r, "answer"))}${playRow(r.audio_url)}</div></div>`
     + (out ? `<div class="teacher-slot" data-qid="${esc(r.id)}">${teacherBubble(r.id, false)}</div>` : "");
 }
 
@@ -319,8 +340,8 @@ function teacherBubble(qid, fresh) {
   const { s } = current();
   const rep = s && (state.replies[s.id] || {})[qid];
   if (!rep) return "";
-  return `<div class="a teacher${fresh ? " fresh" : ""}"><span class="teacher-av" aria-hidden="true">ครู</span>
-    <div class="bub teacher-bub"><b>ครูตอบแล้ว</b>${esc(rep.answer_th)}${playRow(rep.audio_url)}</div></div>`;
+  return `<div class="a teacher${fresh ? " fresh" : ""}"><span class="teacher-av" aria-hidden="true">${L("ครู", "T")}</span>
+    <div class="bub teacher-bub"><b>${L("ครูตอบแล้ว", "Your teacher replied")}</b>${esc(tx(rep, "answer"))}${playRow(rep.audio_url)}</div></div>`;
 }
 function startReplyPoll(sid, lid) {
   if (replyPoll && replyPoll.sid === sid && replyPoll.lid === lid) return;
@@ -356,11 +377,11 @@ function gotReplies(sid, list) {
   }
 }
 
-async function ask(s, lessonId, question) {
+async function ask(s, lessonId, question, questionEn) {
   question = question.trim();
   if (!question) return;
   const chat = state.chat[key(s.id, lessonId)];
-  const turn = { q: question, pending: true };
+  const turn = { q: question, qEn: questionEn || null, pending: true };
   chat.push(turn);
   freshUrl = null;
   renderLesson(s, lessonId);
@@ -414,51 +435,51 @@ function renderResult(s, lessonId) {
   const res = state.result;
   const l = state.lesson[lessonId];
   const ws = l && l.worksheet;
-  const head = topbar(s, esc(lessonHash(s.id, lessonId)), ws ? ws.title_th : "ใบงาน");
+  const head = topbar(s, esc(lessonHash(s.id, lessonId)), ws ? tx(ws, "title") : L("ใบงาน", "Worksheet"));
   if (res.pending) {
     return show(`${head}<div class="center">
-      <img class="snap" src="${res.photoUrl}" alt="รูปใบงานที่ถ่าย">
+      <img class="snap" src="${res.photoUrl}" alt="${L("รูปใบงานที่ถ่าย", "Your worksheet photo")}">
       ${ele("thinking", 110, "bob")}
-      <h1>ครูช้างกำลังตรวจใบงาน<span class="thinking-dots"><i></i><i></i><i></i></span></h1>
-      <p>รอแป๊บนึงนะ</p></div>`);
+      <h1>${L("ครูช้างกำลังตรวจใบงาน", "Khru Chang is marking it")}<span class="thinking-dots"><i></i><i></i><i></i></span></h1>
+      <p>${L("รอแป๊บนึงนะ", "Just a moment.")}</p></div>`);
   }
   if (res.err) {
     return show(`${head}<div class="center">${ele("encouraging", 110)}
-      <h1>ตรวจไม่สำเร็จ</h1><p>${esc(res.err)}</p></div>
-      <div class="dock"><button class="bigbtn" data-act="photo">${icon("camera", 28)} ลองส่งรูปอีกครั้ง</button></div>`);
+      <h1>${L("ตรวจไม่สำเร็จ", "Couldn't mark it")}</h1><p>${esc(res.err)}</p></div>
+      <div class="dock"><button class="bigbtn" data-act="photo">${icon("camera", 28)} ${L("ลองส่งรูปอีกครั้ง", "Send the photo again")}</button></div>`);
   }
   const d = res.data;
   if (d.status === "unclear") {
     return show(`${head}<div class="center">
-      <img class="snap" src="${res.photoUrl}" alt="รูปใบงานที่ถ่าย">
+      <img class="snap" src="${res.photoUrl}" alt="${L("รูปใบงานที่ถ่าย", "Your worksheet photo")}">
       ${ele("encouraging", 110)}
-      <h1>ครูช้างมองไม่ค่อยเห็นจ้ะ</h1>
-      <p>${esc(d.feedback_th)}</p>${playRow(d.audio_url)}</div>
-      <div class="dock"><button class="bigbtn" data-act="photo">${icon("camera", 28)} ถ่ายรูปใหม่</button></div>`);
+      <h1>${L("ครูช้างมองไม่ค่อยเห็นจ้ะ", "Khru Chang can't quite see it")}</h1>
+      <p>${esc(tx(d, "feedback"))}</p>${playRow(d.audio_url)}</div>
+      <div class="dock"><button class="bigbtn" data-act="photo">${icon("camera", 28)} ${L("ถ่ายรูปใหม่", "Take a new photo")}</button></div>`);
   }
   const stars = Array.from({ length: d.total }, (_, i) =>
     `<svg width="22" height="22" fill="${i < d.score ? "var(--turmeric)" : "#fff8ea"}" aria-hidden="true"><use href="#star"/></svg>`).join("");
   const wrong = d.total - d.score;
   show(`${head}
-    <section class="score" aria-label="คะแนน ${d.score} จาก ${d.total}">
+    <section class="score" aria-label="${L(`คะแนน ${d.score} จาก ${d.total}`, `Score ${d.score} out of ${d.total}`)}">
       <div class="big">${d.score}<small>/${d.total}</small></div>
-      <div><p>ถูก ${d.score} ข้อจาก ${d.total} ข้อ</p>${wrong ? `<p class="muted">ข้อที่ผิดมาดูด้วยกันนะ</p>` : ""}
+      <div><p>${L(`ถูก ${d.score} ข้อจาก ${d.total} ข้อ`, `${d.score} of ${d.total} right`)}</p>${wrong ? `<p class="muted">${L("ข้อที่ผิดมาดูด้วยกันนะ", "Let's look at the ones to fix.")}</p>` : ""}
       <div class="stars">${stars}</div></div>
     </section>
     <div class="items">
       ${d.items.map((it) => it.type === "choice" ? choiceItem(it, ws) : it.correct ? `
         <div class="item"><span class="n">${it.n}</span>
           <span class="eq">${esc(it.question)} = ${esc(it.child_answer)}</span>
-          <span class="mark ok" aria-label="ถูก">${icon("tick")}</span></div>` : `
+          <span class="mark ok" aria-label="${L("ถูก", "Right")}">${icon("tick")}</span></div>` : `
         <div class="item wrong"><div class="row"><span class="n">${it.n}</span>
-          <span class="eq">${esc(it.question)} = ${it.child_answer == null ? `<span class="blank">(ว่าง)</span>` : `<span class="strike">${esc(it.child_answer)}</span>`} → <span class="fix">${esc(it.correct_answer)}</span></span>
-          <span class="mark no" aria-label="ผิด">${icon("cross")}</span></div>
-          ${it.explanation_th ? `<div class="explain">${esc(it.explanation_th)}</div>` : ""}</div>`).join("")}
+          <span class="eq">${esc(it.question)} = ${it.child_answer == null ? `<span class="blank">${L("(ว่าง)", "(blank)")}</span>` : `<span class="strike">${esc(it.child_answer)}</span>`} → <span class="fix">${esc(it.correct_answer)}</span></span>
+          <span class="mark no" aria-label="${L("ผิด", "Wrong")}">${icon("cross")}</span></div>
+          ${tx(it, "explanation") ? `<div class="explain">${esc(tx(it, "explanation"))}</div>` : ""}</div>`).join("")}
     </div>
-    <div class="cheer">${ele(d.mood || "encouraging", 86)}<div class="bub">${esc(d.feedback_th)}${playRow(d.audio_url)}</div></div>
+    <div class="cheer">${ele(d.mood || "encouraging", 86)}<div class="bub">${esc(tx(d, "feedback"))}${playRow(d.audio_url)}</div></div>
     <div class="dock row-btns">
-      <a class="ghost link" href="${esc(lessonHash(s.id, lessonId))}">กลับไปบทเรียน</a>
-      <button class="ghost warm" data-act="photo">ส่งใบงานใหม่</button>
+      <a class="ghost link" href="${esc(lessonHash(s.id, lessonId))}">${L("กลับไปบทเรียน", "Back to the lesson")}</a>
+      <button class="ghost warm" data-act="photo">${L("ส่งใบงานใหม่", "Send another")}</button>
     </div>`);
 }
 
@@ -467,15 +488,15 @@ function choiceItem(it, ws) {
   const src = ws && ws.items.find((i) => i.n === it.n);
   const opt = (k) => {
     const o = src && src.options && src.options.find((x) => x.key === k);
-    return `${esc(k)})${o ? " " + esc(o.th) : ""}`;
+    return `${esc(k)})${o ? " " + esc(EN() && o.en ? o.en : o.th) : ""}`;
   };
-  const picked = it.child_answer == null ? `<span class="blank">(ยังไม่ได้เลือก)</span>`
+  const picked = it.child_answer == null ? `<span class="blank">${L("(ยังไม่ได้เลือก)", "(nothing picked)")}</span>`
     : `<span class="${it.correct ? "" : "strike"}">${opt(it.child_answer)}</span>`;
   return `<div class="item choice ${it.correct ? "" : "wrong"}"><div class="row"><span class="n">${it.n}</span>
-      <span class="qt">${esc(it.question)}</span>
-      <span class="mark ${it.correct ? "ok" : "no"}" aria-label="${it.correct ? "ถูก" : "ผิด"}">${icon(it.correct ? "tick" : "cross")}</span></div>
-    <div class="pick">หนูเลือก ${picked}${it.correct ? "" : ` <span class="arrow">→</span> <span class="fix">${opt(it.correct_answer)}</span>`}</div>
-    ${!it.correct && it.explanation_th ? `<div class="explain">${esc(it.explanation_th)}</div>` : ""}</div>`;
+      <span class="qt">${esc(EN() && it.question_en ? it.question_en : it.question)}</span>
+      <span class="mark ${it.correct ? "ok" : "no"}" aria-label="${it.correct ? L("ถูก", "Right") : L("ผิด", "Wrong")}">${icon(it.correct ? "tick" : "cross")}</span></div>
+    <div class="pick">${L("หนูเลือก", "You picked")} ${picked}${it.correct ? "" : ` <span class="arrow">→</span> <span class="fix">${opt(it.correct_answer)}</span>`}</div>
+    ${!it.correct && tx(it, "explanation") ? `<div class="explain">${esc(tx(it, "explanation"))}</div>` : ""}</div>`;
 }
 
 // ---------- events ----------
@@ -491,10 +512,16 @@ app.addEventListener("click", (ev) => {
   if (t.dataset.grade !== undefined) { state.grade = +t.dataset.grade; renderPicker(); }
   else if (t.dataset.pick) { state.picked = t.dataset.pick; renderPicker(); }
   else if (t.dataset.play) toggle(t.dataset.play);
-  else if (t.dataset.ask) ask(s, lessonId, t.dataset.ask);
+  else if (t.dataset.ask) ask(s, lessonId, t.dataset.ask, t.dataset.askEn);
   else if (t.dataset.act === "start") go(kidHash(state.picked));
   else if (t.dataset.act === "switch") { state.picked = null; player.pause(); playingUrl = null; go("#/"); }
   else if (t.dataset.act === "retry") route();
+  else if (t.dataset.act === "lang") {
+    lang = EN() ? "th" : "en";
+    document.documentElement.lang = lang;
+    try { localStorage.setItem(LANG_KEY, lang); } catch { /* not remembered: fine */ }
+    route();
+  }
   else if (t.dataset.act === "photo") { photoInput.value = ""; photoInput.click(); }
   else if (t.dataset.act === "more") { t.closest(".lesson").classList.remove("clamped"); t.remove(); }
 });
