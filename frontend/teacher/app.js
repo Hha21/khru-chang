@@ -69,20 +69,23 @@
   let resetTimer;
   function showConfirm(on) {
     resetBtn.hidden = on; confirmEl.hidden = !on;
+    $("reset-err").hidden = true;
     clearTimeout(resetTimer);
     if (on) { $("reset-no").focus(); resetTimer = setTimeout(() => showConfirm(false), 8000); }
   }
   resetBtn.addEventListener("click", () => showConfirm(true));
   $("reset-no").addEventListener("click", () => { showConfirm(false); resetBtn.focus(); });
   $("reset-yes").addEventListener("click", async () => {
-    const yes = $("reset-yes"); yes.disabled = true;
+    const yes = $("reset-yes"), err = $("reset-err"); yes.disabled = true; err.hidden = true;
     try {
-      const r = await fetch("/api/reset", { method: "POST" });
+      const r = await fetch("/api/reset", { method: "POST", signal: AbortSignal.timeout(5000) });
       if (!r.ok) throw new Error(r.status);
       seen = new Set(); store.set("kc.seenFlags", []);
       knownFeed = null;
-    } catch (e) { console.warn("reset failed", e); }
-    yes.disabled = false; showConfirm(false); poll();
+      showConfirm(false); poll();
+    } catch (e) {
+      showConfirm(true); err.hidden = false;
+    } finally { yes.disabled = false; }
   });
 
   // ---------- header ----------
@@ -140,16 +143,21 @@
   }
 
   // ---------- student tables ----------
-  function studentRow(s, latest, now) {
+  // Students with worksheets show their latest worksheet (or a count if it scrolled out of the
+  // 50-item feed); only students without worksheets show their latest question.
+  function studentRow(s, latestWs, latestAsk, now) {
     const a = ago(s.last_active, now);
-    const nowCell = latest
-      ? `<span class="t">${esc(latest.summary_th)}</span><span class="en">${esc(latest.summary_en)}</span>`
+    const n = num(s.attempts);
+    const sum = (f) => `<span class="t">${esc(f.summary_th)}</span><span class="en">${esc(f.summary_en)}</span>`;
+    const nowCell = n > 0
+      ? (latestWs ? sum(latestWs) : `<span class="t">ส่งใบงาน ${n} ครั้ง</span><span class="en">${n} worksheet${n > 1 ? "s" : ""}</span>`)
+      : latestAsk ? sum(latestAsk)
       : s.last_active ? `<span class="muted">อ่านบทเรียน</span><span class="en">reading the lesson</span>`
       : `<span class="muted">ยังไม่เริ่ม</span><span class="en">not started</span>`;
     let score = `<span class="muted">—</span>`;
-    if (s.total > 0) {
-      const pct = Math.round((s.score / s.total) * 100);
-      score = `<span class="sc"><svg width="16" height="16" fill="var(--turmeric)" aria-hidden="true"><use href="#star"/></svg>${s.score}/${s.total}<span class="bar"><i class="${pct < 60 ? "lo" : ""}" style="width:${pct}%"></i></span></span>`;
+    if (num(s.total) > 0) {
+      const pct = Math.max(0, Math.min(100, Math.round((num(s.score) / num(s.total)) * 100)));
+      score = `<span class="sc"><svg width="16" height="16" fill="var(--turmeric)" aria-hidden="true"><use href="#star"/></svg>${num(s.score)}/${num(s.total)}<span class="bar"><i class="${pct < 60 ? "lo" : ""}" style="width:${pct}%"></i></span></span>`;
     }
     const stuck = s.stuck_on.length
       ? `<div class="chips">${s.stuck_on.map((k) => `<span class="stuck">${esc(k.label_th)}<span class="en">${esc(k.label_en)}</span></span>`).join("")}</div>`
@@ -157,21 +165,28 @@
     return `<td><div class="nm"><span class="av" aria-hidden="true">${esc(s.avatar)}</span><span><b>${esc(s.name)}</b><span class="en">${esc(s.name_en)}</span></span></div></td>
 <td class="now">${nowCell}</td>
 <td>${score}</td>
-<td><span class="num">${s.attempts}</span></td>
+<td><span class="num">${n}</span></td>
 <td>${esc(a.th)}<span class="en">${esc(a.en)}</span></td>
 <td>${stuck}</td>`;
   }
 
   function renderGrades(students, feed) {
     const now = Date.now();
-    const latestBy = new Map();
-    for (const f of feed) if (!latestBy.has(f.student_id)) latestBy.set(f.student_id, f);
+    const latestWs = new Map(), latestAsk = new Map();
+    for (const f of feed) {
+      const m = f.kind === "worksheet" ? latestWs : latestAsk;
+      if (!m.has(f.student_id)) m.set(f.student_id, f);
+    }
     const root = $("grades");
     const byGrade = groupByGrade(students);
     const wanted = [...byGrade.keys()].map((g) => "g" + g);
 
     // Build/keep one <section> per grade, in order.
-    for (const el of [...root.children]) if (!wanted.includes(el.id)) el.remove();
+    for (const el of [...root.children]) if (!wanted.includes(el.id)) {
+      prevHtml.delete("gh" + el.id.slice(1));
+      for (const tr of el.querySelectorAll("tbody tr")) { prevHtml.delete(tr.id); prevStudent.delete(tr.id.slice(1)); }
+      el.remove();
+    }
     let prevEl = null;
     for (const [g, list] of byGrade) {
       let sec = $("g" + g);
@@ -191,12 +206,12 @@
 
       const tbody = sec.querySelector("tbody");
       const ids = list.map((s) => "r" + s.id);
-      for (const tr of [...tbody.children]) if (!ids.includes(tr.id)) tr.remove();
+      for (const tr of [...tbody.children]) if (!ids.includes(tr.id)) { prevHtml.delete(tr.id); prevStudent.delete(tr.id.slice(1)); tr.remove(); }
       list.forEach((s, i) => {
         let tr = $("r" + s.id);
         if (!tr) { tr = document.createElement("tr"); tr.id = "r" + s.id; prevHtml.delete("r" + s.id); }
         if (tbody.children[i] !== tr) tbody.insertBefore(tr, tbody.children[i] || null);
-        setHtml(tr, "r" + s.id, studentRow(s, latestBy.get(s.id), now));
+        setHtml(tr, "r" + s.id, studentRow(s, latestWs.get(s.id), latestAsk.get(s.id), now));
         const sig = s.attempts + "|" + s.last_active;
         if (prevStudent.has(s.id) && prevStudent.get(s.id) !== sig) {
           tr.classList.remove("flash"); void tr.offsetWidth; tr.classList.add("flash");
@@ -229,6 +244,7 @@
     setText(badge, `${pinned.length} รอครู`);
 
     if (!ordered.length) {
+      for (const li of ol.children) if (li.id) prevHtml.delete(li.id);
       setHtml(ol, "feed-empty", `<li class="empty"><svg width="64" height="60" aria-hidden="true"><use href="#ele-happy"/></svg>ยังไม่มีความเคลื่อนไหว<span class="en">No activity yet. Questions and worksheets from the children show up here as they happen.</span></li>`);
       knownFeed = new Set();
       return;
@@ -237,7 +253,7 @@
     const empty = ol.querySelector(".empty"); if (empty) empty.remove();
 
     const ids = ordered.map((f) => "f" + f.id);
-    for (const li of [...ol.children]) if (!ids.includes(li.id)) li.remove();
+    for (const li of [...ol.children]) if (!ids.includes(li.id)) { prevHtml.delete(li.id); li.remove(); }
     const firstRender = knownFeed === null;
     ordered.forEach((f, i) => {
       const isPinned = i < pinned.length;
@@ -280,8 +296,27 @@
     renderFeed(d.feed, d.students);
   }
 
+  // Coerce API data so a missing or null field can't break rendering.
+  function num(v) { const n = Number(v); return Number.isFinite(n) ? n : 0; }
+  const str = (v) => (v == null ? "" : String(v));
+  function normalize(d) {
+    const students = (Array.isArray(d && d.students) ? d.students : []).filter(Boolean).map((s) => ({
+      id: str(s.id), name: str(s.name), name_en: str(s.name_en), avatar: str(s.avatar) || "🙂",
+      grade: num(s.grade) || 1, attempts: num(s.attempts), score: num(s.score), total: num(s.total),
+      last_active: s.last_active || null,
+      stuck_on: (Array.isArray(s.stuck_on) ? s.stuck_on : []).filter(Boolean)
+        .map((k) => ({ skill: str(k.skill), label_th: str(k.label_th), label_en: str(k.label_en) })),
+    }));
+    const feed = (Array.isArray(d && d.feed) ? d.feed : []).filter((f) => f && f.id != null).map((f) => ({
+      id: str(f.id), time: f.time || new Date().toISOString(), student_id: str(f.student_id),
+      student_name: str(f.student_name), kind: str(f.kind), summary_th: str(f.summary_th),
+      summary_en: str(f.summary_en), needs_teacher: !!f.needs_teacher,
+    }));
+    return { students, feed };
+  }
+
   async function getJson(url) {
-    const r = await fetch(url, { cache: "no-store" });
+    const r = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(5000) });
     if (!r.ok) throw new Error(url + " " + r.status);
     return r.json();
   }
@@ -291,17 +326,21 @@
     clearTimeout(timer);
     if (inflight) return;
     inflight = true;
+    let data = null;
     try {
-      const [dash, box] = await Promise.all([getJson("/api/dashboard"), getJson("/api/box")]);
-      last = { dash, box };
-      render(); renderBox(box); setLive("ok");
+      data = await Promise.all([getJson("/api/dashboard"), getJson("/api/box")]);
+      setLive("ok");
     } catch (e) {
-      setLive("down");
-    } finally {
-      inflight = false;
-      renderDate();
-      timer = setTimeout(poll, POLL_MS);
+      setLive("down"); // network error, HTTP error, or the 5 s timeout
     }
+    inflight = false;
+    if (data) {
+      last = { dash: normalize(data[0]), box: data[1] || {} };
+      try { render(); } catch (e) { console.error("dashboard render failed", e); }
+      try { renderBox(last.box); } catch (e) { console.error("box render failed", e); }
+    }
+    renderDate();
+    timer = setTimeout(poll, POLL_MS);
   }
 
   async function loadTopics() {

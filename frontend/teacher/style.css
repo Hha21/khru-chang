@@ -168,3 +168,5 @@ tr.flash td{animation:flash 1.6s ease-out}
   .toggle .sw,.toggle .sw::after{transition:none}
 }
 .ghost .en-inline,.danger .en-inline,.box-side .offline .en{font-size:11px}
+.confirm .err{font-size:13px;font-weight:700;color:var(--terracotta-deep);line-height:1.3}
+.confirm .err[hidden]{display:none}
