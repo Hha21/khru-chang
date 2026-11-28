@@ -1,0 +1,78 @@
+{
+  "id": "p3-math-3digit-add-sub",
+  "grade": 3,
+  "subject": "math",
+  "title_th": "การบวกและการลบเลขสามหลัก",
+  "title_en": "Adding and subtracting three-digit numbers",
+  "text_th": "เลขสามหลักมี หลักหน่วย หลักสิบ และหลักร้อย เวลาบวกหรือลบ ให้ตั้งตัวเลขให้ตรงหลักกัน แล้วทำทีละหลัก เริ่มจากหลักหน่วย ต่อด้วยหลักสิบ และหลักร้อย การบวก ถ้าหลักไหนได้ 10 หรือมากกว่า ให้ทด 1 ไปหลักถัดไป ตัวอย่าง 268 + 157 หลักหน่วย 8 + 7 = 15 เขียน 5 ทด 1 หลักสิบ 6 + 5 + 1 = 12 เขียน 2 ทด 1 หลักร้อย 2 + 1 + 1 = 4 ได้ 425 การลบ ถ้าหลักไหนลบไม่พอ ให้ยืม 1 จากหลักถัดไป ตัวอย่าง 403 - 158 หลักหน่วย 3 ลบ 8 ไม่พอ แต่หลักสิบเป็น 0 จึงต้องยืมจากหลักร้อยก่อน หลักร้อยเหลือ 3 หลักสิบเป็น 10 แล้วหลักสิบให้หลักหน่วยยืม 1 หลักสิบเหลือ 9 หลักหน่วยเป็น 13 13 - 8 = 5 หลักสิบ 9 - 5 = 4 หลักร้อย 3 - 1 = 2 ได้ 245",
+  "text_en": "A three-digit number has a ones, a tens and a hundreds digit. To add or subtract, line the digits up in their columns and work one column at a time: ones, then tens, then hundreds. When adding, if a column makes 10 or more, carry 1 to the next column. Example: 268 + 157. Ones: 8 + 7 = 15, write 5, carry 1. Tens: 6 + 5 + 1 = 12, write 2, carry 1. Hundreds: 2 + 1 + 1 = 4. The answer is 425. When subtracting, if a column isn't enough, borrow 1 from the next column. Example: 403 - 158. Ones: 3 minus 8 isn't enough, but the tens digit is 0, so first borrow from the hundreds: the hundreds become 3 and the tens become 10. Then the tens lend 1 to the ones: the tens become 9 and the ones become 13. 13 - 8 = 5, tens 9 - 5 = 4, hundreds 3 - 1 = 2. The answer is 245.",
+  "suggested_questions": [
+    {
+      "th": "ทำไมต้องตั้งตัวเลขให้ตรงหลัก",
+      "en": "Why do I line up the digits?"
+    },
+    {
+      "th": "ถ้าหลักสิบเป็น 0 จะยืมอย่างไร",
+      "en": "How do I borrow when the tens digit is 0?"
+    },
+    {
+      "th": "ทดได้มากกว่าหนึ่งครั้งไหม",
+      "en": "Can I carry more than once?"
+    }
+  ],
+  "skills": [
+    {
+      "id": "carrying-3",
+      "label_th": "การทดเลขสามหลัก",
+      "label_en": "carrying with three-digit numbers"
+    },
+    {
+      "id": "borrowing-3",
+      "label_th": "การยืมเลขสามหลัก",
+      "label_en": "borrowing with three-digit numbers"
+    }
+  ],
+  "worksheet": {
+    "id": "ws-p3-addsub-1",
+    "title_th": "ใบงานที่ 3 บวกลบเลขสามหลัก",
+    "title_en": "Worksheet 3: adding and subtracting 3-digit numbers",
+    "items": [
+      {
+        "n": 1,
+        "question": "245 + 132",
+        "answer": "377",
+        "skill": "carrying-3"
+      },
+      {
+        "n": 2,
+        "question": "268 + 157",
+        "answer": "425",
+        "skill": "carrying-3"
+      },
+      {
+        "n": 3,
+        "question": "359 + 486",
+        "answer": "845",
+        "skill": "carrying-3"
+      },
+      {
+        "n": 4,
+        "question": "586 - 243",
+        "answer": "343",
+        "skill": "borrowing-3"
+      },
+      {
+        "n": 5,
+        "question": "403 - 158",
+        "answer": "245",
+        "skill": "borrowing-3"
+      },
+      {
+        "n": 6,
+        "question": "720 - 365",
+        "answer": "355",
+        "skill": "borrowing-3"
+      }
+    ]
+  }
+}

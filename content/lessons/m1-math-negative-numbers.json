@@ -1,0 +1,73 @@
+{
+  "id": "m1-math-negative-numbers",
+  "grade": 7,
+  "subject": "math",
+  "title_th": "การบวกและการลบจำนวนเต็ม",
+  "title_en": "Adding and subtracting integers",
+  "text_th": "จำนวนเต็มมีทั้งจำนวนเต็มบวก ศูนย์ และจำนวนเต็มลบ จำนวนเต็มลบมีเครื่องหมายลบอยู่ข้างหน้า เช่น -3 อ่านว่า ลบสาม เราใช้เส้นจำนวนช่วยคิดได้ ศูนย์อยู่ตรงกลาง จำนวนบวกอยู่ทางขวา จำนวนลบอยู่ทางซ้าย การบวกจำนวนบวก ให้เลื่อนไปทางขวา การลบจำนวนบวก ให้เลื่อนไปทางซ้าย ตัวอย่าง -3 + 5 เริ่มที่ -3 เลื่อนไปทางขวา 5 ช่อง ได้ 2 ตัวอย่าง 4 - 9 เริ่มที่ 4 เลื่อนไปทางซ้าย 9 ช่อง ได้ -5 การบวกด้วยจำนวนลบ เหมือนกับการลบ เช่น -7 + (-4) = -7 - 4 = -11 การลบด้วยจำนวนลบ เหมือนกับการบวก เช่น 5 - (-3) = 5 + 3 = 8 ระวังเครื่องหมายให้ดี คิดเสร็จแล้วลองดูว่าคำตอบควรเป็นจำนวนบวกหรือจำนวนลบ",
+  "text_en": "Integers include positive numbers, zero and negative numbers. A negative number has a minus sign in front, for example -3, read \"minus three\". A number line helps: zero is in the middle, positive numbers are to the right and negative numbers to the left. Adding a positive number moves right; subtracting a positive number moves left. Example: -3 + 5, start at -3 and move 5 steps right to get 2. Example: 4 - 9, start at 4 and move 9 steps left to get -5. Adding a negative number is the same as subtracting: -7 + (-4) = -7 - 4 = -11. Subtracting a negative number is the same as adding: 5 - (-3) = 5 + 3 = 8. Watch the signs carefully, and when you finish, check whether the answer should be positive or negative.",
+  "suggested_questions": [
+    {
+      "th": "จำนวนเต็มลบคืออะไร",
+      "en": "What is a negative integer?"
+    },
+    {
+      "th": "ทำไมลบด้วยจำนวนลบแล้วได้มากขึ้น",
+      "en": "Why does subtracting a negative make it bigger?"
+    },
+    {
+      "th": "ใช้เส้นจำนวนอย่างไร",
+      "en": "How do I use a number line?"
+    }
+  ],
+  "skills": [
+    {
+      "id": "integers",
+      "label_th": "การบวกลบจำนวนเต็ม",
+      "label_en": "adding and subtracting integers"
+    }
+  ],
+  "worksheet": {
+    "id": "ws-m1-int-1",
+    "title_th": "ใบงานที่ 6 บวกลบจำนวนเต็ม",
+    "title_en": "Worksheet 6: adding and subtracting integers",
+    "items": [
+      {
+        "n": 1,
+        "question": "-3 + 5",
+        "answer": "2",
+        "skill": "integers"
+      },
+      {
+        "n": 2,
+        "question": "4 - 9",
+        "answer": "-5",
+        "skill": "integers"
+      },
+      {
+        "n": 3,
+        "question": "-6 - 2",
+        "answer": "-8",
+        "skill": "integers"
+      },
+      {
+        "n": 4,
+        "question": "5 - (-3)",
+        "answer": "8",
+        "skill": "integers"
+      },
+      {
+        "n": 5,
+        "question": "-7 + (-4)",
+        "answer": "-11",
+        "skill": "integers"
+      },
+      {
+        "n": 6,
+        "question": "-12 + 20",
+        "answer": "8",
+        "skill": "integers"
+      }
+    ]
+  }
+}

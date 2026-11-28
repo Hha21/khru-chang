@@ -1,0 +1,85 @@
+{
+  "id": "p6-math-word-problems",
+  "grade": 6,
+  "subject": "math",
+  "title_th": "โจทย์ปัญหา บวก ลบ คูณ หาร",
+  "title_en": "Word problems: add, subtract, multiply or divide",
+  "text_th": "โจทย์ปัญหา คือ เรื่องราวที่มีตัวเลข เราต้องอ่านให้เข้าใจ แล้วเลือกวิธีคิดให้ถูก ขั้นตอนมีดังนี้ หนึ่ง อ่านโจทย์ให้จบ สอง หาว่าโจทย์ถามอะไร สาม เลือกว่าจะบวก ลบ คูณ หรือหาร สี่ คิดคำตอบ ห้า ตรวจว่าคำตอบสมเหตุสมผลไหม คำที่ช่วยเลือกวิธีคิด เช่น รวมกัน หรือทั้งหมด ของสองกลุ่ม ใช้การบวก เหลือ หรือต่างกัน ใช้การลบ มีหลายกลุ่ม กลุ่มละเท่า ๆ กัน แล้วถามว่าทั้งหมด ใช้การคูณ แบ่งเท่า ๆ กัน หรือถามว่าได้กี่กลุ่ม ใช้การหาร ตัวอย่าง ซื้อขนม 4 ห่อ ห่อละ 15 บาท จ่ายทั้งหมด 15 × 4 = 60 บาท ตัวอย่าง มีลูกอม 60 เม็ด แบ่งให้เพื่อน 5 คน เท่า ๆ กัน ได้คนละ 60 ÷ 5 = 12 เม็ด ระวังอย่าเลือกวิธีผิด ถ้าแบ่งของแล้วได้มากกว่าเดิม แสดงว่าคิดผิดแน่นอน",
+  "text_en": "A word problem is a story with numbers in it. Read it carefully, then choose the right way to work it out. The steps: one, read the whole problem; two, find what it is asking; three, choose whether to add, subtract, multiply or divide; four, work out the answer; five, check the answer makes sense. Words that help you choose: \"together\" or \"altogether\" for two groups means add; \"left\" or \"difference\" means subtract; several groups of the same size, asking for the total, means multiply; sharing equally, or asking how many groups, means divide. Example: 4 packets of sweets at 15 baht each cost 15 × 4 = 60 baht. Example: 60 sweets shared equally between 5 friends gives 60 ÷ 5 = 12 each. Be careful to choose the right operation: if sharing something gives you more than you started with, it must be wrong.",
+  "suggested_questions": [
+    {
+      "th": "รู้ได้อย่างไรว่าต้องคูณหรือหาร",
+      "en": "How do I know whether to multiply or divide?"
+    },
+    {
+      "th": "คำว่าเหลือ ต้องใช้วิธีอะไร",
+      "en": "Which operation does \"left\" mean?"
+    },
+    {
+      "th": "ตรวจคำตอบโจทย์ปัญหาอย่างไร",
+      "en": "How do I check a word-problem answer?"
+    }
+  ],
+  "skills": [
+    {
+      "id": "choose-operation",
+      "label_th": "การเลือกวิธีคิด",
+      "label_en": "choosing the operation"
+    }
+  ],
+  "worksheet": {
+    "id": "ws-p6-word-1",
+    "title_th": "ใบงานที่ 10 โจทย์ปัญหา",
+    "title_en": "Worksheet 10: word problems",
+    "items": [
+      {
+        "n": 1,
+        "question": "25 × 3",
+        "answer": "75",
+        "skill": "choose-operation",
+        "story_th": "ซื้อสมุด 3 เล่ม ราคาเล่มละ 25 บาท ต้องจ่ายทั้งหมดกี่บาท",
+        "story_en": "3 notebooks cost 25 baht each. How much is that altogether?"
+      },
+      {
+        "n": 2,
+        "question": "500 - 275",
+        "answer": "225",
+        "skill": "choose-operation",
+        "story_th": "มีเงิน 500 บาท ซื้อรองเท้า 275 บาท จะเหลือเงินกี่บาท",
+        "story_en": "You have 500 baht and buy shoes for 275 baht. How much is left?"
+      },
+      {
+        "n": 3,
+        "question": "96 ÷ 8",
+        "answer": "12",
+        "skill": "choose-operation",
+        "story_th": "แบ่งมะม่วง 96 ผล ใส่ตะกร้า 8 ใบ ใบละเท่า ๆ กัน จะได้ตะกร้าละกี่ผล",
+        "story_en": "96 mangoes are shared equally into 8 baskets. How many in each basket?"
+      },
+      {
+        "n": 4,
+        "question": "148 + 167",
+        "answer": "315",
+        "skill": "choose-operation",
+        "story_th": "โรงเรียนมีนักเรียนชาย 148 คน นักเรียนหญิง 167 คน รวมทั้งหมดกี่คน",
+        "story_en": "A school has 148 boys and 167 girls. How many pupils altogether?"
+      },
+      {
+        "n": 5,
+        "question": "45 × 12",
+        "answer": "540",
+        "skill": "choose-operation",
+        "story_th": "ปลูกต้นกล้า 12 แถว แถวละ 45 ต้น มีต้นกล้าทั้งหมดกี่ต้น",
+        "story_en": "Seedlings are planted in 12 rows of 45. How many seedlings in all?"
+      },
+      {
+        "n": 6,
+        "question": "180 ÷ 30",
+        "answer": "6",
+        "skill": "choose-operation",
+        "story_th": "มีไข่ 180 ฟอง ใส่แผงละ 30 ฟอง จะได้กี่แผง",
+        "story_en": "180 eggs go into trays of 30. How many trays?"
+      }
+    ]
+  }
+}
