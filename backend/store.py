@@ -44,13 +44,15 @@ class Store:
             self.practices = {}  # practice id -> session (D9)
             self.streaks = {}    # (student_id, skill) -> correct answers in a row (D9)
             self.mastered = {sid: set() for sid in self.students}  # D9
+            self.coding_solved = {sid: set() for sid in self.students}  # D13: puzzle ids solved
             self._box = {"mood": "idle", "line1": "ครูช้าง", "line2": "สวัสดี",
-                         "updated": time.time()}
+                         "updated": time.time(), "coding": None}
 
     # ---- the two displays -------------------------------------------------------------
-    def set_box(self, mood, line1=None, line2=None):
+    def set_box(self, mood, line1=None, line2=None, coding=None):
+        """coding (D13): a run for the screen to animate; any other update clears it."""
         with self.lock:
-            self._box.update(mood=mood, updated=time.time())
+            self._box.update(mood=mood, updated=time.time(), coding=coding)
             if line1 is not None:
                 self._box["line1"] = line1
             if line2 is not None:
@@ -60,9 +62,11 @@ class Store:
         with self.lock:
             b = dict(self._box)
         if b["mood"] != "idle" and b["mood"] != "thinking" and time.time() - b["updated"] > IDLE_AFTER_S:
-            b.update(mood="idle", line1="ครูช้าง", line2="สวัสดี")
+            b.update(mood="idle", line1="ครูช้าง", line2="สวัสดี", coding=None)
+        # "coding" is for the screens only (display.py); GET /api/box's response model leaves it out
         return {"mood": b["mood"], "line1": b["line1"], "line2": b["line2"], "wifi": self.wifi,
-                "updated_at": datetime.fromtimestamp(b["updated"], timezone.utc).isoformat(timespec="seconds")}
+                "updated_at": datetime.fromtimestamp(b["updated"], timezone.utc).isoformat(timespec="seconds"),
+                "coding": b.get("coding")}
 
     @staticmethod
     def lesson_line(lesson) -> str:
@@ -159,6 +163,23 @@ class Store:
         with self.lock:
             return self.practices.get(pid)
 
+    def record_coding(self, kid, student, puzzle, result):
+        """D13: a coding run. Solves count per distinct puzzle and get a feed entry."""
+        if not result["success"]:
+            with self.lock:
+                self.last_active[student["id"]] = now_iso()
+            return
+        stars = "⭐" * result["stars"]
+        with self.lock:
+            self.last_active[student["id"]] = now_iso()
+            self.coding_solved.setdefault(student["id"], set()).add(puzzle["id"])
+            self._add_feed({"id": kid, "time": now_iso(), "student_id": student["id"],
+                            "student_name": student["name"], "kind": "coding",
+                            "summary_th": f"ช้างหาทาง: {puzzle['title_th']} {result['moves']} ก้าว {stars}",
+                            "summary_en": f"Coding: solved “{puzzle['title_en']}” ({puzzle['concept']}) in "
+                                          f"{result['moves']} moves, {result['stars']} stars",
+                            "needs_teacher": False})
+
     def record_practice_answer(self, pid, n, correct):
         """Update the session and the child's streak. Returns (streak, done, mastered, just_mastered).
 
@@ -222,6 +243,7 @@ class Store:
                     "mastered": [{"skill": sk, "label_th": skill_labels.get(sk, {}).get("label_th", sk),
                                   "label_en": skill_labels.get(sk, {}).get("label_en", sk)}
                                  for sk in sorted(self.mastered.get(sid, set()))],
+                    "coding_solved": len(self.coding_solved.get(sid, ())),
                     "last_active": self.last_active.get(sid),
                 })
             return {"students": students, "feed": list(self.feed)}

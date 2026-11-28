@@ -285,6 +285,7 @@ Response:
 ```
 - `path` is the start square, then the square after each move up to the failure.
 - `fail.reason` is `"tree"` (walked into a tree), `"edge"` (walked off the grid), `"short"` (stopped before the bananas) or `"too_long"` (over the limits), or `fail` is `null` on success.
+- Exact rules (clarified while building D13): `fail.step` is the 1-based number of the move that failed (`short`: moves + 1; `too_long`: 61), and `fail.item` is the program block that move came from (`null` for `short`). `path` holds the start plus each completed move and `moves` counts completed moves, so the example above should read `"moves": 2` with three squares in `path`. The elephant stops as soon as it reaches the bananas; later moves are ignored. More than 30 blocks is a `400 bad_program`; a well-formed program that expands past 60 moves without finishing is a run with `too_long`.
 - `stars`: 3 if `moves == best`, 2 if within `best + 2`, 1 if solved in more moves, 0 if not solved.
 - `mood` is `celebrate` on 3 stars, `happy` on 1–2, `encouraging` otherwise.
 - While a run plays, the box's screen shows a small grid and animates the elephant walking `path`.
