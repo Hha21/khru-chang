@@ -8,6 +8,12 @@
 
 *Concept render. The prototype is a bare Jetson dev kit with two OLEDs (see [Hardware](#hardware)).*
 
+### Video (90 s)
+
+[![Khru Chang in 90 seconds: click to watch](docs/video/preview.gif)](docs/video/khru-chang.mp4)
+
+**[Watch the video (MP4, 90 s)](docs/video/khru-chang.mp4).** Everything in it comes from the project: the box's real OLED frames, a real hand-drawn worksheet marked on the Jetson with the box's own Thai voice, the coding game, offline Wikipedia, the teacher dashboard and the family view. Built with [Remotion](https://www.remotion.dev/) in [`video/`](video/).
+
 A Jetson box at the school runs its own WiFi. Children use any cheap phone to ask about today's lesson, to photograph their paper maths worksheets and to tap their answers to multiple-choice ones; the box marks the work and explains mistakes in simple spoken Thai, and the teacher sees who is stuck on what. Nothing leaves the school.
 
 TSIN x OpenAI Codex Hackathon, 28 Nov 2026 · Track: Smart Cities and Global Connectivity (Smart Urban Services sub-challenge) · Team: Harry + Patrick

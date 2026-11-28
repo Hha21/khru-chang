@@ -1,0 +1,15 @@
+{
+  "name": "khru-chang-video",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "studio": "remotion studio src/index.ts",
+    "render": "remotion render src/index.ts KhruChang out/khru-chang.mp4 --crf 22"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.532",
+    "remotion": "4.0.532",
+    "react": "19.1.0",
+    "react-dom": "19.1.0"
+  }
+}

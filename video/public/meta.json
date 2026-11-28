@@ -1,0 +1,74 @@
+{
+ "coding_frames": 8,
+ "coding_ok": true,
+ "coding_stars": 3,
+ "ink": [
+  5.9,
+  0.0,
+  5.5,
+  4.4,
+  5.3
+ ],
+ "worksheet": {
+  "score": 3,
+  "total": 5,
+  "feedback_th": "เก่งมาก ถูก 3 ข้อจาก 5 ข้อ ลองดูข้อ 1, 2 อีกทีนะ",
+  "feedback_en": "Good work, 3 out of 5! Have another look at question 1, 2.",
+  "seconds": 3.76,
+  "items": [
+   {
+    "n": 1,
+    "question": "27 + 15",
+    "child_answer": "32",
+    "correct_answer": "42",
+    "error_type": "forgot_carry",
+    "explanation_th": "7 บวก 5 ได้ 12 เขียน 2 แล้วทด 1 ไปหลักสิบ หลักสิบเป็น 2 + 1 + 1 = 4 คำตอบคือ 42 จ้ะ",
+    "explanation_en": "7 plus 5 is 12: write 2 and carry 1 to the tens. Tens: 2 + 1 + 1 = 4. The answer is 42."
+   },
+   {
+    "n": 2,
+    "question": "38 + 24",
+    "child_answer": null,
+    "correct_answer": "62",
+    "error_type": "blank",
+    "explanation_th": "ข้อนี้ยังไม่ได้ตอบ ลองทำดูนะ",
+    "explanation_en": "This one is still empty. Give it a try!"
+   },
+   {
+    "n": 3,
+    "question": "46 + 19",
+    "child_answer": "65",
+    "correct_answer": "65",
+    "error_type": "none",
+    "explanation_th": null,
+    "explanation_en": null
+   },
+   {
+    "n": 4,
+    "question": "55 + 36",
+    "child_answer": "91",
+    "correct_answer": "91",
+    "error_type": "none",
+    "explanation_th": null,
+    "explanation_en": null
+   },
+   {
+    "n": 5,
+    "question": "18 + 43",
+    "child_answer": "61",
+    "correct_answer": "61",
+    "error_type": "none",
+    "explanation_th": null,
+    "explanation_en": null
+   }
+  ]
+ },
+ "ask": {
+  "answer_th": "ภูเขาไฟเกิดจากหินหนืดที่อยู่ลึกลงไปใต้เปลือกโลกค่ะ หินหนืดมีความร้อนสูงมากและเมื่อดันขึ้นมาจะเย็นตัวลงกลายเป็นหินแข็งค่ะ",
+  "answer_en": "Volcanoes are caused by magma deep under the Earth's crust. Magma is very hot and when it rises, it cools down into hard rock.",
+  "source": "encyclopedia",
+  "source_title": "หินหนืด",
+  "seconds": 5.67,
+  "question": "ภูเขาไฟเกิดจากอะไร"
+ }
+}
