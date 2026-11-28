@@ -1,0 +1,220 @@
+# Khru Chang (ครูช้าง)
+
+**An offline AI teaching assistant for Thailand's small schools, in a $249 box that never needs the internet.**
+
+A Jetson box at the school runs its own WiFi. Children use any cheap phone to ask about today's lesson and to photograph their paper worksheets; the box marks the work and explains mistakes in simple spoken Thai, and the teacher sees who is stuck on what. Nothing leaves the school.
+
+TSIN x OpenAI Codex Hackathon, 28 Nov 2026 · Track: Smart Cities and Global Connectivity · Team: Harry + Patrick
+
+| Kids' app (phone) | Teacher dashboard (laptop) |
+|---|---|
+| <img src="docs/screenshots/kid-3-maths-result.jpg" width="260" alt="Kids' app: worksheet marked 4/5 with the carrying mistake explained"> | <img src="docs/screenshots/teacher-dashboard.jpg" width="560" alt="Teacher dashboard: every grade in one room, who is stuck on what, flagged questions"> |
+
+## The problem
+
+- **About 15,000 of Thailand's ~29,700 state schools are "small"** (under 120 pupils; ~11,000 have under 60). ([World Bank](https://blogs.worldbank.org/en/eastasiapacific/thailand-s-small-school-challenge-and-options-quality-education))
+- **64% of Thai primary schools are critically short of teachers**: fewer than one teacher per classroom, so one teacher often teaches several grades in one room. ([World Bank](https://blogs.worldbank.org/en/eastasiapacific/providing-better-education-children-thailand-s-small-schools))
+- **Small-school pupils scored lower on O-NET in every subject in 2024.** ([Thairath](https://en.thairath.co.th/scoop/infographic/2907838))
+- **The plan is to merge them, but ~2,700 are too remote to merge**, so those children need help where they are. ([Bangkok Post](https://www.bangkokpost.com/thailand/general/1548638/small-schools-to-shut-to-solve-teacher-shortage), [EEF](https://en.eef.or.th/2024/11/15/4-proposals-for-the-future-of-small-community-schools/))
+
+Thailand already beams lessons to these classrooms by satellite (DLTV, since 1995), but only one way: children can watch, not ask. And most consumer AI needs users aged 13+.
+
+## What it does
+
+- **Kids' app** (a web page the box serves; nothing to install). A child picks their name, then:
+  - **asks about today's lesson** and gets a short Thai answer, as text and speech, grounded only in the lesson text. Out-of-scope questions get a kind "ask your teacher" (ถามครูนะ) and are flagged to the teacher;
+  - **photographs a paper worksheet**. The box reads it, marks every item, explains each mistake ("forgot to carry the ten") and speaks the feedback. Blurry or wrong page: "please take the photo again", never a guess;
+  - switches between Thai and English with one tap.
+- **Teacher dashboard**. Every child in the room across grades ป.1 to ม.3, their latest score, what each is **stuck on**, and a live activity feed. Flagged questions can be **answered from the dashboard** (decision D5): the reply appears under the child's question as a "ครูตอบแล้ว" (teacher answered) bubble, with spoken Thai. English subtitles throughout.
+- **The box**. An SSD1306 OLED shows Khru Chang's elephant face with moods (idle, listening, thinking, happy, encouraging) plus a status line (grade and subject, star score such as "4/5", the WiFi name), and rotates through QR codes to join the WiFi and open the app. One screen or two; the dashboard mirrors it.
+- **Offline**. The model, the voice, the lessons and the children's data all live on the box. The frontends load nothing from the internet.
+
+## How it works
+
+**The model reads, code marks, the model explains (only from values code gives it).** The LLM never decides whether an answer is right.
+
+```mermaid
+flowchart LR
+  P["Children's phones<br/>(any browser)"] -- "WiFi hotspot 'KhruChang'" --> A
+  T["Teacher's laptop<br/>(dashboard)"] -- "WiFi or USB-C" --> A
+  subgraph BOX["Jetson Orin Nano Super (offline)"]
+    A["FastAPI app.py<br/>serves both frontends + JSON API"]
+    subgraph ASK["Ask path: POST /api/ask"]
+      Q1["tutor.py: gemma answers ONLY from the lesson text<br/>(JSON: in_scope, answer_th, answer_en)"] --> Q2{"in scope and Thai script?"}
+      Q2 -- yes --> Q3["answer"]
+      Q2 -- no --> Q4["'ask your teacher' + flagged in feed"]
+      Q4 --> Q5["teacher replies: POST /api/teacher/reply<br/>child sees it via GET /api/replies"]
+    end
+    subgraph WS["Worksheet path: POST /api/worksheet"]
+      W0["photo, resized in the browser"] --> W1["reader.py: gemma vision READS<br/>each handwritten answer / marked option"]
+      W1 --> W2["marking.py: CODE recomputes the answer,<br/>marks it, classifies the error"]
+      W2 --> W3["Thai + English explanation built from<br/>code-supplied values (fixed templates)"]
+    end
+    A --> ASK
+    A --> WS
+    Q3 & Q4 & W3 --> S["tts.py: sherpa-onnx + MMS Thai voice -> WAV"]
+    A --> ST["store.py: attempts, stuck-on skills, feed, replies, box state"]
+    ST --> D["display.py: OLED face + status"]
+    O["Ollama :11435<br/>gemma4:e2b-it-qat"]
+    Q1 -.-> O
+    W1 -.-> O
+  end
+  ST -- "dashboard polls GET /api/dashboard every 2 s" --> T
+```
+
+- **Ask path** (`backend/tutor.py`): the system prompt carries the lesson text and tells the model to answer only from it; a JSON schema forces `in_scope`. Answers that are out of scope, empty or not mostly Thai script are replaced by the fixed "ask your teacher" reply.
+- **Worksheet path**: the browser resizes the photo (longest side 1280 px), the server downscales again to 1024 px for the Jetson's memory, and `reader.py` asks the vision model only to *copy* what the child wrote (or which circle they marked) and whether each box is empty. `marking.py` parses the printed question (`a + b`, `a - b`, `a × b`, `a ÷ b`, linear equations in x), recomputes the answer and classifies the error: `forgot_carry`, `forgot_borrow`, `off_by_one`, `swapped_digits`, `wrong_operation`, `times_table`, `sign_error`, `blank`, `other`; multiple-choice items get `wrong_choice` and an explanation that quotes the lesson's own evidence sentence.
+- **Explanations**: on `main` the shipped explanations are code-built Thai/English templates filled with code-computed values (the column walk, the carry, the right answer). The plan's step of letting the small LLM reword them, with a fact check and the template as fallback, is not wired into the request path; the templates are what children hear. Because the sentences are known in advance, `tts.py` pre-synthesises them at startup so spoken feedback is instant.
+- **Speech**: `thai_speech.py` turns digits and maths symbols into Thai words (the MMS voice only knows Thai letters), then sherpa-onnx synthesises on the CPU. Audio is played by the browser (the Jetson has no audio jack).
+- **State**: `store.py` keeps attempts, the feed, teacher replies and the OLED state **in memory** (lost on restart, fine for a demo). Worksheet photos are kept on the box in `runtime/photos/` as benchmark data.
+- The contract between the two halves is [`API.md`](API.md): every endpoint with example JSON, the lesson-pack format, the paper-worksheet rules and the [decision log D1-D6](API.md#9-decision-log). No cloud model is used at runtime.
+
+## Tech stack
+
+| Part | What | Notes |
+|---|---|---|
+| Hardware | NVIDIA Jetson Orin Nano Super Developer Kit ($249), 1-2 SSD1306 128x64 I2C OLEDs | 7-25 W; no camera or speaker needed |
+| Model runtime | Ollama 0.40.19 on port 11435 | `KC_OLLAMA`, default `http://127.0.0.1:11435` |
+| Model | `gemma4:e2b-it-qat` (4.3 GB; vision + text, Thai) | `KC_MODEL`; chosen over qwen3.5:4b/2b and gemma3:4b in on-box tests (plan §5) |
+| Backend | Python 3.10 on the Jetson, FastAPI + uvicorn, python-multipart, Pillow, qrcode | `requirements.txt`; Ollama client is stdlib only (`backend/llm.py`) |
+| Speech | sherpa-onnx (CPU) + prebuilt `vits-mms-tha` Thai voice (Meta MMS) | voice licence **CC-BY-NC-4.0**: fine for a hackathon, not for a commercial deployment |
+| OLED driver | SSD1306 driver from `~/jetson-lab/oledkit` (not in this repo) | `KC_OLEDKIT`; skipped quietly if no screens |
+| Frontends | Plain HTML/CSS/JS, no build step, no external URLs, system fonts | served by the backend at `/` and `/teacher/` |
+| Tests | pytest (+ httpx for the FastAPI test client) | `requirements-dev.txt`; 171 tests |
+
+## Screenshots
+
+All captured from `main` against the mock (`KC_MOCK=1`), so ask answers are placeholder text and audio is a chime; marking, explanations and the dashboard are the real code.
+
+| Pick your name | Lesson + answer | Maths worksheet marked |
+|---|---|---|
+| <img src="docs/screenshots/kid-1-picker.jpg" width="240" alt="Name picker"> | <img src="docs/screenshots/kid-2-lesson-answer.jpg" width="240" alt="Lesson and an answer"> | <img src="docs/screenshots/kid-3-maths-result.jpg" width="240" alt="Maths result 4/5"> |
+| **Multiple choice marked** | **English mode** | **Teacher's reply** |
+| <img src="docs/screenshots/kid-4-choice-result.jpg" width="240" alt="Science multiple-choice result 5/6"> | <img src="docs/screenshots/kid-5-english-mode.jpg" width="240" alt="English mode"> | <img src="docs/screenshots/kid-6-teacher-reply.jpg" width="240" alt="Teacher reply bubble under a flagged question"> |
+
+| Teacher dashboard (1440x900) | Printable worksheet (A4) |
+|---|---|
+| <img src="docs/screenshots/teacher-dashboard.jpg" width="560" alt="Teacher dashboard"> | <img src="docs/screenshots/worksheet-ws-p2-add-1.jpg" width="260" alt="Printable worksheet ws-p2-add-1"> |
+
+## Lessons and content
+
+18 lesson packs in `content/lessons/`, ป.1 to ม.3 (grades 1-9; D1), each with a marked worksheet. The roster (`content/students.json`) has 19 made-up children across all nine grades.
+
+| Grade | Maths (arithmetic / equations, marked by code) | Science (multiple choice) | Thai / English (multiple choice) |
+|---|---|---|---|
+| ป.1 | Adding up to 20 | | Thai: vowels sara aa, ii, uu |
+| ป.2 | Adding with carrying; subtracting with borrowing | What plants need | |
+| ป.3 | 3-digit add and subtract | The water cycle | English: animal words |
+| ป.4 | Times tables | Parts of a plant | |
+| ป.5 | Long division | Thai elephants | |
+| ป.6 | Long multiplication; word problems | | |
+| ม.1 | Integers (negatives); one-step equations | | |
+| ม.2 | Two-step equations | | |
+| ม.3 | Equations with x on both sides | | |
+
+- Maths worksheets (11) are 5-6 sums or equations whose answers the backend **recomputes at startup**; it refuses to start if a pack's answer is wrong. Science, Thai and English worksheets (7) are multiple choice (D6): options ก ข ค ง, and each item carries an evidence sentence copied word for word from the lesson, which is what a wrong answer's explanation quotes.
+- **Print worksheets**: open `content/worksheets/index.html` (or any `ws-*.html`) in a browser and print at 100% on A4. After editing lessons, rebuild with `python content/worksheets/build.py`. The worksheet id is printed top right so the reader knows which sheet it is.
+- Lesson packs were written by Patrick with AI assistance, in the DLTV model: produced centrally, loaded onto the box, run offline.
+
+## Run it
+
+**Mock on any laptop** (no Jetson, no model; Python 3.10+):
+
+```bash
+pip install -r requirements.txt
+KC_MOCK=1 KC_MOCK_DELAY=0.3 uvicorn backend.app:app --port 8000
+```
+
+Open `http://localhost:8000/` (kids' app), `/teacher/` (dashboard), `/docs` (API docs), `/dev/` (bare reference client). Mock rules: a question containing "ช้าง" or "elephant" is out of scope; a photo under 10 KB is "unclear"; any larger photo comes back with question 1 wrong (carrying/borrowing, or the wrong option) and the rest right. `KC_MOCK_DELAY` scales the fake 2 s / 4 s model delays.
+
+**On the Jetson** (real model, voice and OLEDs):
+
+```bash
+# 1. Ollama on port 11435 with the model
+OLLAMA_HOST=127.0.0.1:11435 ollama serve &
+OLLAMA_HOST=127.0.0.1:11435 ollama pull gemma4:e2b-it-qat
+# 2. Thai voice: sherpa-onnx + vits-mms-tha (from the sherpa-onnx tts-models release) in ~/khru-models/vits-mms-tha
+pip install -r requirements.txt sherpa-onnx
+# 3. WiFi hotspot "KhruChang" (phones then use http://10.42.0.1:8000)
+sudo nmcli dev wifi hotspot ssid KhruChang
+# 4. The app (KC_MOCK defaults to 1, so set it to 0)
+KC_MOCK=0 uvicorn backend.app:app --host 0.0.0.0 --port 8000
+```
+
+| Env var | Default | Meaning |
+|---|---|---|
+| `KC_MOCK` | `1` | `0` uses the real model and voice |
+| `KC_MOCK_DELAY` | `1` | mock delay multiplier |
+| `KC_OLLAMA` / `KC_MODEL` | `http://127.0.0.1:11435` / `gemma4:e2b-it-qat` | model server and model |
+| `KC_TTS_DIR` / `KC_TTS_SPEED` | `~/khru-models/vits-mms-tha` / `0.9` | Thai voice files, speaking speed |
+| `KC_DISPLAY` / `KC_OLEDKIT` | `1` / `~/jetson-lab` | OLEDs on/off, driver location |
+| `KC_WIFI` / `KC_APP_URL` | `KhruChang` / `http://10.42.0.1:8000/` | names and URLs shown on the OLED and its QR codes |
+
+OLEDs: face on I2C bus 7, status on bus 1 (`i2cdetect -y -r 7` should show `3c`); with one screen, face and status share it. Preview the screens without hardware: `python -m backend.display preview out/`. Before a demo, `sudo sysctl -w vm.drop_caches=3` frees memory for the first vision request.
+
+**Tests**: `pip install -r requirements-dev.txt && pytest` (171 tests: marking rules, error classification, lesson-pack validation, multiple choice, teacher replies). Benchmark tools: `tools/make_test_worksheets.py` makes synthetic filled-in worksheet photos with ground truth, `tools/bench_reader.py` scores the reader against them.
+
+## Repo layout
+
+```
+backend/            FastAPI app, runs on the Jetson
+  app.py            endpoints, mock switch, static frontends
+  tutor.py          lesson-grounded Q&A, in/out of scope
+  reader.py         vision model reads the worksheet photo (reading only)
+  marking.py        deterministic marking, error types, explanations, speech text
+  tts.py            sherpa-onnx Thai TTS, segment cache, precompute
+  thai_speech.py    numbers and maths symbols -> Thai words for the voice
+  llm.py            minimal Ollama client (stdlib), image downscaling
+  display.py        OLED elephant face, status, WiFi/app QR pages
+  store.py          in-memory attempts, feed, replies, box state
+  content.py        loads and validates lesson packs and roster
+  schemas.py        Pydantic models mirroring API.md
+  mock.py           contract-exact mock AI + chime audio
+frontend/kid/       kids' app (mobile web)
+frontend/teacher/   teacher dashboard
+frontend/dev/       bare reference client for every endpoint
+content/lessons/    18 lesson packs (JSON)
+content/students.json  made-up class roster
+content/worksheets/ printable A4 worksheets + build.py
+tools/              synthetic worksheet photos, reader benchmark, blank-box experiment
+tests/              pytest suite
+deck/               pitch deck (PDF, PPTX) and pitch script
+design/             visual direction mockups and earlier screenshots
+docs/screenshots/   README screenshots
+API.md              the contract between the two halves + decision log
+khru-chang-hackathon-plan.md  full plan: problem, demo, architecture, risks, sources
+```
+
+## How we built it with AI
+
+Two people, each working with AI coding agents, split along a written contract.
+
+- **Harry: the box and its AI pipeline** (backend API and mock, vision read, code marking, Thai TTS, OLED face, Jetson setup, benchmark tools), built with **Codex agents orchestrated by Claude**.
+- **Patrick: what people use and the story** (kids' app, teacher dashboard, 18 lesson packs and printable worksheets, the deck), built with **Claude Code agents**.
+- **The contract first**: [`API.md`](API.md) fixed every endpoint, JSON shape and content format before code, and the mock implemented it exactly, so the frontends were built in parallel without the Jetson. Changes to the contract were logged as decisions ([D1-D6](API.md#9-decision-log)), e.g. widening grades to ม.3, multiple-choice marking, teacher replies.
+- **PRs, AI code review and QC**: Patrick's side landed through pull requests reviewed by AI agents and checked by hand before merging (D4).
+- **Tests**: 171 automated pytest tests guard the marking rules, error classification, lesson-pack checks and the teacher-reply flow; the backend also refuses to start on an invalid lesson pack.
+- **The product itself runs on AI**: an on-device multimodal model reads the worksheets and answers lesson questions, bounded by code.
+
+## Child safety and privacy
+
+- Marking is done by code, never by the LLM; the LLM is told to copy what the child wrote, not to solve.
+- Lesson answers come only from the lesson text; anything else goes to the teacher, who can reply.
+- No open web access; the teacher sees every question in the feed.
+- An unclear photo gets "please take the photo again", not a guess.
+- Children's photos, questions and results stay on the box; no accounts, no age-limited services. Roster names are made up. Shared phones never remember the child (every page open starts at the name picker).
+
+## Limits and roadmap
+
+- **Thai not yet checked by a native speaker.** The plan booked a Thai-speaking mentor to review explanations and the voice; treat all Thai text (lessons, templates, answers) as unreviewed unless that review is recorded.
+- **Reading is not benchmarked yet.** The vision model reading handwriting and circled options has only been tried on synthetic photos and a few real ones; accuracy on real children's handwriting is unmeasured. Earlier tests showed it misreads Thai labels, which is why printed questions come from the lesson pack, not the photo.
+- **LLM-reworded explanations are not wired in**; children hear the code templates.
+- **TTS licence**: the MMS Thai voice is CC-BY-NC-4.0; a deployment needs a commercially licensed Thai voice.
+- **State is in memory**; a restart clears the day's attempts.
+- Roadmap: voice questions, explanations in Isan and Patani Malay for children whose home language isn't Central Thai, reading-aloud practice, lesson packs distributed through the DLTV network.
+
+## Team and licence
+
+Harry and Patrick, for the TSIN x OpenAI Codex Hackathon at Imperial College London, 28 Nov 2026.
+
+No licence has been chosen yet, so all rights are reserved by the authors for now. Third-party parts keep their own licences (notably the `vits-mms-tha` voice, CC-BY-NC-4.0).
