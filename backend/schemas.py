@@ -157,6 +157,8 @@ class FeedEntry(BaseModel):
     answered: bool = False          # D5: the teacher replied to this flagged question
     reply_th: Optional[str] = None
     reply_en: Optional[str] = None
+    source: Optional[Literal["lesson", "encyclopedia", "none"]] = None  # D7: ask/flagged entries
+    source_title: Optional[str] = None                                  # D7: the Wikipedia article
 
 
 class Dashboard(BaseModel):

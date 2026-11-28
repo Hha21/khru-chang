@@ -13,7 +13,16 @@ from backend.app import app, store  # noqa: E402
 client = TestClient(app)
 
 
+MALAY_CHILD = {"id": "t_ms", "name": "อาอีชะห์", "name_en": "Aisah", "grade": 4, "avatar": "🦜", "home_lang": "ms"}
+
+
 def setup_function():
+    store.students[MALAY_CHILD["id"]] = MALAY_CHILD  # D8 is parked: no roster child has a home language
+    store.reset()
+
+
+def teardown_function():
+    store.students.pop(MALAY_CHILD["id"], None)
     store.reset()
 
 
@@ -22,13 +31,15 @@ def test_ask_anything_without_a_lesson_uses_the_encyclopedia():
     assert r["source"] == "encyclopedia" and r["source_title"] == "ไดโนเสาร์" and r["in_scope"] is False
     feed = client.get("/api/dashboard").json()["feed"]
     assert feed[0]["kind"] == "ask" and not feed[0]["needs_teacher"] and "Wikipedia" in feed[0]["summary_en"]
+    assert feed[0]["source"] == "encyclopedia" and feed[0]["source_title"] == "ไดโนเสาร์"
 
 
 def test_unanswerable_still_goes_to_the_teacher():
     r = client.post("/api/ask", json={"student_id": "s01", "lesson_id": "p2-math-add-carry",
                                       "question": "ช้างกินอะไร"}).json()
     assert r["source"] == "none" and not r["in_scope"]
-    assert client.get("/api/dashboard").json()["feed"][0]["needs_teacher"] is True
+    entry = client.get("/api/dashboard").json()["feed"][0]
+    assert entry["needs_teacher"] is True and entry["source"] == "none"
 
 
 def test_lesson_answers_keep_source_lesson_and_thai_children_get_no_copy():
@@ -39,8 +50,8 @@ def test_lesson_answers_keep_source_lesson_and_thai_children_get_no_copy():
 
 def test_home_language_copies_for_a_malay_speaking_child():
     students = {s["id"]: s for s in client.get("/api/students").json()}
-    assert students["s20"]["home_lang"] == "ms" and students["s01"]["home_lang"] == "th"
-    r = client.post("/api/worksheet", data={"student_id": "s20", "lesson_id": "p2-math-add-carry"},
+    assert students["t_ms"]["home_lang"] == "ms" and students["s01"]["home_lang"] == "th"
+    r = client.post("/api/worksheet", data={"student_id": "t_ms", "lesson_id": "p2-math-add-carry"},
                     files={"photo": ("w.jpg", b"\xff\xd8\xff" + b"x" * 20000, "image/jpeg")}).json()
     assert r["home_lang"] == "ms" and r["feedback_home"]
     wrong = [i for i in r["items"] if not i["correct"]]

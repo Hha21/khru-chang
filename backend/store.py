@@ -86,13 +86,13 @@ class Store:
                                 "student_name": student["name"], "kind": "ask",
                                 "summary_th": f"ถาม: {question}{via_th}",
                                 "summary_en": f"Asked about {about}: “{question}”{via_en}",
-                                "needs_teacher": False})
+                                "needs_teacher": False, "source": source or "lesson", "source_title": source_title})
             else:
                 self._add_feed({"id": rid, "time": now_iso(), "student_id": student["id"],
                                 "student_name": student["name"], "kind": "flagged",
                                 "summary_th": f"คำถามสำหรับครู: {question}",
                                 "summary_en": f"Needs you: “{question}” (not in today's lesson or the encyclopedia)",
-                                "needs_teacher": True})
+                                "needs_teacher": True, "source": "none", "source_title": None})
                 self.flagged[rid] = {"student_id": student["id"], "lesson": lesson, "question": question,
                                      "reply": None}
 
