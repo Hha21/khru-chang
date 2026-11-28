@@ -124,7 +124,7 @@ All captured from `main` against the mock (`KC_MOCK=1`), so ask answers are plac
 | Pick your name | Lesson + answer (mock) | Maths worksheet marked |
 |---|---|---|
 | <img src="docs/screenshots/kid-1-picker.jpg" width="240" alt="Name picker"> | <img src="docs/screenshots/kid-2-lesson-answer.jpg" width="240" alt="Lesson and a mock answer (คำตอบตัวอย่าง)"> | <img src="docs/screenshots/kid-3-maths-result.jpg" width="240" alt="Maths result 4/5"> |
-| **Multiple choice marked (answers tapped)** | **English mode** | **Teacher's reply** |
+| **Multiple choice marked (earlier build: its bottom button is from the old photo flow; answers are now tapped)** | **English mode** | **Teacher's reply** |
 | <img src="docs/screenshots/kid-4-choice-result.jpg" width="240" alt="Science multiple-choice result 5/6"> | <img src="docs/screenshots/kid-5-english-mode.jpg" width="240" alt="English mode"> | <img src="docs/screenshots/kid-6-teacher-reply.jpg" width="240" alt="Teacher reply bubble under a flagged question"> |
 
 | Teacher dashboard (1440x900) | Printable worksheet (A4) |
