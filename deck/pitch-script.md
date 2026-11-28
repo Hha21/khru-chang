@@ -1,6 +1,6 @@
 # Khru Chang (ครูช้าง): pitch script and Q&A prep
 
-3:00 pitch: about 285 spoken words plus a 60-second live demo on slide 6. The same text is in each slide's speaker notes.
+3:00 pitch: about 285 spoken words plus a 60-second live demo on slide 6. Speaker notes in the PPTX predate the corrections below; this file is authoritative.
 Slide 8 now gives one scoped result: synthetic maths photos only, one run on the Jetson (commit f4ba629); real children's handwriting is not yet measured. The Thai has not yet been reviewed by a native speaker.
 
 | # | Slide | Time | Length |
@@ -41,7 +41,7 @@ It's a box built on a 249-dollar Jetson dev kit, with its own WiFi. Children's d
 4. Say "We've just cut the internet." Disconnect and run one more question: it still works.
 5. The judge asks ช้างสูบบุหรี่ได้ไหม ("can elephants smoke?"). Khru Chang says ถามครูนะ and flags it, because the code blocklist sends any question about cigarettes to the teacher (on the real box and the mock alike; ช้างกินอะไร is not a good choice, as the real box answers it from Wikipedia). On the dashboard, the teacher replies; the reply appears on the child's phone. Rehearse this on the box before the pitch.
 
-Backup: the recorded demo video.
+Backup: the recorded demo video (kept with the team, not committed to this repo).
 
 **7. How it works (2:12–2:20)**
 The model reads the photo; plain code marks it and builds the Thai explanation, so no free-text AI reaches a child for marking.
