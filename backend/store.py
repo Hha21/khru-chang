@@ -34,7 +34,8 @@ class Store:
             self.worksheets = {sid: [] for sid in self.students}  # sid -> [{"time", "wrong_skills", ...}]
             self.last_active = {}
             self.feed = []
-            self._box = {"mood": "idle", "line1": "Khru Chang", "line2": f"WiFi: {self.wifi}",
+            self.flagged = {}  # ask id -> {"student_id", "lesson", "question", "reply": None | {...}} (D5)
+            self._box = {"mood": "idle", "line1": "ครูช้าง", "line2": "สวัสดี",
                          "updated": time.time()}
 
     # ---- the two displays -------------------------------------------------------------
@@ -50,7 +51,7 @@ class Store:
         with self.lock:
             b = dict(self._box)
         if b["mood"] != "idle" and b["mood"] != "thinking" and time.time() - b["updated"] > IDLE_AFTER_S:
-            b.update(mood="idle", line1="Khru Chang", line2=f"WiFi: {self.wifi}")
+            b.update(mood="idle", line1="ครูช้าง", line2="สวัสดี")
         return {"mood": b["mood"], "line1": b["line1"], "line2": b["line2"], "wifi": self.wifi,
                 "updated_at": datetime.fromtimestamp(b["updated"], timezone.utc).isoformat(timespec="seconds")}
 
@@ -78,6 +79,8 @@ class Store:
                                 "summary_th": f"คำถามสำหรับครู: {question}",
                                 "summary_en": f"Needs you: “{question}” (not in today's lesson)",
                                 "needs_teacher": True})
+                self.flagged[rid] = {"student_id": student["id"], "lesson": lesson, "question": question,
+                                     "reply": None}
 
     def record_worksheet(self, rid, student, lesson, result):
         ws = lesson["worksheet"]
@@ -97,6 +100,30 @@ class Store:
                             "summary_th": f"{ws['title_th']}: ถูก {result['score']}/{result['total']}{extra_th}",
                             "summary_en": f"{ws['title_en']}: {result['score']}/{result['total']}{extra_en}",
                             "needs_teacher": False})
+
+    # ---- teacher replies to flagged questions (D5) -------------------------------------
+    def flagged_question(self, qid):
+        with self.lock:
+            return self.flagged.get(qid)
+
+    def record_reply(self, qid, answer_th, answer_en, audio_url):
+        """Store the teacher's reply and mark the feed item answered. Returns False for an unknown id."""
+        with self.lock:
+            q = self.flagged.get(qid)
+            if q is None:
+                return False
+            q["reply"] = {"question_id": qid, "question": q["question"], "answer_th": answer_th,
+                          "answer_en": answer_en, "audio_url": audio_url, "time": now_iso()}
+            for e in self.feed:
+                if e["id"] == qid:
+                    e.update(needs_teacher=False, answered=True, reply_th=answer_th, reply_en=answer_en)
+            return True
+
+    def replies(self, student_id):
+        with self.lock:
+            out = [dict(q["reply"]) for q in self.flagged.values()
+                   if q["student_id"] == student_id and q["reply"]]
+        return sorted(out, key=lambda r: r["time"], reverse=True)
 
     # ---- dashboard ---------------------------------------------------------------------
     def dashboard(self) -> dict:

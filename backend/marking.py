@@ -183,6 +183,8 @@ def classify(p: Union[Problem, Equation], child: Optional[int]) -> str:
             ones = p.a % 10 + p.b % 10
             if ones >= 10 and (child == c - 10 or str(child) == f"{p.a // 10 + p.b // 10}{ones}"):
                 return "forgot_carry"
+            if c >= 10 and str(child) == str(c)[::-1]:
+                return "swapped_digits"  # before wrong_operation: 55 + 36 -> 19 is more likely reversed
             if child == p.a - p.b:
                 return "wrong_operation"
         else:
@@ -381,6 +383,47 @@ def mark_item(n: int, question: str, child_answer: Optional[str]) -> dict:
     return {"n": n, "question": str(p), "child_answer": None if child is None else str(child),
             "correct_answer": str(p.answer), "correct": err == "none", "error_type": err,
             "explanation_th": th, "explanation_en": en}
+
+
+ERROR_TYPES = ["forgot_carry", "forgot_borrow", "off_by_one", "swapped_digits", "wrong_operation",
+               "times_table", "sign_error", "blank", "other"]
+
+
+def speech_summary(score: int, total: int) -> str:
+    """The spoken opening of worksheet feedback (few variants, so it can be cached)."""
+    return "เก่งมาก ถูกทุกข้อเลย" if total and score == total else f"เก่งมาก ถูก {score} ข้อจาก {total} ข้อ"
+
+
+def speech_segments(score: int, total: int, items: list) -> list:
+    """What the box says about a marked worksheet: summary, then the first mistake explained."""
+    segs = [speech_summary(score, total)]
+    first = next((i for i in items if not i["correct"]), None)
+    if first:
+        segs += [f"ข้อ {first['n']}", first["explanation_th"]]
+    return segs
+
+
+def all_speech_for(worksheet: dict) -> list:
+    """The sentences speech_segments() can produce for this worksheet, for the TTS cache.
+
+    Explanations depend on the question and the kind of mistake (plus, for ÷, whether the
+    child subtracted), not on the exact wrong answer, so this list is small."""
+    out = [speech_summary(k, len(worksheet["items"])) for k in range(len(worksheet["items"]) + 1)]
+    for item in worksheet["items"]:
+        if item.get("type") == "choice":  # D6: one wrong-choice and one blank explanation each
+            out.append(f"ข้อ {item['n']}")
+            keys = [o["key"] for o in item["options"]]
+            wrong = next(k for k in keys if k != item["answer"])
+            out += [mark_choice(item, wrong)["explanation_th"], mark_choice(item, None)["explanation_th"]]
+            continue
+        p = parse_question(item["question"])
+        if p is None:
+            continue
+        out.append(f"ข้อ {item['n']}")
+        out += [explain(p, e)[0] for e in ERROR_TYPES]
+        if isinstance(p, Problem) and p.op == "÷":
+            out.append(explain(p, "wrong_operation", p.a - p.b)[0])
+    return [t for t in out if t]
 
 
 # ---- multiple choice (D6) ----------------------------------------------------------------
