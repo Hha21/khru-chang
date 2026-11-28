@@ -162,11 +162,11 @@ Response:
 - Optional (D5): `answered` (default `false`), `reply_th`, `reply_en` (`null` until answered). Once the teacher replies through `POST /api/teacher/reply`, the flagged item has `needs_teacher: false`, `answered: true` and the reply text.
 
 ### `POST /api/teacher/reply`
-Request (JSON). `question_id` is the `id` from `/api/ask` (the same as the flagged feed item's `id`); `answer_en` is optional.
+Request (JSON). `question_id` is the `id` from `/api/ask` (the same as the flagged feed item's `id`); `answer_en` is optional. The teacher may type in Thai **or** English (D5, no translation): the dashboard sends Thai text as `answer_th`, and English-only text as both `answer_th` and `answer_en`, so the child sees it as typed.
 ```json
 {"question_id": "a_7f3c", "answer_th": "ช้างกินหญ้า ใบไม้ และผลไม้จ้ะ", "answer_en": "Elephants eat grass, leaves and fruit."}
 ```
-Response: `{"ok": true}`. It marks the feed item answered, sets the box mood to `happy`, and makes spoken Thai for the reply (mock: the chime).
+Response: `{"ok": true}`. It marks the feed item answered, sets the box mood to `happy`, and makes spoken Thai for the reply (mock: the chime) **only if `answer_th` contains Thai characters** (U+0E00–U+0E7F); otherwise `audio_url` is `null` and the kid app hides ▶.
 - `404` `question_not_found` if the id isn't a flagged question (unknown, in scope, or cleared by `/api/reset`). `400` `empty_answer` if `answer_th` is blank.
 - Replying again to the same question replaces the earlier reply (new `time` and `audio_url`).
 

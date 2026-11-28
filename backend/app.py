@@ -158,8 +158,10 @@ def teacher_reply(req: TeacherReplyRequest):
     if not req.answer_th.strip():
         fail(400, "empty_answer", "The reply is empty", "ยังไม่ได้พิมพ์คำตอบ")
     rid = "a_" + secrets.token_hex(3)  # same id shape as /api/ask, so /audio serves it
-    store.record_reply(req.question_id, req.answer_th.strip(), (req.answer_en or "").strip() or None,
-                       speak(req.answer_th.strip(), rid))
+    text = req.answer_th.strip()
+    has_thai = any("\u0e00" <= ch <= "\u0e7f" for ch in text)  # the Thai voice can't read English
+    store.record_reply(req.question_id, text, (req.answer_en or "").strip() or None,
+                       speak(text, rid) if has_thai else None)
     store.set_box("happy", store.lesson_line(q["lesson"]), "ครูตอบแล้ว!")
     return {"ok": True}
 

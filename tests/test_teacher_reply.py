@@ -43,6 +43,18 @@ def test_reply_flow():
     assert client.get("/api/box").json()["mood"] == "happy"
 
 
+def test_english_only_reply_has_no_audio():
+    client.post("/api/reset")
+    a = ask("elephant food?")
+    r = client.post("/api/teacher/reply", json={"question_id": a["id"], "answer_th": "Grass and fruit!",
+                                                "answer_en": "Grass and fruit!"})
+    assert r.status_code == 200
+    rep = client.get("/api/replies", params={"student_id": "s01"}).json()[0]
+    assert rep["answer_th"] == rep["answer_en"] == "Grass and fruit!" and rep["audio_url"] is None
+    item = client.get("/api/dashboard").json()["feed"][0]
+    assert item["answered"] and item["reply_en"] == "Grass and fruit!"
+
+
 def test_reply_unknown_or_in_scope_id_is_404():
     client.post("/api/reset")
     r = client.post("/api/teacher/reply", json={"question_id": "a_nope00", "answer_th": "x"})
