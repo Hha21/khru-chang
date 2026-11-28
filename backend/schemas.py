@@ -3,7 +3,8 @@ from typing import List, Literal, Optional
 
 from pydantic import BaseModel
 
-Mood = Literal["idle", "listening", "thinking", "happy", "encouraging"]
+Mood = Literal["idle", "listening", "thinking", "happy", "encouraging", "celebrate"]  # celebrate: D11
+HomeLang = Literal["th", "ms", "my", "en"]  # D8
 Subject = Literal["math", "science", "thai", "english"]
 ErrorType = Literal["none", "forgot_carry", "forgot_borrow", "off_by_one", "swapped_digits",
                     "wrong_operation", "times_table", "sign_error", "blank", "other", "wrong_choice"]
@@ -24,6 +25,7 @@ class Student(BaseModel):
     name_en: str
     grade: int
     avatar: str
+    home_lang: HomeLang = "th"  # D8
 
 
 class LessonSummary(BaseModel):
@@ -76,7 +78,7 @@ class Lesson(BaseModel):
 
 class AskRequest(BaseModel):
     student_id: str
-    lesson_id: str
+    lesson_id: Optional[str] = None  # D7: null = ask anything (no lesson)
     question: str
 
 
@@ -88,6 +90,10 @@ class AskResponse(BaseModel):
     audio_url: Optional[str]
     mood: Mood
     seconds: float
+    source: Literal["lesson", "encyclopedia", "none"] = "lesson"  # D7
+    source_title: Optional[str] = None                            # D7: the Wikipedia article
+    home_lang: HomeLang = "th"                                    # D8
+    answer_home: Optional[str] = None                             # D8
 
 
 class MarkedItem(BaseModel):
@@ -101,6 +107,7 @@ class MarkedItem(BaseModel):
     error_type: ErrorType
     explanation_th: Optional[str]
     explanation_en: Optional[str]
+    explanation_home: Optional[str] = None  # D8
 
 
 class WorksheetResponse(BaseModel):
@@ -111,6 +118,8 @@ class WorksheetResponse(BaseModel):
     total: int
     feedback_th: str
     feedback_en: str
+    home_lang: HomeLang = "th"            # D8
+    feedback_home: Optional[str] = None   # D8
     audio_url: Optional[str]
     mood: Mood
     seconds: float
@@ -132,6 +141,7 @@ class DashboardStudent(BaseModel):
     score: int
     total: int
     stuck_on: List[Skill]
+    mastered: List[Skill] = []  # D9
     last_active: Optional[str]
 
 
@@ -179,3 +189,67 @@ class Reply(BaseModel):
 
 class Ok(BaseModel):
     ok: bool
+
+
+# ---- D9 practice to mastery --------------------------------------------------------------
+class PracticeRequest(BaseModel):
+    student_id: str
+    lesson_id: str
+
+
+class PracticeItem(BaseModel):
+    n: int
+    question: str
+
+
+class PracticeStart(BaseModel):
+    id: str
+    skill: str
+    label_th: str
+    label_en: str
+    intro_th: str
+    intro_en: str
+    intro_home: Optional[str] = None
+    items: List[PracticeItem]
+    audio_url: Optional[str]
+
+
+class PracticeAnswerRequest(BaseModel):
+    n: int
+    answer: str
+
+
+class PracticeAnswer(BaseModel):
+    n: int
+    question: str
+    child_answer: Optional[str]
+    correct_answer: str
+    correct: bool
+    error_type: ErrorType
+    explanation_th: Optional[str]
+    explanation_en: Optional[str]
+    explanation_home: Optional[str] = None
+    streak: int
+    done: bool
+    mastered: bool
+    mood: Mood
+    audio_url: Optional[str]
+
+
+# ---- D10 teacher's briefing --------------------------------------------------------------
+class BriefingGroup(BaseModel):
+    skill: str
+    label_th: str
+    label_en: str
+    students: List[str]
+    suggestion_th: str
+    suggestion_en: str
+
+
+class Briefing(BaseModel):
+    text_th: str
+    text_en: str
+    groups: List[BriefingGroup]
+    questions_waiting: int
+    source: Literal["llm", "template"]
+    generated_at: str

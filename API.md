@@ -35,7 +35,7 @@ This file is the boundary between the two halves of the project. If something he
   {"detail": {"code": "student_not_found", "message_en": "Unknown student", "message_th": "ไม่พบชื่อนักเรียน"}}
   ```
   Requests that don't match the schema return FastAPI's standard 422 (`{"detail": [ ... ]}`).
-- **`mood`** is always one of `idle | listening | thinking | happy | encouraging`. The box shows it on OLED A, and the frontend can show the same elephant.
+- **`mood`** is always one of `idle | listening | thinking | happy | encouraging | celebrate` (`celebrate` added by D11). The box shows it on OLED A, and the frontend can show the same elephant.
 
 ## 3. Endpoints
 
@@ -201,6 +201,57 @@ No body. Returns `{"ok": true}`. Clears attempts, the feed and teacher replies, 
 ### `GET /audio/{id}.wav`
 Mono 16-bit WAV. **Browser autoplay:** phones block `audio.play()` unless it follows a tap. Either play inside the tap handler (create and `play()` an `Audio` element on the first tap to unlock it), or show a big ▶ button.
 
+### Afternoon additions (D7–D11)
+
+All additive: existing fields keep their meaning, so current frontends keep working.
+
+#### D7 Ask anything: `POST /api/ask` answers from offline Thai Wikipedia
+- `lesson_id` may be `null`: "ask anything", with no lesson.
+- New response fields: `source` (`"lesson"`, `"encyclopedia"` or `"none"`) and `source_title` (the Wikipedia article title for `"encyclopedia"`, otherwise `null`).
+- Order: the lesson first (`in_scope: true`, `source: "lesson"`). If the lesson doesn't cover it, the box looks it up in Thai Wikipedia (an offline copy on the box). If it finds it: `in_scope: false`, `source: "encyclopedia"`, the answer is grounded in the article, and the teacher feed gets a normal `ask` entry ("Answered from Wikipedia: …", `needs_teacher: false`). If neither has it: `source: "none"`, "ask your teacher", and a `flagged` feed entry, exactly as before (D5).
+- The kid app can show a small "📖 วิกิพีเดีย: ช้างเอเชีย" chip under encyclopedia answers.
+- Mock: a question containing "ไดโนเสาร์" or "dinosaur" is answered from the encyclopedia (title "ไดโนเสาร์"). "ช้าง"/"elephant" stays out of scope, as before.
+
+#### D8 Home language
+- `content/students.json` entries may have `home_lang`: `"th"` (default), `"ms"` (Malay, for Patani-Malay-speaking children in the Deep South), `"my"` (Burmese, for migrant children) or `"en"`. `GET /api/students` returns it (default `"th"`).
+- Every response written for a child whose `home_lang` isn't `"th"` adds `home_lang` and a home-language copy of each child-facing Thai text. The copy is `null` when `home_lang` is `"th"`, or when the translation failed its check (code verifies every number in the Thai survives the translation):
+  - `/api/ask`: `answer_home`
+  - `/api/worksheet`: `feedback_home`, and `explanation_home` on each item
+  - practice (D9): `intro_home`, and `explanation_home` on each answer
+- Audio stays Thai only. Show the home-language text under the Thai, e.g. with a small "မြန်မာ" or "Melayu" label.
+
+#### D9 Practice to mastery
+`POST /api/practice` with `{"student_id": "s01", "lesson_id": "p2-math-add-carry"}` (maths lessons only) returns 3 new questions aimed at the child's latest mistake in that lesson. If the child has no mistakes yet, it returns slightly harder questions on the lesson's first skill:
+```json
+{"id": "p_4c1a", "skill": "carrying", "label_th": "การทด", "label_en": "carrying in addition",
+ "intro_th": "มาฝึกการทดกันอีก 3 ข้อนะ", "intro_en": "Let's practise carrying with 3 more.", "intro_home": null,
+ "items": [{"n": 1, "question": "36 + 47"}, {"n": 2, "question": "58 + 25"}, {"n": 3, "question": "19 + 64"}],
+ "audio_url": "/audio/p_4c1a.wav"}
+```
+`POST /api/practice/{id}/answer` with `{"n": 1, "answer": "83"}` (typed by the child) returns a marked item, like a `/api/worksheet` item, plus progress:
+```json
+{"n": 1, "question": "36 + 47", "child_answer": "83", "correct_answer": "83", "correct": true, "error_type": "none",
+ "explanation_th": null, "explanation_en": null, "explanation_home": null,
+ "streak": 1, "done": false, "mastered": false, "mood": "happy", "audio_url": null}
+```
+- `streak` counts correct answers in a row for that skill. `mastered` becomes `true` at 3 in a row, and then `mood` is `"celebrate"`. `done` is `true` after the third item.
+- A wrong answer gets the usual explanation and its audio.
+- Errors: `404 practice_not_found`, `400 not_maths` (a lesson without maths items), `400 bad_item`.
+- `GET /api/dashboard` students gain `mastered`: a list of `{skill, label_th, label_en}`.
+
+#### D10 Teacher's briefing: `GET /api/briefing`
+A short note for the multi-grade teacher, written by the small model from the box's own data. Code checks that every name and number in it is real; if the check fails, a template is used instead.
+```json
+{"text_th": "…", "text_en": "Fah, Ton and Mew all forgot to carry: try a 10-minute group with bundles of sticks. One question about dinosaurs is waiting for you.",
+ "groups": [{"skill": "carrying", "label_th": "การทด", "label_en": "carrying in addition", "students": ["s01", "s02", "s03"],
+             "suggestion_th": "…", "suggestion_en": "A 10-minute group with bundles of ten sticks."}],
+ "questions_waiting": 1, "source": "llm", "generated_at": "2026-11-28T14:40:00+00:00"}
+```
+`source` is `"llm"` or `"template"`. It takes about 3–6 s on the box, so show a spinner. The mock returns a canned briefing from the current dashboard data.
+
+#### D11 Celebrate
+`mood` gains `"celebrate"`: 5/5 on a worksheet, or `mastered` in practice. The box raises the elephant's trunk with stars. The kid app may play a cheer. Unknown moods should fall back to `idle`, as the kid app already does.
+
 ## 4. Lesson pack format (`content/lessons/*.json`, written by Patrick)
 
 One file per lesson. The backend loads every file at startup.
@@ -248,6 +299,8 @@ One file per lesson. The backend loads every file at startup.
 [{"id": "s01", "name": "ฟ้า", "name_en": "Fah", "grade": 2, "avatar": "🐘"}]
 ```
 Use made-up names only. Mix grades (e.g. ป.2, ป.4, ป.5) so the demo shows a multi-grade room.
+
+Optional `home_lang`: `"th"` (default), `"ms"`, `"my"` or `"en"` (D8). Include at least one `ms` and one `my` child so the demo shows it.
 
 ## 6. Paper worksheet rules (so the model can read them)
 
@@ -297,3 +350,8 @@ Run the tests with `pytest` (they cover the marking rules and the lesson-pack ch
 | D4 | 2026-11-28 | Patrick | Patrick's work lands through PRs. After testing and Patrick's QC, either side may merge. | Decided |
 | D5 | 2026-11-28 | Patrick | Teacher replies to flagged questions: the dashboard sends `POST /api/teacher/reply`, the kid app polls `GET /api/replies` and shows the answer under the question with ▶ audio (no autoplay). Additive only: two new endpoints and optional feed fields `answered`, `reply_th`, `reply_en`; nothing renamed or removed. Lives in `app.py`/`store.py` so mock and real mode share it. | Decided by Patrick; **Harry to review** (PR) |
 | D6 | 2026-11-28 | Patrick | Marked worksheets for science, Thai and English through **multiple choice**, keeping "code marks, never the LLM": the reader reports which option key the child marked, `marking.py` compares it with `answer`, and a wrong choice's explanation names the right option and quotes the item's `evidence_*` sentence from the lesson. Additive only: optional item fields `type`, `question_th`, `question_en`, `options` (§3, §4), new `error_type` `wrong_choice`, paper rule in §6. | Decided by Patrick; **Harry to review** (PR) |
+| D7 | 2026-11-28 | Harry | Ask anything: `/api/ask` falls back to an offline Thai Wikipedia (Kiwix `wikipedia_th_all_mini`, 599 MB, on the box) when the lesson doesn't cover a question; `lesson_id` may be `null`; new fields `source`, `source_title`. | Decided by Harry; Patrick to build the UI |
+| D8 | 2026-11-28 | Harry | Home language: optional `home_lang` (`th`/`ms`/`my`/`en`) on students; responses add `*_home` copies of child-facing text, number-checked by code; audio stays Thai. | Decided by Harry; Patrick to build the UI |
+| D9 | 2026-11-28 | Harry | Practice to mastery: `POST /api/practice`, `POST /api/practice/{id}/answer`; 3 code-generated questions aimed at the child's latest mistake; mastered at 3 in a row; dashboard `mastered`. | Decided by Harry; Patrick to build the UI |
+| D10 | 2026-11-28 | Harry | Teacher's briefing: `GET /api/briefing`, LLM-written, names and numbers checked by code, template fallback. | Decided by Harry; Patrick to build the UI |
+| D11 | 2026-11-28 | Harry | `mood: "celebrate"` for 5/5 and mastery. | Decided by Harry |

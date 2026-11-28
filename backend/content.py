@@ -10,7 +10,7 @@ CONTENT = ROOT / "content"
 
 def load_students() -> dict:
     students = json.loads((CONTENT / "students.json").read_text(encoding="utf-8"))
-    return {s["id"]: s for s in students}
+    return {s["id"]: {"home_lang": "th", **s} for s in students}  # D8: home_lang defaults to Thai
 
 
 def load_lessons() -> dict:
