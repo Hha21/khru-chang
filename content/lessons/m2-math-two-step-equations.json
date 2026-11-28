@@ -1,0 +1,73 @@
+{
+  "id": "m2-math-two-step-equations",
+  "grade": 8,
+  "subject": "math",
+  "title_th": "การแก้สมการสองขั้นตอน",
+  "title_en": "Solving two-step equations",
+  "text_th": "สมการสองขั้นตอน คือ สมการที่มีทั้งการคูณ x และการบวกหรือลบตัวเลข เช่น 3x + 5 = 20 เราแก้ทีละขั้น ขั้นแรก ย้ายตัวเลขที่บวกหรือลบอยู่ไปอีกข้างหนึ่ง เมื่อย้ายข้างต้องเปลี่ยนเครื่องหมาย บวกเป็นลบ ลบเป็นบวก ได้ 3x = 20 - 5 = 15 ขั้นที่สอง เอาตัวเลขที่คูณ x อยู่ไปหารทั้งสองข้าง ได้ x = 15 ÷ 3 = 5 อีกตัวอย่าง 2x - 7 = 9 ย้าย -7 ไปข้างขวา กลายเป็น +7 ได้ 2x = 9 + 7 = 16 แล้วหารด้วย 2 ได้ x = 8 ข้อผิดพลาดที่พบบ่อย คือ ลืมเปลี่ยนเครื่องหมายตอนย้ายข้าง เช่น เขียนว่า 3x = 20 + 5 และลืมหารในขั้นสุดท้าย ตรวจคำตอบโดยแทน x = 5 ลงไป 3 × 5 + 5 = 20 เท่ากับข้างขวา จึงถูกต้อง",
+  "text_en": "A two-step equation has x multiplied by a number and a number added or taken away, for example 3x + 5 = 20. Solve it one step at a time. Step one: move the number that is added or taken away to the other side. When a term moves across the equals sign, its sign changes: plus becomes minus, minus becomes plus. That gives 3x = 20 - 5 = 15. Step two: divide both sides by the number multiplying x: x = 15 ÷ 3 = 5. Another example: 2x - 7 = 9. Move -7 to the right, where it becomes +7: 2x = 9 + 7 = 16, then divide by 2: x = 8. Common mistakes are forgetting to change the sign when moving a term, for example writing 3x = 20 + 5, and forgetting to divide at the end. Check by putting x = 5 back in: 3 × 5 + 5 = 20, the same as the right side, so it is right.",
+  "suggested_questions": [
+    {
+      "th": "ทำไมย้ายข้างต้องเปลี่ยนเครื่องหมาย",
+      "en": "Why does the sign change when a term moves across?"
+    },
+    {
+      "th": "ต้องย้ายตัวเลขก่อน หรือหารก่อน",
+      "en": "Do I move the number first or divide first?"
+    },
+    {
+      "th": "ตรวจคำตอบอย่างไร",
+      "en": "How do I check the answer?"
+    }
+  ],
+  "skills": [
+    {
+      "id": "two-step-eq",
+      "label_th": "สมการสองขั้นตอน",
+      "label_en": "two-step equations"
+    }
+  ],
+  "worksheet": {
+    "id": "ws-m2-eq-1",
+    "title_th": "ใบงานที่ 8 สมการสองขั้นตอน",
+    "title_en": "Worksheet 8: two-step equations",
+    "items": [
+      {
+        "n": 1,
+        "question": "3x + 5 = 20",
+        "answer": "5",
+        "skill": "two-step-eq"
+      },
+      {
+        "n": 2,
+        "question": "2x + 3 = 11",
+        "answer": "4",
+        "skill": "two-step-eq"
+      },
+      {
+        "n": 3,
+        "question": "2x - 7 = 9",
+        "answer": "8",
+        "skill": "two-step-eq"
+      },
+      {
+        "n": 4,
+        "question": "5x - 4 = 21",
+        "answer": "5",
+        "skill": "two-step-eq"
+      },
+      {
+        "n": 5,
+        "question": "7 - 2x = 1",
+        "answer": "3",
+        "skill": "two-step-eq"
+      },
+      {
+        "n": 6,
+        "question": "4x + 6 = -10",
+        "answer": "-4",
+        "skill": "two-step-eq"
+      }
+    ]
+  }
+}
