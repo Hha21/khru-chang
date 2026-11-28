@@ -21,7 +21,7 @@ uv run --python 3.10 --with pillow --with qrcode --with numpy --with opencv-pyth
 cd video && npm install && npm run render
 
 # 3. publish
-ffmpeg -i out/khru-chang.mp4 -c:v libx264 -crf 21 -pix_fmt yuv420p -c:a aac -b:a 160k -movflags +faststart ../docs/video/khru-chang.mp4
+ffmpeg -i out/khru-chang.mp4 -c:v libx264 -preset slow -crf 26 -tune animation -pix_fmt yuv420p -c:a aac -b:a 96k -movflags +faststart ../docs/video/khru-chang.mp4   # about 7 MB: under GitHub's 10 MB video upload limit
 ```
 
 The "What's inside" scene plays `public/explode.mp4`, the Blender explode animation from `tools/khru_chang_model/render_assembly.py` (`anim` mode). Its 72 RGBA frames are flattened onto cream and played at 12 fps, with the first and last frames held:
