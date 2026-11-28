@@ -1,13 +1,13 @@
 # Khru Chang product video (Remotion)
 
-The 90-second video in [`docs/video/`](../docs/video/), made with [Remotion](https://www.remotion.dev/) 4.0.532.
+The 93-second video in [`docs/video/`](../docs/video/), made with [Remotion](https://www.remotion.dev/) 4.0.532.
 
 Everything in it comes from the project:
 
 - the OLED frames are drawn by `backend/display.py`
 - the strip and box overlay come from `backend/boxes.py` running on the real hand-drawn photo
 - the marking result, the Thai voice and the Wikipedia answer were recorded from the live Jetson
-- the renders, screenshots and assembly stills are from `docs/`
+- the renders, screenshots, assembly stills and real photos of the prototype (`real-setup.jpg`, `oled-closeup.jpg`) are from `docs/`
 
 ## Rebuild
 
@@ -24,4 +24,12 @@ cd video && npm install && npm run render
 ffmpeg -i out/khru-chang.mp4 -c:v libx264 -crf 21 -pix_fmt yuv420p -c:a aac -b:a 160k -movflags +faststart ../docs/video/khru-chang.mp4
 ```
 
-The "What's inside" scene uses the Blender assembly stills. Once `public/explode.mp4` (the Blender explode animation) exists, set `HAS_EXPLODE = true` in `src/explode.ts` to play it instead.
+The "What's inside" scene plays `public/explode.mp4`, the Blender explode animation from `tools/khru_chang_model/render_assembly.py` (`anim` mode). Its 72 RGBA frames are flattened onto cream and played at 12 fps, with the first and last frames held:
+
+```bash
+ffmpeg -f lavfi -i color=c=0xF7F0E1:s=1280x720:r=12 -framerate 12 -i frames/f_%04d.png \
+  -filter_complex "[0][1]overlay=shortest=1,tpad=start_mode=clone:start_duration=0.6:stop_mode=clone:stop_duration=2,fps=30,format=yuv420p" \
+  -c:v libx264 -crf 18 -an public/explode.mp4
+```
+
+Set `HAS_EXPLODE = false` in `src/explode.ts` to fall back to a crossfade between the assembled and exploded stills.

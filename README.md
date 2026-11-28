@@ -8,11 +8,11 @@
 
 *Concept render. The prototype is a bare Jetson dev kit with two OLEDs (see [Hardware](#hardware)).*
 
-### Video (90 s)
+### Video
 
-[![Khru Chang in 90 seconds: click to watch](docs/video/preview.gif)](docs/video/khru-chang.mp4)
+[![Khru Chang in 93 seconds: click to watch](docs/video/preview.gif)](docs/video/khru-chang.mp4)
 
-**[Watch the video (MP4, 90 s)](docs/video/khru-chang.mp4).** Everything in it comes from the project: the box's real OLED frames, a real hand-drawn worksheet marked on the Jetson with the box's own Thai voice, the coding game, offline Wikipedia, the teacher dashboard and the family view. Built with [Remotion](https://www.remotion.dev/) in [`video/`](video/).
+**[Watch the video (MP4, 93 s)](docs/video/khru-chang.mp4).** Everything in it comes from the project: the box's real OLED frames, the Blender assembly, real photos of the prototype, a real hand-drawn worksheet marked on the Jetson with the box's own Thai voice, the coding game, offline Wikipedia, the teacher dashboard and the family view. Built with [Remotion](https://www.remotion.dev/) in [`video/`](video/).
 
 A Jetson box at the school runs its own WiFi. Children use any cheap phone to ask about today's lesson, to photograph their paper maths worksheets and to tap their answers to multiple-choice ones; the box marks the work and explains mistakes in simple spoken Thai, and the teacher sees who is stuck on what. Nothing leaves the school.
 

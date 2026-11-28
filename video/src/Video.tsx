@@ -135,7 +135,7 @@ const Stat: React.FC<{n: string; label: string; delay: number; color: string}> =
 );
 
 const Problem: React.FC = () => (
-  <Scene dur={210}>
+  <Scene dur={180}>
     <div style={{position: 'absolute', left: 140, top: 100}}>
       <Title k="The problem" t="Thailand's small schools are short of teachers" w={1600} />
     </div>
@@ -150,9 +150,9 @@ const Problem: React.FC = () => (
 
 const Meet: React.FC = () => {
   const f = useCurrentFrame();
-  const z = interpolate(f, [0, 270], [1.02, 1.12]);
+  const z = interpolate(f, [0, 240], [1.02, 1.12]);
   return (
-    <Scene dur={270}>
+    <Scene dur={240}>
       <AbsoluteFill style={{overflow: 'hidden'}}>
         <Img src={staticFile('render-hero-elephant-1920x1080.jpg')} style={{width: '100%', height: '100%', objectFit: 'cover', transform: `scale(${z})`, transformOrigin: '70% 50%'}} />
         <AbsoluteFill style={{background: 'linear-gradient(90deg, rgba(246,238,220,0.97) 0%, rgba(246,238,220,0.9) 36%, rgba(246,238,220,0) 62%)'}} />
@@ -180,31 +180,30 @@ const Inside: React.FC = () => {
   ];
   return (
     <Scene dur={210}>
-      {HAS_EXPLODE ? (
-        <AbsoluteFill><OffthreadVideo src={staticFile('explode.mp4')} muted style={{width: '100%', height: '100%', objectFit: 'cover'}} /></AbsoluteFill>
-      ) : (
-        <Pop x={-60} y={0} style={{position: 'absolute', left: 110, top: 240}}>
-          <div style={{width: 1200, height: 675, borderRadius: 34, overflow: 'hidden', border: `6px solid ${C.ink}`, boxShadow: `0 14px 0 ${C.sand}`, position: 'relative'}}>
-            <Img src={staticFile('assembly-assembled.jpg')} style={{position: 'absolute', width: '100%', height: '100%', objectFit: 'cover', transform: `scale(${z})`}} />
-            <Img src={staticFile('assembly-exploded.jpg')} style={{position: 'absolute', width: '100%', height: '100%', objectFit: 'cover', opacity: mix, transform: `scale(${z})`}} />
-          </div>
-        </Pop>
-      )}
+      <Pop x={-60} y={0} style={{position: 'absolute', left: 110, top: 240}}>
+        <div style={{width: 1200, height: 675, borderRadius: 34, overflow: 'hidden', border: `6px solid ${C.ink}`, boxShadow: `0 14px 0 ${C.sand}`, position: 'relative', background: '#F7F0E1'}}>
+          {HAS_EXPLODE ? (
+            <OffthreadVideo src={staticFile('explode.mp4')} muted style={{position: 'absolute', width: '100%', height: '100%', objectFit: 'cover'}} />
+          ) : (
+            <>
+              <Img src={staticFile('assembly-assembled.jpg')} style={{position: 'absolute', width: '100%', height: '100%', objectFit: 'cover', transform: `scale(${z})`}} />
+              <Img src={staticFile('assembly-exploded.jpg')} style={{position: 'absolute', width: '100%', height: '100%', objectFit: 'cover', opacity: mix, transform: `scale(${z})`}} />
+            </>
+          )}
+        </div>
+      </Pop>
       <div style={{position: 'absolute', left: 110, top: 70}}>
         <Pop><Kicker>What's inside</Kicker></Pop>
         <Pop delay={6}><div style={{fontWeight: 900, fontSize: 70, marginTop: 6}}>Printable parts, one small board</div></Pop>
       </div>
-      {!HAS_EXPLODE && (
-        <div style={{position: 'absolute', left: 1380, top: 300, width: 470}}>
-          {parts.map(([t, c], i) => (
-            <Pop key={t} delay={100 + i * 10} x={50} y={0} style={{display: 'flex', alignItems: 'center', gap: 18, marginBottom: 34}}>
-              <div style={{width: 34, height: 34, borderRadius: 17, background: c, border: `4px solid ${C.ink}`, flexShrink: 0}} />
-              <div style={{fontSize: 34, fontWeight: 700, lineHeight: 1.25}}>{t}</div>
-            </Pop>
-          ))}
-        </div>
-      )}
-      {HAS_EXPLODE && <Sub en="3D-printed shell, ears and base · two OLED screens · Jetson Orin Nano Super (8 GB, 7–25 W) · a few screws" delay={40} />}
+      <div style={{position: 'absolute', left: 1380, top: 300, width: 470}}>
+        {parts.map(([t, c], i) => (
+          <Pop key={t} delay={(HAS_EXPLODE ? 110 : 100) + i * 10} x={50} y={0} style={{display: 'flex', alignItems: 'center', gap: 18, marginBottom: 34}}>
+            <div style={{width: 34, height: 34, borderRadius: 17, background: c, border: `4px solid ${C.ink}`, flexShrink: 0}} />
+            <div style={{fontSize: 34, fontWeight: 700, lineHeight: 1.25}}>{t}</div>
+          </Pop>
+        ))}
+      </div>
     </Scene>
   );
 };
@@ -283,6 +282,26 @@ const Result: React.FC = () => {
         <Oled frames={['thinking-0', 'thinking-1', 'encouraging-0', 'encouraging-1']} every={36} w={500} />
         <div style={{textAlign: 'center', marginTop: 24, fontSize: 30, color: C.mute}}>the box's own screen</div>
       </Pop>
+      <div style={{position: 'absolute', left: 130, top: 680, display: 'flex', gap: 22}}>
+        {((ws.items || []) as any[]).map((it: any, i: number) => {
+          const blank = !it.child_answer;
+          const wrong = i === 0;
+          const col = blank ? C.tur : wrong ? C.terra : C.leaf;
+          return (
+            <Pop key={i} delay={50 + i * 8} y={40}>
+              <div style={{width: 318, height: 128, borderRadius: 26, border: `5px solid ${C.ink}`, background: C.paper, boxShadow: `0 8px 0 ${C.sand}`,
+                display: 'flex', alignItems: 'center', gap: 16, padding: '0 22px'}}>
+                <div style={{width: 58, height: 58, borderRadius: 29, background: col, color: C.paper, fontWeight: 900, fontSize: 34,
+                  display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0}}>{blank ? '?' : wrong ? '✗' : '✓'}</div>
+                <div>
+                  <div style={{fontWeight: 700, fontSize: 30, whiteSpace: 'nowrap'}}>{it.question} = {blank ? '▢' : it.child_answer}</div>
+                  <div style={{fontSize: 24, color: col, fontWeight: 700, whiteSpace: 'nowrap'}}>{blank ? 'blank: no ink' : wrong ? 'forgot to carry' : 'correct'}</div>
+                </div>
+              </div>
+            </Pop>
+          );
+        })}
+      </div>
       <Sub th={phase2 ? q1.explanation_th : ws.feedback_th || 'เก่งมาก ถูก 3 ข้อจาก 5 ข้อ'}
            en={phase2 ? q1.explanation_en : (ws.feedback_en || 'Good work, 3 out of 5!') + '  (the box\'s real Thai voice)'} delay={phase2 ? 0 : 10} />
     </Scene>
@@ -351,7 +370,7 @@ const Dash: React.FC = () => (
 );
 
 const Family: React.FC = () => (
-  <More dur={270} k="For the family at home" t="Read aloud for grandparents" sub="In the Northeast nearly 1 child in 3 is raised by grandparents. One tap reads the report aloud, and a LINE message reaches parents in the city."
+  <More dur={260} k="For the family at home" t="Read aloud for grandparents" sub="In the Northeast nearly 1 child in 3 is raised by grandparents. One tap reads the report aloud, and a LINE message reaches parents in the city."
     audio="voice-family.wav" subs={['ช่วงนี้ต้น ทำใบงาน 1 ชุด เก่งเรื่องการทดแล้วค่ะ', 'Recently Ton did 1 worksheet and has mastered carrying. (the box reading Ton\'s family page)']}>
     <Pop x={60} y={0}><Phone src="x-4-family-ton.jpg" h={800} pos="top" /></Pop>
     <Pop delay={30} x={60} y={0}>
@@ -372,7 +391,7 @@ const Proof: React.FC = () => {
     ['0', 'internet needed: data stays in the school', C.ink],
   ];
   return (
-    <Scene dur={180}>
+    <Scene dur={165}>
       <div style={{position: 'absolute', left: 140, top: 80}}><Title k="Measured on the box" t="It works today" w={1500} /></div>
       <div style={{position: 'absolute', left: 140, top: 330, display: 'grid', gridTemplateColumns: 'repeat(3, 520px)', gap: 40}}>
         {tiles.map(([n, l, c], i) => (
@@ -385,6 +404,29 @@ const Proof: React.FC = () => {
         ))}
       </div>
       <div style={{position: 'absolute', left: 140, bottom: 36, fontSize: 24, color: C.mute}}>Maths sheets. Children's own handwriting not yet measured; the Thai still needs a native-speaker review.</div>
+    </Scene>
+  );
+};
+
+const Real: React.FC = () => {
+  const f = useCurrentFrame();
+  const z = interpolate(f, [0, 150], [1.0, 1.12]);
+  return (
+    <Scene dur={150}>
+      <div style={{position: 'absolute', left: 130, top: 190}}>
+        <Title k="The real thing" t="And this one runs today" th="เครื่องจริง ใช้งานได้วันนี้"
+          sub="The prototype: a bare Jetson dev kit, an OLED on four wires, and any phone on the box's WiFi." w={820} />
+      </div>
+      <Pop x={70} y={0} style={{position: 'absolute', left: 1080, top: 60}}>
+        <div style={{width: 700, height: 900, borderRadius: 34, overflow: 'hidden', border: `8px solid ${C.ink}`, boxShadow: `0 14px 0 ${C.sand}`, transform: 'rotate(1.5deg)'}}>
+          <Img src={staticFile('real-setup.jpg')} style={{width: '100%', height: '100%', objectFit: 'cover', transform: `scale(${z})`, transformOrigin: '45% 40%'}} />
+        </div>
+      </Pop>
+      <Pop delay={40} y={60} style={{position: 'absolute', left: 930, top: 700}}>
+        <div style={{width: 330, height: 330, borderRadius: 40, overflow: 'hidden', border: `7px solid ${C.ink}`, boxShadow: `0 12px 0 ${C.sand}, 0 0 0 10px ${C.tur}`, transform: 'rotate(-3deg)'}}>
+          <Img src={staticFile('oled-closeup.jpg')} style={{width: '100%', height: '100%', objectFit: 'cover'}} />
+        </div>
+      </Pop>
     </Scene>
   );
 };
@@ -402,8 +444,8 @@ const Close: React.FC = () => (
   </Scene>
 );
 
-const DUR = {hook: 150, problem: 210, meet: 270, inside: 210, photo: 120, boxes: 120, strip: 120, result: 420, practise: 150,
-  coding: 120, ask: 120, dash: 120, family: 270, proof: 180, close: 150};
+const DUR = {hook: 150, problem: 180, meet: 240, inside: 210, photo: 120, boxes: 120, strip: 120, result: 420, practise: 150,
+  coding: 120, ask: 120, dash: 120, family: 260, proof: 165, real: 150, close: 150};
 export const TOTAL = Object.values(DUR).reduce((a, b) => a + b, 0);
 
 export const KhruChang: React.FC = () => (
@@ -429,6 +471,7 @@ export const KhruChang: React.FC = () => (
       <Series.Sequence durationInFrames={DUR.dash}><Dash /></Series.Sequence>
       <Series.Sequence durationInFrames={DUR.family}><Family /></Series.Sequence>
       <Series.Sequence durationInFrames={DUR.proof}><Proof /></Series.Sequence>
+      <Series.Sequence durationInFrames={DUR.real}><Real /></Series.Sequence>
       <Series.Sequence durationInFrames={DUR.close}><Close /></Series.Sequence>
     </Series>
   </AbsoluteFill>
