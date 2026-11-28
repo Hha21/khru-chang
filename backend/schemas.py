@@ -6,7 +6,7 @@ from pydantic import BaseModel
 Mood = Literal["idle", "listening", "thinking", "happy", "encouraging"]
 Subject = Literal["math", "science", "thai", "english"]
 ErrorType = Literal["none", "forgot_carry", "forgot_borrow", "off_by_one", "swapped_digits",
-                    "wrong_operation", "blank", "other"]
+                    "wrong_operation", "times_table", "sign_error", "blank", "other"]
 
 
 class Health(BaseModel):

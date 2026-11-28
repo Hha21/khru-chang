@@ -10,6 +10,8 @@ ERROR_LABEL = {
     "off_by_one": ("คลาดไป 1", "off by one"),
     "swapped_digits": ("สลับหลัก", "swapped digits"),
     "wrong_operation": ("ใช้เครื่องหมายผิด", "wrong operation"),
+    "times_table": ("สูตรคูณผิด", "times table slip"),
+    "sign_error": ("เครื่องหมายบวกลบผิด", "sign slip"),
     "blank": ("ยังไม่ได้ตอบ", "left blank"),
     "other": ("ผิด", "mistake"),
 }
