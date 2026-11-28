@@ -151,6 +151,7 @@ Response:
 - Multiple-choice items (D6) add `"type": "choice"` and `question_en` (`question` is the Thai question). `child_answer` is the option key the child marked (`"ก"`…`"ง"`, or `null` if none, more than one, or unreadable), `correct_answer` is the right key, and `error_type` is `none`, `blank` or `wrong_choice`. A wrong choice's explanation names the right option and quotes one sentence of the lesson, e.g. `คำตอบที่ถูกคือ ข) ราก บทเรียนบอกว่า “พืชใช้รากดูดน้ำจากดิน” จ้ะ`. Maths items send `"type": "math"`.
 - `error_type` is one of `none | forgot_carry | forgot_borrow | off_by_one | swapped_digits | wrong_operation | times_table | sign_error | blank | other` (`times_table` and `sign_error` added by D2; `wrong_choice` added by D6).
 - `explanation_*` is `null` for correct items.
+- A lesson whose worksheet is all multiple choice returns `400 use_tap_answers` (Thai message asks the child to tap the answers in the app): circles are not read from photos (D14); send those answers to `POST /api/worksheet/answers`.
 
 ### `GET /api/dashboard`
 ```json

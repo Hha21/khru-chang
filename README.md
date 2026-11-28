@@ -25,7 +25,7 @@ TSIN x OpenAI Codex Hackathon, 28 Nov 2026 · Track: Smart Cities and Global Con
 | Part | Status |
 |---|---|
 | Ask, maths photo marking, practice, teacher dashboard, Thai voice, OLED face | **Real**: runs on the Jetson with the on-device model |
-| Multiple-choice worksheets (science, Thai, English) | **Real, answered by tapping** in the app; reading coloured-in circles from a photo was not reliable, so it is not used |
+| Multiple-choice worksheets (science, Thai, English) | **Real, answered by tapping** in the app; reading coloured-in circles from a photo was not reliable, so the photo endpoint refuses multiple-choice sheets (`400 use_tap_answers`) |
 | Screenshots in this README | **Mock** backend (`KC_MOCK=1`): placeholder answers, real marking code |
 | Elephant-shaped shell (renders) | **Concept**; the prototype is a bare dev kit with two small OLEDs |
 | Elephant coding game ([API.md D13](API.md#d13-elephant-coding-game-proposed-not-built)) | **Proposed, not built**: no endpoint or UI yet |
