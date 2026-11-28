@@ -216,6 +216,34 @@ input{caret-color:var(--terracotta)}
 .home-copy small{display:block;font-size:12px;font-weight:700;letter-spacing:.04em;color:var(--ink-3);text-transform:uppercase}
 .home-copy:lang(my){line-height:1.9}
 
+/* ---------- D9 practice ---------- */
+.dock .row-btns{margin-top:10px}
+.pr-intro{margin-top:4px}
+.pr-intro .bub{margin-bottom:12px}
+.pr-skill{display:block;font-size:14px;color:var(--leaf-deep)}
+.streak{display:flex;align-items:center;gap:10px;margin:4px 0 2px}
+.streak .dots{display:flex;gap:8px}
+.streak i{width:20px;height:20px;border-radius:50%;border:2px solid var(--ink);background:var(--paper-2);transition:background .3s var(--ease),transform .3s var(--ease)}
+.streak i.on{background:var(--leaf);transform:scale(1.08)}
+.streak small{font-size:15px;font-weight:700;color:var(--ink-2)}
+.pr-done .item{margin:0}
+.pr-q{margin-top:14px;background:var(--card);border:2px solid var(--ink);border-radius:24px 20px 26px 22px;padding:14px 16px 16px;box-shadow:var(--shadow)}
+.pr-n{font-size:14px;color:var(--ink-3);font-weight:700}
+.pr-expr{font-family:var(--mono);font-size:34px;font-weight:700;letter-spacing:.02em;text-align:center;margin:6px 0 12px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pr-in{display:flex;gap:8px;align-items:center}
+.pr-x{font-family:var(--mono);font-size:26px;font-weight:700;flex:none}
+.pr-minus{flex:none;width:52px;min-height:60px;border:2.5px solid var(--ink);border-radius:16px;background:var(--paper-2);font-size:30px;font-weight:700;line-height:1}
+.pr-minus:active{background:var(--paper-3)}
+.pr-in input{flex:1;min-width:0;min-height:60px;border:2.5px solid var(--ink);border-radius:16px;padding:0 14px;font-family:var(--mono);font-size:30px;font-weight:700;text-align:center;background:#fff}
+.pr-in button[type=submit]{width:64px;min-height:60px;border-radius:16px;border:2.5px solid var(--ink);background:var(--leaf);color:#fff;display:grid;place-items:center;flex:none;box-shadow:0 3px 0 var(--leaf-deep)}
+.pr-in button:disabled{background:var(--paper-3);color:var(--ink-3);border-color:var(--line);box-shadow:none}
+.pr-q .error-card{margin-top:10px}
+.pr-master{display:flex;align-items:center;gap:10px;margin-top:14px;padding:12px 14px;background:var(--turmeric-soft);border:2px solid var(--ink);border-radius:26px 22px 24px 28px;box-shadow:var(--shadow);animation:pop .6s var(--ease)}
+.pr-master h2{font-size:22px;line-height:1.25}
+.pr-master p{font-size:16px;color:var(--ink-2)}
+@keyframes pop{from{transform:scale(.92);opacity:.3}}
+.pr-end{margin-top:14px;text-align:center;font-size:17px;font-weight:700}
+
 /* ---------- D11 celebrate ---------- */
 .ele .twinkle{transform-box:fill-box;transform-origin:center;animation:twinkle 1.4s ease-in-out infinite}
 @keyframes twinkle{50%{opacity:.6;transform:scale(.9) rotate(-6deg)}}

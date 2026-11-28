@@ -21,6 +21,7 @@ const state = {
   chat: {},             // "student:lesson" -> [{q, r | err | pending}]
   result: null,         // {key, lessonId, photoUrl, data | err | pending}
   replies: {},          // student id -> {question_id: reply} from GET /api/replies (D5)
+  practice: null,       // D9: {key, lessonId, data | err | pending, answers: [marked], sending, sendErr}
 };
 
 // ---------- helpers ----------
@@ -65,7 +66,7 @@ const askHash = (sid) => `${kidHash(sid)}/ask`; // D7 "ask anything": no lesson
 const chatHash = (sid, lid) => (lid ? lessonHash(sid, lid) : askHash(sid));
 const key = (sid, lid) => `${sid}:${lid}`; // per child, so a shared phone doesn't show A's chat to B
 
-class ApiError extends Error { constructor(th, en) { super(th); this.en = en || th; } }
+class ApiError extends Error { constructor(th, en, code) { super(th); this.en = en || th; this.code = code || null; } }
 // Readable Thai for every way a request can fail.
 function thaiError(e) {
   if (e instanceof ApiError) return L(e.message, e.en);
@@ -85,7 +86,7 @@ async function api(path, opts = {}) {
     }
     if (!r.ok) {
       const d = body && body.detail;
-      if (d && d.message_th) throw new ApiError(d.message_th, d.message_en);
+      if (d && d.message_th) throw new ApiError(d.message_th, d.message_en, d.code);
       throw r.status === 404 ? new ApiError("ไม่พบข้อมูลนี้", "Not found.")
         : new ApiError("กล่องครูช้างมีปัญหา ลองใหม่อีกครั้งนะ", "The Khru Chang box had a problem. Please try again.");
     }
@@ -185,6 +186,10 @@ async function route() {
   if (parts[2] !== "l" || !parts[3]) return renderLessons(s);
   if (parts[4] === "result") {
     if (state.result && state.result.key === key(s.id, parts[3])) return renderResult(s, parts[3]);
+    return go(lessonHash(s.id, parts[3]));
+  }
+  if (parts[4] === "practice") {
+    if (state.practice && state.practice.key === key(s.id, parts[3])) return renderPractice(s, parts[3]);
     return go(lessonHash(s.id, parts[3]));
   }
   return renderLesson(s, parts[3]);
@@ -517,9 +522,12 @@ function renderResult(s, lessonId) {
       ${d.items.map((it) => it.type === "choice" ? choiceItem(it, ws, d.home_lang) : mathItem(it, d.home_lang)).join("")}
     </div>
     <div class="cheer">${ele(d.mood || "encouraging", 86)}<div class="bub">${esc(tx(d, "feedback"))}${homeCopy(d.feedback_home, d.home_lang, tx(d, "feedback"))}${playRow(d.audio_url)}</div></div>
-    <div class="dock row-btns">
-      <a class="ghost link" href="${esc(lessonHash(s.id, lessonId))}">${L("กลับไปบทเรียน", "Back to the lesson")}</a>
-      <button class="ghost warm" data-act="photo">${L("ส่งใบงานใหม่", "Send another")}</button>
+    <div class="dock">
+      ${canPractise(l) ? `<button class="bigbtn go" data-act="practice">${L("ฝึกอีก 3 ข้อ", "Practise 3 more")}</button>` : ""}
+      <div class="row-btns">
+        <a class="ghost link" href="${esc(lessonHash(s.id, lessonId))}">${L("กลับไปบทเรียน", "Back to the lesson")}</a>
+        <button class="ghost warm" data-act="photo">${L("ส่งใบงานใหม่", "Send another")}</button>
+      </div>
     </div>`);
 }
 
@@ -527,7 +535,7 @@ function renderResult(s, lessonId) {
 // child's answer goes on its own line as "x = 8 → x = 7" instead of being glued on with another "=".
 const isEquation = (q) => String(q).includes("=") && /x/i.test(q);
 const xVal = (a) => String(a).replace(/^\s*x\s*=\s*/i, "");
-function mathItem(it, hl) {
+function mathItem(it, hl, audio) {
   const eqn = isEquation(it.question);
   const val = (a) => esc(eqn ? `x = ${xVal(a)}` : a);
   const given = it.child_answer == null ? `<span class="blank">${L("(ว่าง)", "(blank)")}</span>`
@@ -542,7 +550,7 @@ function mathItem(it, hl) {
         <div class="item wrong"><div class="row"><span class="n">${it.n}</span>
           <span class="eq">${line}</span>
           <span class="mark no" aria-label="${L("ผิด", "Wrong")}">${icon("cross")}</span></div>
-          ${explainBox(it, hl)}</div>`;
+          ${explainBox(it, hl, audio)}</div>`;
 }
 
 // A wrong item's explanation, with its home-language copy (D8) and, for practice, its own ▶.
@@ -563,6 +571,112 @@ function choiceItem(it, ws, hl) {
       <span class="mark ${it.correct ? "ok" : "no"}" aria-label="${it.correct ? L("ถูก", "Right") : L("ผิด", "Wrong")}">${icon(it.correct ? "tick" : "cross")}</span></div>
     <div class="pick">${L("หนูเลือก", "You picked")} ${picked}${it.correct ? "" : ` <span class="arrow">→</span> <span class="fix">${opt(it.correct_answer)}</span>`}</div>
     ${it.correct ? "" : explainBox(it, hl)}</div>`;
+}
+
+// ---------- 5. practise to mastery (D9) ----------
+// Maths lessons only (the box answers 400 not_maths otherwise). One question at a time, typed.
+const canPractise = (l) => !!(l && l.subject === "math" && l.worksheet && l.worksheet.items.some((i) => i.type !== "choice"));
+const practiceHash = (sid, lid) => `${lessonHash(sid, lid)}/practice`;
+
+async function startPractice(s, lessonId) {
+  if (state.practice && state.practice.pending) return;
+  const pr = state.practice = { key: key(s.id, lessonId), lessonId, pending: true, answers: [] };
+  const here = practiceHash(s.id, lessonId);
+  go(here);
+  try {
+    pr.data = await api("/api/practice", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ student_id: s.id, lesson_id: lessonId }),
+    });
+    freshUrl = pr.data.audio_url; // no autoplay: the ▶ pulses once
+  } catch (e) {
+    pr.err = thaiError(e); pr.errCode = e.code || null;
+  }
+  pr.pending = false;
+  if (state.practice === pr && location.hash === here) renderPractice(s, lessonId);
+}
+
+async function answerPractice(s, lessonId, value) {
+  const pr = state.practice;
+  const next = pr && pr.data && pr.data.items.find((i) => !pr.answers.some((a) => a.n === i.n));
+  if (!next || pr.sending) return;
+  pr.sending = true; pr.sendErr = null; pr.sendCode = null; pr.draft = value;
+  renderPractice(s, lessonId);
+  try {
+    const r = await api(`/api/practice/${enc(pr.data.id)}/answer`, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ n: next.n, answer: value }),
+    });
+    pr.answers.push(r); pr.draft = "";
+    if (r.mastered && !pr.masteredAt) pr.masteredAt = r.n;
+    freshUrl = r.audio_url;
+  } catch (e) {
+    pr.sendErr = thaiError(e); pr.sendCode = e.code || null; // 404 practice_not_found / 400 bad_item: start again
+  }
+  pr.sending = false;
+  if (state.practice === pr && location.hash === practiceHash(s.id, lessonId)) {
+    renderPractice(s, lessonId);
+    const q = app.querySelector(".pr-master, .pr-q, .pr-end");
+    if (q) q.scrollIntoView({ behavior: "smooth", block: "center" });
+  }
+}
+
+function renderPractice(s, lessonId) {
+  const pr = state.practice;
+  const l = state.lesson[lessonId];
+  const back = esc(lessonHash(s.id, lessonId));
+  const head = topbar(s, back, L("ฝึกอีกนิด", "Practice"));
+  if (pr.pending) {
+    return show(`${head}<div class="center">${ele("thinking", 110, "bob")}
+      <h1>${L("ครูช้างกำลังเตรียมโจทย์", "Khru Chang is making questions")}<span class="thinking-dots"><i></i><i></i><i></i></span></h1></div>`);
+  }
+  if (pr.err) {
+    const notMaths = pr.errCode === "not_maths";
+    return show(`${head}<div class="center">${ele("encouraging", 110)}
+      <h1>${notMaths ? L("บทนี้ยังไม่มีแบบฝึกเพิ่ม", "No extra practice for this lesson yet") : L("เริ่มฝึกไม่ได้", "Couldn't start practice")}</h1>
+      <p>${esc(pr.err)}</p></div>
+      <div class="dock row-btns"><a class="ghost link" href="${back}">${L("กลับไปบทเรียน", "Back to the lesson")}</a>
+      ${notMaths ? "" : `<button class="ghost warm" data-act="practice-again">${L("ลองใหม่", "Try again")}</button>`}</div>`);
+  }
+  const d = pr.data, hl = s.home_lang;
+  const last = pr.answers[pr.answers.length - 1];
+  const streak = Math.min(last ? last.streak : 0, 3);
+  const done = last ? last.done : false;
+  const mastered = pr.answers.some((a) => a.mastered);
+  const right = pr.answers.filter((a) => a.correct).length;
+  const next = done ? null : d.items.find((i) => !pr.answers.some((a) => a.n === i.n));
+  const intro = tx(d, "intro");
+  const dots = [0, 1, 2].map((i) => `<i class="${i < streak ? "on" : ""}"></i>`).join("");
+  const eqn = next && isEquation(next.question);
+  const minus = next && (eqn || (l && l.grade >= 7) || /-|−/.test(next.question));
+  let masterCard = "";
+  if (mastered) {
+    const a = pr.answers.find((x) => x.n === pr.masteredAt) || last;
+    masterCard = `<div class="pr-master">${ele("celebrate", 112)}
+      <div><h2>${L("เก่งมาก! ผ่านแล้ว", "Brilliant! You've got it")}</h2>
+      <p>${L(`ถูก 3 ข้อติดกัน เรื่อง${esc(d.label_th)}`, `3 in a row: ${esc(d.label_en)}`)}</p>${a.mood === "celebrate" ? playRow(a.audio_url) : ""}</div></div>`;
+  }
+  show(`${head}
+    <div class="cheer pr-intro">${ele(last ? (last.mood || "happy") : "listening", 72)}
+      <div class="bub"><b class="pr-skill">${esc(tx(d, "label"))}</b>${esc(intro)}${homeCopy(d.intro_home, hl, intro)}${playRow(d.audio_url)}</div></div>
+    <div class="streak" role="img" aria-label="${L(`ถูกติดกัน ${streak} ข้อ`, `${streak} right in a row`)}"><span class="dots">${dots}</span>
+      <small>${L(`ถูกติดกัน ${streak}/3`, `${streak}/3 in a row`)}</small></div>
+    <div class="items">${pr.answers.map((a) => `<div class="pr-done">${mathItem(a, hl, a.correct ? null : a.audio_url)}</div>`).join("")}</div>
+    ${masterCard}
+    ${next ? `<form class="pr-q" data-form="practice">
+      <div class="pr-n">${L(`ข้อ ${next.n} จาก ${d.items.length}`, `Question ${next.n} of ${d.items.length}`)}</div>
+      <div class="pr-expr">${esc(next.question)}</div>
+      <div class="pr-in">${eqn ? `<span class="pr-x">x =</span>` : ""}${minus ? `<button type="button" class="pr-minus" data-act="minus" aria-label="${L("ใส่เครื่องหมายลบ", "Make it negative")}">−</button>` : ""}
+        <input name="a" inputmode="numeric" autocomplete="off" enterkeyhint="done" maxlength="8" value="${esc(pr.draft || "")}"
+          aria-label="${L("คำตอบ", "Your answer")}" ${pr.sending ? "disabled" : ""}>
+        <button type="submit" aria-label="${L("ส่งคำตอบ", "Check my answer")}" ${pr.sending ? "disabled" : ""}>${pr.sending ? `<span class="thinking-dots"><i></i><i></i><i></i></span>` : icon("send", 24)}</button></div>
+      ${pr.sendErr ? `<div class="error-card">${esc(pr.sendErr)}${pr.sendCode ? `<button type="button" class="ghost" data-act="practice-again">${L("เริ่มใหม่", "Start again")}</button>` : ""}</div>` : ""}
+    </form>` : ""}
+    ${done ? `<p class="pr-end">${L(`ฝึกครบแล้ว ถูก ${right} จาก ${d.items.length} ข้อ`, `All done: ${right} of ${d.items.length} right`)}</p>
+    <div class="dock row-btns">
+      <a class="ghost link" href="${back}">${L("กลับไปบทเรียน", "Back to the lesson")}</a>
+      <button class="ghost warm" data-act="practice-again">${L("ฝึกอีกครั้ง", "Practise again")}</button>
+    </div>` : ""}`);
 }
 
 // ---------- events ----------
@@ -589,13 +703,26 @@ app.addEventListener("click", (ev) => {
     route();
   }
   else if (t.dataset.act === "photo") { photoInput.value = ""; photoInput.click(); }
+  else if (t.dataset.act === "practice" || t.dataset.act === "practice-again") startPractice(s, lessonId);
+  else if (t.dataset.act === "minus") {
+    const inp = t.parentElement.querySelector("input");
+    inp.value = inp.value.startsWith("-") ? inp.value.slice(1) : "-" + inp.value;
+    inp.focus();
+  }
   else if (t.dataset.act === "more") { t.closest(".lesson").classList.remove("clamped"); t.remove(); }
 });
 
 app.addEventListener("submit", (ev) => {
   ev.preventDefault();
-  const input = ev.target.elements.q;
   const { s, lessonId } = current();
+  if (ev.target.dataset.form === "practice") {
+    // Digits and a leading minus; "x = 4" is fine too (the box accepts "4" or "x = 4").
+    const v = ev.target.elements.a.value.trim().replace(/−/g, "-").replace(/^x\s*=\s*/i, "").replace(/\s+/g, "");
+    if (/^-?\d+$/.test(v)) answerPractice(s, lessonId, v);
+    else ev.target.elements.a.focus();
+    return;
+  }
+  const input = ev.target.elements.q;
   const chat = state.chat[key(s.id, lessonId || null)];
   if (input.value.trim() && chat && !chat.some((c) => c.pending)) ask(s, lessonId, input.value);
 });
