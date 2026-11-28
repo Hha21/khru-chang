@@ -171,7 +171,7 @@ Response:
 - `attempts` is the number of worksheets the student has submitted (questions don't count).
 - `score`/`total` are from the student's **latest** worksheet (`0`/`0` if there isn't one yet).
 - `stuck_on` lists skills the student got wrong more than once, or in their latest worksheet.
-- `feed` is newest first, at most 50 entries. `kind` is one of `ask | worksheet | flagged`. `flagged` means an out-of-scope question for the teacher, with `needs_teacher: true`.
+- `feed` is newest first, at most 50 entries. `kind` is one of `ask | worksheet | flagged | practice | coding`. `flagged` means an out-of-scope question for the teacher, with `needs_teacher: true`.
 - Optional (D7): `source` (`lesson`, `encyclopedia` or `none`) and `source_title` (the Wikipedia article) on `ask` and `flagged` entries, so the dashboard needn't parse the summary text.
 - Optional (D5): `answered` (default `false`), `reply_th`, `reply_en` (`null` until answered). Once the teacher replies through `POST /api/teacher/reply`, the flagged item has `needs_teacher: false`, `answered: true` and the reply text.
 
@@ -257,6 +257,45 @@ A short note for the multi-grade teacher, written by the small model from the bo
 
 #### D11 Celebrate
 `mood` gains `"celebrate"`: 5/5 on a worksheet, or `mastered` in practice. The box raises the elephant's trunk with stars. The kid app may play a cheer. Unknown moods should fall back to `idle`, as the kid app already does.
+
+#### D13 Elephant coding game (วิทยาการคำนวณ, computing science)
+Computing science has been compulsory from ป.1 since the 2017 curriculum, and teachers in small schools report the least confidence teaching it. In this game the child plans steps that walk the elephant to the bananas around the trees, presses Run, and **code** simulates the route and says exactly where it went wrong. No model is involved, so it is always right and behaves the same in the mock.
+
+`GET /api/coding/puzzles`, sorted by `level`:
+```json
+[{"id": "c01", "level": 1, "concept": "sequence", "title_th": "ช้างหิวกล้วย", "title_en": "The hungry elephant",
+  "story_th": "พาช้างไปกินกล้วย", "story_en": "Walk the elephant to the bananas.",
+  "width": 5, "height": 4, "start": [0, 3], "goal": [4, 3], "trees": [[2, 3]],
+  "starter": null, "allow_loops": false, "best": 6}]
+```
+- Grid: `x` grows to the right and `y` grows down; `[0, 0]` is the top-left square.
+- `concept` is `sequence`, `debug` or `loop`. A `debug` puzzle comes with a `starter` program that has a bug for the child to fix.
+- `best` is the fewest moves that reach the goal (found by the backend). `allow_loops` says whether repeat blocks may be used.
+
+`POST /api/coding/run` with `{"student_id": "s01", "puzzle_id": "c01", "program": ["U", "R", "R", "R", "R", "D"]}`.
+- A program is a list of moves `"U"`, `"D"`, `"L"`, `"R"` (one square each). On loop puzzles it may also contain `{"repeat": 3, "do": ["R"]}` blocks, which can't be nested. At most 30 items, and at most 60 moves once loops are expanded.
+
+Response:
+```json
+{"id": "k_9a1b", "success": false, "moves": 3,
+ "path": [[0, 3], [0, 2], [1, 2], [2, 2]],
+ "fail": {"step": 3, "reason": "tree"},
+ "hint_th": "ก้าวที่ 3 ช้างชนต้นไม้ ลองเลี้ยวก่อนถึงต้นไม้นะ", "hint_en": "At step 3 the elephant walked into a tree. Try turning before the tree.",
+ "stars": 0, "mood": "encouraging", "audio_url": "/audio/k_9a1b.wav"}
+```
+- `path` is the start square, then the square after each move up to the failure.
+- `fail.reason` is `"tree"` (walked into a tree), `"edge"` (walked off the grid), `"short"` (stopped before the bananas) or `"too_long"` (over the limits), or `fail` is `null` on success.
+- `stars`: 3 if `moves == best`, 2 if within `best + 2`, 1 if solved in more moves, 0 if not solved.
+- `mood` is `celebrate` on 3 stars, `happy` on 1–2, `encouraging` otherwise.
+- While a run plays, the box's screen shows a small grid and animates the elephant walking `path`.
+- The feed gets a `kind: "coding"` entry for each solve. Dashboard students gain `coding_solved` (the number of different puzzles solved).
+- Errors: `404 puzzle_not_found`, `400 bad_program` (an unknown move, a loop where loops aren't allowed, or too long).
+
+#### D14 Answer a worksheet in the app
+`POST /api/worksheet/answers` with `{"student_id": "s04", "lesson_id": "p4-sci-plant-parts", "answers": {"1": "ข", "2": "ก", "3": null}}` returns exactly what `POST /api/worksheet` returns (`status: "ok"`), marked by the same code.
+- For multiple-choice items the answer is the option key (`ก ข ค ง`); for maths items it's the typed answer (`"42"`, `"-5"`, `"x = 4"`). A missing or `null` item counts as blank.
+- **Multiple-choice worksheets should be answered this way, by tapping, not from a photo.** On 16 rendered phone photos the model found the coloured-in circles no better than chance once it couldn't see the questions; with the questions in view it answered them itself instead of reading the child's marks. Maths worksheets stay photo-first, since box reading scores 70/70 on rendered sheets and works on hand-drawn ones; typing maths answers is a fallback.
+- Errors: `400 no_worksheet`.
 
 ## 4. Lesson pack format (`content/lessons/*.json`, written by Patrick)
 
@@ -363,3 +402,5 @@ Run the tests with `pytest` (they cover the marking rules, the lesson-pack check
 | D10 | 2026-11-28 | Harry | Teacher's briefing: `GET /api/briefing`, LLM-written, names and numbers checked by code, template fallback. | Decided; UI merged (PR #20 dashboard) |
 | D11 | 2026-11-28 | Harry | `mood: "celebrate"` for 5/5 and mastery. | Decided; UI merged (PR #20 dashboard, #21 kids' app, #22 celebration) |
 | D12 | 2026-11-28 | Patrick | Hardening: teacher key, upload limits, photo retention (`KC_TEACHER_KEY`, `KC_KEEP_PHOTOS`, §2). | Decided; merged (PR #18) |
+| D13 | 2026-11-28 | Harry | Elephant coding game for computing science: `GET /api/coding/puzzles`, `POST /api/coding/run`; code simulates the route, gives step-exact hints and stars, animates on the box; feed `coding`, dashboard `coding_solved`. | Decided by Harry; Patrick to build the UI |
+| D14 | 2026-11-28 | Harry | `POST /api/worksheet/answers`: answer a worksheet in the app (multiple choice by tapping: photo reading of circles isn't reliable). | Decided by Harry; Patrick to build the UI |
