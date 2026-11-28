@@ -146,7 +146,11 @@ def draw_status(d, x0, w, box_state, big=False):
     wifi = box_state.get("wifi", "")
     f1 = fitting_font(d, line1, w - 2, [16, 14, 12] if big else [12, 11, 10]) or font(10)
     y = draw_text_top(d, (x0 + 1, 1), fit(d, line1, f1, w - 2), f1) + (6 if big else 5)
-    if line2.startswith("⭐"):
+    if line2.strip() and set(line2.strip()) <= {"⭐"}:  # D13: a row of stars
+        r = 9 if big else 6
+        for i in range(len(line2.strip())):
+            draw_star(d, x0 + 1 + r + i * (2 * r + 3), y + r, r)
+    elif line2.startswith("⭐"):
         score = line2.lstrip("⭐ ").strip()
         f2 = font(24 if big else 17)
         r = (11 if big else 7)
@@ -243,6 +247,84 @@ def slide(old: Image.Image, new: Image.Image, frac: float) -> Image.Image:
     return img
 
 
+# ---- D13 elephant coding game -------------------------------------------------------------
+CODING_STEP_S = 0.35  # one move per 0.35 s
+CODING_HOLD_S = 2.5   # keep the final frame before going back to the face
+
+
+def coding_active(box_state, now=None) -> bool:
+    c = box_state.get("coding")
+    if not c:
+        return False
+    now = time.time() if now is None else now
+    return now - c["started"] < len(c["path"]) * CODING_STEP_S + CODING_HOLD_S
+
+
+def _tree(d, x, y, cell):
+    m = cell / 2
+    d.polygon([(x + m, y + 1), (x + 2, y + cell - 3), (x + cell - 2, y + cell - 3)], fill=1)
+    d.line([(x + m, y + cell - 3), (x + m, y + cell - 1)], fill=1)
+
+
+def _banana(d, x, y, cell):
+    d.arc([x + 2, y - cell * 0.15, x + cell - 2, y + cell - 3], 30, 150, fill=1, width=2)
+
+
+def _mini_elephant(d, x, y, cell):
+    cx, cy, r = x + cell / 2, y + cell / 2 - 1, max(2, cell // 4)
+    d.ellipse([cx - r - 2, cy - r, cx - r + 1, cy + 1], outline=1)          # ears
+    d.ellipse([cx + r - 1, cy - r, cx + r + 2, cy + 1], outline=1)
+    d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=1)                    # head
+    d.line([(cx, cy + r - 1), (cx, cy + r + 2)], fill=1)                   # trunk
+
+
+def render_coding(c, now) -> Image.Image:
+    """The puzzle grid with the elephant walking its path (left), step count / result (right)."""
+    img = Image.new("1", (W, H), 0)
+    d = ImageDraw.Draw(img)
+    w, h, path = c["width"], c["height"], c["path"]
+    cell = max(6, min(76 // w, 62 // h, 14))  # leave ~50 px on the right for the text
+    gx, gy = 1, (H - cell * h) // 2
+    d.rectangle([gx, gy, gx + w * cell, gy + h * cell], outline=1)
+    for i in range(1, w):
+        for j in range(1, h):
+            d.point((gx + i * cell, gy + j * cell), fill=1)
+    for tx, ty in c["trees"]:
+        _tree(d, gx + tx * cell, gy + ty * cell, cell)
+    _banana(d, gx + c["goal"][0] * cell, gy + c["goal"][1] * cell, cell)
+    elapsed = now - c["started"]
+    idx = min(len(path) - 1, int(elapsed / CODING_STEP_S))
+    for px, py in path[:idx]:  # footprints
+        d.ellipse([gx + px * cell + cell / 2 - 1, gy + py * cell + cell / 2 - 1,
+                   gx + px * cell + cell / 2 + 1, gy + py * cell + cell / 2 + 1], fill=1)
+    ex, ey = path[idx]
+    _mini_elephant(d, gx + ex * cell, gy + ey * cell, cell)
+    done = elapsed >= len(path) * CODING_STEP_S
+    x0 = gx + w * cell + 4
+    col = W - x0 - 1
+    f = fitting_font(d, "ช้างหาทาง", col, [11, 10, 9, 8]) or font(8)
+    y = draw_text_top(d, (x0, 2), fit(d, "ช้างหาทาง", f, col), f) + 6
+
+    def say(text, yy):
+        ff = fitting_font(d, text, col, [12, 11, 10, 9]) or font(9)
+        return draw_text_top(d, (x0, yy), fit(d, text, ff, col), ff)
+
+    if not done:
+        say(f"ก้าว {idx}", y)
+    elif c.get("success"):
+        r = 5
+        for i in range(c.get("stars", 0)):
+            draw_star(d, x0 + r + 1 + i * (2 * r + 2), y + r + 2, r)
+        say("ถึงแล้ว!", y + 2 * r + 8)
+    else:
+        if c.get("fail") in ("tree", "edge"):  # an X where the elephant bumped
+            bx, by = gx + ex * cell + cell / 2, gy + ey * cell + cell / 2
+            d.line([(bx + cell / 2, by - 3), (bx + cell / 2 + 5, by + 2)], fill=1, width=2)
+            d.line([(bx + cell / 2, by + 2), (bx + cell / 2 + 5, by - 3)], fill=1, width=2)
+        say("ลองใหม่", y)
+    return img
+
+
 def render_single(box_state, t):
     img = Image.new("1", (W, H), 0)
     d = ImageDraw.Draw(img)
@@ -298,13 +380,14 @@ class Displays:
         t0 = time.time()
         page, page_since = 0, time.time()
         sliding = None  # (old_image, new_index, started)
+        b = {}
         while True:
             now = time.time()
             t = now - t0
             try:
                 b = self.get_box()
                 two = len(self.screens) >= 2
-                busy = b.get("mood") != "idle"
+                busy = b.get("mood") != "idle" or coding_active(b, now)
                 if busy and page != 0:            # a child is waiting: jump back to the face
                     page, page_since, sliding = 0, now, None
                 elif not busy and sliding is None and now - page_since > self.PAGES[page][1]:
@@ -318,6 +401,8 @@ class Displays:
                         page, page_since, sliding = nxt, now, None
                 else:
                     frame = self._page(self.PAGES[page][0], b, t, two)
+                if coding_active(b, now):  # D13: the elephant walks the child's program
+                    frame = render_coding(b["coding"], now)
                 if two:
                     self.screens[0].show(render_face(b, t))
                     self.screens[1].show(frame)
@@ -326,7 +411,7 @@ class Displays:
             except Exception as e:  # a loose wire must never take the backend down
                 print(f"[display] {e}", flush=True)
                 time.sleep(2)
-            time.sleep(0.03 if sliding else 0.1)
+            time.sleep(0.03 if sliding else 0.05 if coding_active(b, now) else 0.1)
 
 
 def preview(out_dir):
@@ -351,9 +436,34 @@ def preview(out_dir):
                      (col * (W * 4 + 20), sheet.height))
     sheet = sheet2
     sheet.save(out / "oled_preview.png")
+    coding_preview(out)
     for kind in ("wifi", "app"):
         render_qr_page(kind, b).convert("L").resize((W * 6, H * 6), Image.NEAREST).save(out / f"qr_{kind}.png")
     print(out / "oled_preview.png")
+
+
+def coding_preview(out: Path):
+    """Frames of three runs (a solve, a bump into a tree, a loop solve) on one sheet: coding_preview.png."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+    from backend import coding
+    puzzles = coding.load()
+    runs = [(puzzles["c06"], ["R", "U", "R", "R", "D", "R"]), (puzzles["c07"], puzzles["c07"]["starter"]),
+            (puzzles["c10"], [{"repeat": 4, "do": ["R", "U"]}])]
+    rows = []
+    for p, prog in runs:
+        r = coding.run(p, prog)
+        c = {"width": p["width"], "height": p["height"], "trees": p["trees"], "goal": p["goal"],
+             "path": r["path"], "success": r["success"], "stars": r["stars"],
+             "fail": (r["fail"] or {}).get("reason"), "started": 0.0}
+        times = [0.0, CODING_STEP_S * 2.2, CODING_STEP_S * len(r["path"]) + 0.5]
+        rows.append([render_coding(c, t) for t in times])
+    sheet = Image.new("L", (3 * (W * 4 + 20), len(rows) * (H * 4 + 10)), 60)
+    for ri, row in enumerate(rows):
+        for ci, img in enumerate(row):
+            sheet.paste(img.convert("L").resize((W * 4, H * 4), Image.NEAREST),
+                        (ci * (W * 4 + 20), ri * (H * 4 + 10)))
+    sheet.save(out / "coding_preview.png")
+    print(out / "coding_preview.png")
 
 
 if __name__ == "__main__":

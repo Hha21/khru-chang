@@ -1,5 +1,5 @@
 """Request/response models. These mirror API.md exactly: change API.md first."""
-from typing import Dict, List, Literal, Optional
+from typing import Any, Dict, List, Literal, Optional
 
 from pydantic import BaseModel, Field
 
@@ -149,6 +149,7 @@ class DashboardStudent(BaseModel):
     total: int
     stuck_on: List[Skill]
     mastered: List[Skill] = []  # D9
+    coding_solved: int = 0      # D13: different coding puzzles solved
     last_active: Optional[str]
 
 
@@ -157,7 +158,7 @@ class FeedEntry(BaseModel):
     time: str
     student_id: str
     student_name: str
-    kind: Literal["ask", "worksheet", "flagged", "practice"]  # practice: D9
+    kind: Literal["ask", "worksheet", "flagged", "practice", "coding"]  # practice: D9, coding: D13
     summary_th: str
     summary_en: str
     needs_teacher: bool
@@ -194,6 +195,50 @@ class Reply(BaseModel):
     answer_en: Optional[str]
     audio_url: Optional[str]
     time: str
+
+
+# ---- D13 elephant coding game ------------------------------------------------------------
+class CodingPuzzle(BaseModel):
+    id: str
+    level: int
+    concept: Literal["sequence", "debug", "loop"]
+    title_th: str
+    title_en: str
+    story_th: str
+    story_en: str
+    width: int
+    height: int
+    start: List[int]
+    goal: List[int]
+    trees: List[List[int]]
+    starter: Optional[List[Any]] = None  # moves "U"/"D"/"L"/"R" and {"repeat": n, "do": [...]}
+    allow_loops: bool
+    best: int
+
+
+class CodingRunRequest(BaseModel):
+    student_id: str
+    puzzle_id: str
+    program: List[Any]  # checked by backend/coding.py (400 bad_program), not here
+
+
+class CodingFail(BaseModel):
+    step: int
+    reason: Literal["tree", "edge", "short", "too_long"]
+    item: Optional[int] = None  # index of the program block that made the failing move
+
+
+class CodingRun(BaseModel):
+    id: str
+    success: bool
+    moves: int
+    path: List[List[int]]
+    fail: Optional[CodingFail]
+    hint_th: str
+    hint_en: str
+    stars: int
+    mood: Mood
+    audio_url: Optional[str]
 
 
 class Ok(BaseModel):

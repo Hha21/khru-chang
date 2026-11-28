@@ -25,6 +25,8 @@ from .schemas import (AskRequest, AskResponse, BoxState, Briefing, Dashboard, He
                       Ok, PracticeAnswer, PracticeAnswerRequest, PracticeRequest, PracticeStart, Reply, Student,
                       TeacherReplyRequest, WorksheetAnswersRequest, WorksheetResponse)
 from .store import Store
+from . import coding  # D13
+from .schemas import CodingPuzzle, CodingRun, CodingRunRequest  # D13
 
 VERSION = "0.1.0"
 MOCK = os.environ.get("KC_MOCK", "1") == "1"
@@ -42,6 +44,7 @@ for d in (AUDIO_DIR, PHOTO_DIR):
 
 STUDENTS = content.load_students()
 LESSONS = content.load_lessons()
+PUZZLES = coding.load()  # D13: refuses to start if a puzzle is broken
 store = Store(STUDENTS, LESSONS, wifi=os.environ.get("KC_WIFI", "KhruChang"))
 if os.environ.get("KC_DISPLAY", "1") == "1":
     display.Displays(store.box).start()  # OLED face + status; skipped quietly if there are no screens
@@ -314,6 +317,32 @@ def practice_answer(pid: str, req: PracticeAnswerRequest):
             "audio_url": audio}
 
 
+# ---- D13 elephant coding game (computing science) -----------------------------------------
+@app.get("/api/coding/puzzles", response_model=List[CodingPuzzle])
+def coding_puzzles():
+    return [coding.public(p) for p in PUZZLES.values()]
+
+
+@app.post("/api/coding/run", response_model=CodingRun)
+def coding_run(req: CodingRunRequest):
+    student = get_student(req.student_id)
+    puzzle = PUZZLES.get(req.puzzle_id)
+    if puzzle is None:
+        fail(404, "puzzle_not_found", "Unknown puzzle", "ไม่พบด่านนี้")
+    try:
+        r = coding.run(puzzle, req.program)
+    except coding.BadProgram as e:
+        fail(400, "bad_program", f"That program can't run: {e}", "โปรแกรมนี้ใช้ไม่ได้ ลองดูใหม่นะ")
+    kid = "k_" + secrets.token_hex(3)
+    mood = "celebrate" if r["stars"] == 3 else "happy" if r["success"] else "encouraging"
+    store.record_coding(kid, student, puzzle, r)
+    store.set_box(mood, "ช้างหาทาง", "⭐" * r["stars"] if r["success"] else "ลองใหม่",
+                  coding={"width": puzzle["width"], "height": puzzle["height"], "trees": puzzle["trees"],
+                          "goal": puzzle["goal"], "path": r["path"], "success": r["success"],
+                          "stars": r["stars"], "fail": (r["fail"] or {}).get("reason"), "started": time.time()})
+    return {"id": kid, **r, "mood": mood, "audio_url": speak(r["hint_th"], kid)}
+
+
 # ---- D10 teacher's briefing ----------------------------------------------------------------
 @app.get("/api/briefing", response_model=Briefing)
 async def get_briefing():
@@ -333,7 +362,7 @@ def reset():
 
 @app.get("/audio/{rid}.wav", include_in_schema=False)
 async def audio(rid: str):
-    if not re.fullmatch(r"[awp]_[0-9a-f]{6}", rid):
+    if not re.fullmatch(r"[awpk]_[0-9a-f]{6}", rid):
         fail(404, "audio_not_found", "No such audio", "ไม่พบเสียง")
     job = tts.jobs.get(rid)
     if job is not None:
