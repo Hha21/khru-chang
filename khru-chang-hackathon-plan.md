@@ -28,7 +28,7 @@
 
 | Criterion | How Khru Chang scores |
 |---|---|
-| Real-world impact | About 15,000 small schools, most of them critically short of teachers. About 2,700 are too remote to merge, so they can't be closed and need help where they are. |
+| Real-world impact | About 15,000 schools with fewer than 120 pupils (World Bank, 2017); around 64% of primary schools critically short of teachers (World Bank, 2016). About 1,500 stand-alone schools can't be merged (EEF, 2024), so they need help where they are. |
 | Innovation | Turns Thailand's one-way satellite lessons (DLTV) into two-way ones. A small multimodal model on a box serves a whole classroom of cheap devices. Code does the marking; the model reads and explains. |
 | Use of AI to build | The organisers changed this criterion from "use of Codex" to how AI was used to build the project. Both halves were built with AI coding agents (Claude Code), working through a written contract (`API.md`), PRs, AI-assisted review and QC, and tests (about 150). The product itself runs on AI: a small on-device model reads worksheets and answers questions. |
 | Technical implementation | Photo → vision model reads the worksheet → code marks it and classifies the error → small LLM explains in Thai → Thai TTS, OLED face, teacher dashboard. All on edge hardware, plus a model benchmark. |
@@ -40,10 +40,10 @@
 
 ## 2. The problem
 
-- **Thailand has a small-schools crisis.** About 15,000 of roughly 29,700 state (OBEC) schools have fewer than 120 pupils, and about 11,000 have fewer than 60.
-- **There aren't enough teachers.** The World Bank estimates 64% of Thai primary schools are critically short of teachers, meaning fewer than one teacher per classroom. Some schools have one teacher for every subject, Grades 1–6. Teachers end up teaching several grades in one room (multi-grade teaching).
-- **The results show it.** Pupils at small schools scored lower on the national O-NET exams in every subject in 2024.
-- **The government's answer is closing them.** OBEC wants to merge half of the small schools, but about 2,700 are considered impossible to merge because of where they are. Those children need help in place.
+- **Thailand has a small-schools crisis.** About 15,000 Thai schools have fewer than 120 pupils (World Bank, 2017). In 2016 the World Bank counted more than 31,000 schools nationwide, including 3,259 isolated small schools.
+- **There aren't enough teachers.** The World Bank (2016) estimates around 64% of Thai primary schools are critically short of teachers, meaning fewer than one teacher per classroom. Some schools have one teacher for every subject, Grades 1–6. Teachers end up teaching several grades in one room (multi-grade teaching).
+- **The results show it.** Grade 6 pupils at small schools scored lower on the national O-NET exams in every subject in the 2024 academic year (Thairath).
+- **The government's answer is merging them.** The 2016 plan was to consolidate to about 15,854 schools (World Bank, 2016), but about 1,500 stand-alone schools, on islands or in highlands with no other school within 6 km, can't be merged (EEF, 2024). Those children need help in place.
 - **Thailand already sends lessons by satellite, but only one way.** DLTV has broadcast lessons from Wang Klai Kangwon School in Hua Hin to rural classrooms since 1995, as a royal initiative. Children can watch, but they can't ask the lesson anything.
 - **The inequality is stark.** Bangkok parents pay for cram schools (กวดวิชา) around Siam Square. Rural children get a stretched teacher, and most consumer AI requires users to be 13 or older anyway.
 
@@ -76,14 +76,14 @@ The app is a web page the box serves over its WiFi, so there's nothing to instal
 2. **No age-limited accounts.** Primary-school children (ages 6–12) are below most chatbots' minimum age. The school owns the box, and the teacher is in charge.
 3. **One box per school, not one subscription per child.** One GPU box serves every cheap device in the room. Phones only capable of a web browser get the same AI.
 4. **It works in schools too remote to merge,** which are also where connectivity is weakest.
-5. **It runs vision, language and speech at the same time,** locally, at about 2 s per explanation (measured today). A Raspberry Pi can't do this; a Jetson can, at 7–25 W.
+5. **It runs vision, language and speech at the same time,** locally, in a few seconds on the box. A Raspberry Pi can't do this; a Jetson can, at 7–25 W.
 
 ### Content: the DLTV model, central production with local delivery
-- **Lesson packs** (lesson text, suggested questions, worksheets) are written centrally, with AI help, and reviewed by a teacher. They are loaded onto the box whenever there's a connection; after that the box runs offline. Today: 15 lessons from ป.1 adding to ม.3 equations, written by Patrick with AI assistance.
+- **Lesson packs** (lesson text, suggested questions, worksheets) are written centrally, with AI help, and are to be reviewed by a teacher before use (the current ones have not been). They are loaded onto the box whenever there's a connection; after that the box runs offline. Today: 15 lessons from ป.1 adding to ม.3 equations, written by Patrick with AI assistance.
 
 ### Child safety
-- Marking is done by code, never by the LLM.
-- Answers come only from the lesson text, and anything out of scope goes to the teacher.
+- Marking is done by code, never by the LLM; no free-text AI output reaches a child for marking.
+- Answers come from the lesson text first, then an offline Thai encyclopedia with the source named (D7); anything else goes to the teacher.
 - No open web access, and the teacher can see every conversation.
 - A worksheet photo that's unclear gets a "please take the photo again" rather than a guess.
 
@@ -231,12 +231,12 @@ Check: `i2cdetect -y -r 7` and `i2cdetect -y -r 1` should each show `3c`.
 ## 10. Deck outline (covers all seven required items)
 
 1. **Hook:** "One teacher, six grades." A photo or illustration of a multi-grade classroom; Bangkok cram schools vs a small school in Isan.
-2. **Problem:** 15,000 small schools, 64% of primary schools short of teachers, the O-NET gap, closures, and the 2,700 remote schools that can't be merged.
+2. **Problem:** about 15,000 small schools (2017), 64% of primary schools short of teachers (2016), the O-NET gap, mergers, and the about 1,500 stand-alone schools that can't be merged (2024).
 3. **Target users:** children in Grades 1–6 at small schools, multi-grade teachers, school directors, the education area offices.
 4. **Solution:** Khru Chang. Ask about today's lesson, check your worksheet, and the teacher sees who's stuck.
 5. **Why a box at the school:** children's data stays local, no age-limited accounts, one box per school, works where connectivity is worst.
 6. **Demo:** live or recorded.
-7. **How it works:** architecture; the model reads, code marks, the model explains; Thai TTS; the face.
+7. **How it works:** architecture; the model reads, code marks, code explains; Thai TTS; the face.
 8. **Model benchmark:** reading accuracy, marking accuracy, explanation quality (mentor-checked), seconds per worksheet.
 9. **How we used AI to build it:** two people, each with an AI coding agent, working to a shared contract (`API.md`) with PRs, reviews and about 150 tests; plus the on-device model in the product.
 10. **Impact and scale:** about 15,000 small schools; DLTV classrooms as a ready-made distribution network; about $249 per school, roughly 7–25 W (could run on solar). Roadmap: voice questions, Isan and Patani Malay explanations for children whose home language isn't Central Thai, reading-aloud practice.
@@ -250,9 +250,9 @@ Check: `i2cdetect -y -r 7` and `i2cdetect -y -r 1` should each show `3c`.
 
 | Risk | Fallback |
 |---|---|
-| Handwriting misread | Worksheet with clear answer boxes; the model says "unclear" → "please retake the photo"; the teacher can override in the dashboard |
+| Handwriting misread | Worksheet with clear answer boxes; the model says "unclear" → "please retake the photo"; the teacher sees every mark in the dashboard |
 | Vision request runs out of memory | Resize photos to ≤1024 px; keep one model loaded; `sudo sysctl -w vm.drop_caches=3` before the demo |
-| Thai explanations wrong or unnatural | Code-supplied values + template fallback; mentor check at 13:30 |
+| Thai explanations wrong or unnatural | Code-supplied values + template fallback; native-speaker (mentor) review not yet done, next step |
 | Thai TTS poor | Show text only; pre-generate audio for fixed phrases |
 | Hotspot fails | `ssh -L 0.0.0.0:8000:localhost:8000 jetson` on the laptop so phones on the venue WiFi can reach the box through the laptop; or run the kids' app in the laptop browser |
 | OLED wiring problems | Show the face and status in the dashboard as on-screen copies of the displays |
@@ -261,11 +261,11 @@ Check: `i2cdetect -y -r 7` and `i2cdetect -y -r 1` should each show `3c`.
 ---
 
 ## Sources
-- [World Bank: Thailand's small school challenge and options for quality education](https://blogs.worldbank.org/en/eastasiapacific/thailand-s-small-school-challenge-and-options-quality-education)
-- [World Bank: Providing better education for children in Thailand's small schools](https://blogs.worldbank.org/en/eastasiapacific/providing-better-education-children-thailand-s-small-schools)
+- [World Bank (2016): Thailand's small school challenge and options for quality education](https://blogs.worldbank.org/en/eastasiapacific/thailand-s-small-school-challenge-and-options-quality-education)
+- [World Bank (2017): Providing better education for children in Thailand's small schools](https://blogs.worldbank.org/en/eastasiapacific/providing-better-education-children-thailand-s-small-schools)
 - [Bangkok Post: Small schools to shut to 'solve' teacher shortage](https://www.bangkokpost.com/thailand/general/1548638/small-schools-to-shut-to-solve-teacher-shortage)
 - [Thairath: small-school O-NET scores (2024)](https://en.thairath.co.th/scoop/infographic/2907838)
-- [EEF: 4 proposals for the future of small community schools](https://en.eef.or.th/2024/11/15/4-proposals-for-the-future-of-small-community-schools/)
+- [EEF (2024): 4 proposals for the future of small community schools](https://en.eef.or.th/2024/11/15/4-proposals-for-the-future-of-small-community-schools/)
 - [The Thaiger: student enrolment drop, small schools struggle](https://thethaiger.com/news/national/thailand-faces-student-enrolment-drop-small-schools-struggle)
 - [IRRODL: DLTV satellite distance learning in Thailand](https://erudit.org/en/journals/irrodl/2008-v9-n3-irrodl05521/1071660ar.pdf)
 - [ICCE: eDLTV offline e-learning system](https://library.apsce.net/index.php/ICCE/article/download/2676/2552/3640)
