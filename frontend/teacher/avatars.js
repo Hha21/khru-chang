@@ -113,6 +113,18 @@
       '<path d="M4 23c0-6 6-9 14-9 9 0 14 4 15 9l4-4v10l-4-2c-2 4-7 6-14 6-9 0-15-4-15-10z" fill="#5B79A8"' + S + "/>" +
       '<path d="M6 27c4 3 10 4 17 3" fill="none" stroke="#DCE6F2" stroke-width="1.6" stroke-linecap="round"/>' +
       '<circle cx="11" cy="21" r="1.4" fill="' + INK + '"/>'],
+    squirrel: ["#F6DFA6", // big curled tail behind a round head
+      '<path d="M24 34c7 1 12-4 12-11 0-7-5-12-10-11-4 1-5 5-2 7 2 1 4 0 4-2" fill="#C97A33"' + S + "/>" +
+      '<path d="M9.5 15.5L8 7.5l6 5zM24.5 15.5L26 7.5l-6 5z" fill="#A9774B"' + S + "/>" +
+      '<circle cx="17" cy="22" r="10" fill="#C98A55"' + S + "/>" +
+      '<ellipse cx="17" cy="26.5" rx="5" ry="4" fill="#FFF8EA"' + S + '/><ellipse cx="17" cy="24.6" rx="1.7" ry="1.2" fill="' + INK + '"/>' +
+      eyes(13, 21, 20) + smile(17, 26.6, 1.7)],
+    parrot: ["#D6E6EE", // green head, red crest, hooked turmeric beak
+      '<path d="M16 9c-1-4 1-6 3-6 0 2 1 3 2 4 1-2 3-3 5-2-2 1-2 3-2 4z" fill="#C9503A"' + S + "/>" +
+      '<path d="M20 8c-7 0-11 6-11 13 0 7 4 13 11 13 5 0 8-4 8-9 0-8-3-17-8-17z" fill="#5E9A52"' + S + "/>" +
+      '<path d="M13 27c2 3 5 5 8 5" fill="none" stroke="#E2A22B" stroke-width="2.2" stroke-linecap="round"/>' +
+      '<path d="M24 17c5-1 9 2 8 8-1 2-2 2-2 0 0-2-2-3-6-3z" fill="#E2A22B"' + S + "/>" +
+      '<circle cx="18.5" cy="17" r="3.4" fill="#FFF8EA"' + S + '/><circle cx="19" cy="17" r="1.5" fill="' + INK + '"/>'],
   };
 
   var EMOJI = {
@@ -121,6 +133,7 @@
     "\u{1F424}": "chick", "\u{1F425}": "chick", "\u{1F436}": "dog", "\u{1F415}": "dog", "\u{1F438}": "frog",
     "\u{1F981}": "lion", "\u{1F43C}": "panda", "\u{1F41E}": "ladybird", "\u{1F42C}": "dolphin", "\u{1F989}": "owl",
     "\u{1F43B}": "bear", "\u{1F428}": "koala", "\u{1F427}": "penguin", "\u{1F98A}": "fox", "\u{1F433}": "whale", "\u{1F40B}": "whale",
+    "\u{1F43F}": "squirrel", "\u{1F99C}": "parrot", // key() strips U+FE0F, so 🐿️ and 🐿 both match
   };
   var FALLBACK_BG = ["#F6DFA6", "#F2D2C2", "#D7E6C6", "#DCE3EF", "#D6E6EE"];
 
