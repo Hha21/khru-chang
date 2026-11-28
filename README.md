@@ -1,6 +1,6 @@
 # Khru Chang (ครูช้าง)
 
-**An offline AI teaching assistant for Thailand's small schools, in a $249 box that never needs the internet.**
+**An offline AI teaching assistant for Thailand's small schools, built on a $249 Jetson Orin Nano Super dev kit (plus storage and one or two small OLEDs). It runs offline once lesson packs are loaded.**
 
 A Jetson box at the school runs its own WiFi. Children use any cheap phone to ask about today's lesson and to photograph their paper worksheets; the box marks the work and explains mistakes in simple spoken Thai, and the teacher sees who is stuck on what. Nothing leaves the school.
 
@@ -8,7 +8,7 @@ TSIN x OpenAI Codex Hackathon, 28 Nov 2026 · Track: Smart Cities and Global Con
 
 | Kids' app (phone) | Teacher dashboard (laptop) |
 |---|---|
-| <img src="docs/screenshots/kid-3-maths-result.jpg" width="260" alt="Kids' app: worksheet marked 4/5 with the carrying mistake explained"> | <img src="docs/screenshots/teacher-dashboard.jpg" width="560" alt="Teacher dashboard: every grade in one room, who is stuck on what, flagged questions"> |
+| <img src="docs/screenshots/kid-3-maths-result.jpg" width="260" alt="Kids' app: worksheet marked 4/5 with the carrying mistake explained"> | <img src="docs/screenshots/teacher-dashboard.jpg" width="560" alt="Teacher dashboard: the teacher's briefing grouping children by what they are stuck on, the box's screen mirrored, and the activity feed with a flagged question"> |
 
 ## The problem
 
@@ -24,8 +24,9 @@ Thailand already beams lessons to these classrooms by satellite (DLTV, since 199
 - **Kids' app** (a web page the box serves; nothing to install). A child picks their name, then:
   - **asks about today's lesson** and gets a short Thai answer, as text and speech. It answers from the lesson text first; if the lesson doesn't cover it, from an offline copy of Thai Wikipedia on the box, with the article named to the child (a "จากสารานุกรม: <title>" chip under the answer) and in the teacher's feed (D7). Anything else gets a kind "ask your teacher" (ถามครูนะ) and is flagged to the teacher;
   - **photographs a paper worksheet**. The box reads it, marks every item, explains each mistake ("forgot to carry the ten") and speaks the feedback. Blurry or wrong page: "please take the photo again", never a guess;
+  - **practises to mastery** after a mistake: three new questions aimed at that mistake, generated and marked by code (never by the model); three right in a row counts as mastered (D9);
   - switches between Thai and English with one tap.
-- **Teacher dashboard**. Every child in the room across grades ป.1 to ม.3, their latest score, what each is **stuck on**, and a live activity feed. Flagged questions can be **answered from the dashboard** (decision D5): the reply appears under the child's question as a "ครูตอบแล้ว" (teacher answered) bubble, with spoken Thai. English subtitles throughout.
+- **Teacher dashboard**. Every child in the room across grades ป.1 to ม.3, their latest score, what each is **stuck on**, and a live activity feed. Flagged questions can be **answered from the dashboard** (decision D5): the reply appears under the child's question as a "ครูตอบแล้ว" (teacher answered) bubble, with spoken Thai. English subtitles throughout. A **teacher's briefing** at the top groups children who are stuck on the same skill and suggests a short activity for each group: the small model writes the wording, code checks that every name and number in it comes from the box's data, and a code template is used otherwise (D10).
 - **The box**. An SSD1306 OLED shows Khru Chang's elephant face with moods (idle, listening, thinking, happy, encouraging) plus a status line (grade and subject, star score such as "4/5", the WiFi name), and rotates through QR codes to join the WiFi and open the app. One screen or two; the dashboard mirrors it.
 - **Offline**. The model, the voice, the lessons and the children's data all live on the box. The frontends load nothing from the internet.
 
@@ -68,8 +69,8 @@ flowchart LR
 - **Worksheet path**: the browser resizes the photo (longest side 1280 px), the server downscales again to 1024 px for the Jetson's memory, and `reader.py` asks the vision model only to *copy* what the child wrote (or which circle they marked) and whether each box is empty. `marking.py` parses the printed question (`a + b`, `a - b`, `a × b`, `a ÷ b`, linear equations in x), recomputes the answer and classifies the error: `forgot_carry`, `forgot_borrow`, `off_by_one`, `swapped_digits`, `wrong_operation`, `times_table`, `sign_error`, `blank`, `other`; multiple-choice items get `wrong_choice` and an explanation that quotes the lesson's own evidence sentence.
 - **Explanations**: on `main` the shipped explanations are code-built Thai/English templates filled with code-computed values (the column walk, the carry, the right answer). The plan's step of letting the small LLM reword them, with a fact check and the template as fallback, is not wired into the request path; the templates are what children hear. Because the sentences are known in advance, `tts.py` pre-synthesises them at startup so spoken feedback is instant.
 - **Speech**: `thai_speech.py` turns digits and maths symbols into Thai words (the MMS voice only knows Thai letters), then sherpa-onnx synthesises on the CPU. Audio is played by the browser (the Jetson has no audio jack).
-- **State**: `store.py` keeps attempts, the feed, teacher replies and the OLED state **in memory** (lost on restart, fine for a demo). Worksheet photos are kept on the box in `runtime/photos/` as benchmark data.
-- The contract between the two halves is [`API.md`](API.md): every endpoint with example JSON, the lesson-pack format, the paper-worksheet rules and the [decision log D1-D11](API.md#9-decision-log). No cloud model is used at runtime.
+- **State**: `store.py` keeps attempts, the feed, teacher replies and the OLED state **in memory** (lost on restart, fine for a demo). Worksheet photos are marked in memory and not saved; with `KC_KEEP_PHOTOS=1` they are kept in `runtime/photos/` as benchmark data (off by default, because a worksheet carries the child's written name; D12).
+- The contract between the two halves is [`API.md`](API.md): every endpoint with example JSON, the lesson-pack format, the paper-worksheet rules and the [decision log D1-D12](API.md#9-decision-log). No cloud model is used at runtime.
 
 ## Tech stack
 
@@ -82,7 +83,7 @@ flowchart LR
 | Speech | sherpa-onnx (CPU) + prebuilt `vits-mms-tha` Thai voice (Meta MMS) | voice licence **CC-BY-NC-4.0**: fine for a hackathon, not for a commercial deployment |
 | OLED driver | SSD1306 driver from `~/jetson-lab/oledkit` (not in this repo) | `KC_OLEDKIT`; skipped quietly if no screens |
 | Frontends | Plain HTML/CSS/JS, no build step, no external URLs, system fonts | served by the backend at `/` and `/teacher/` |
-| Tests | pytest (+ httpx for the FastAPI test client) | `requirements-dev.txt`; 211 tests |
+| Tests | pytest (+ httpx for the FastAPI test client) | `requirements-dev.txt`; over 200 tests |
 
 ## Screenshots
 
@@ -96,7 +97,7 @@ All captured from `main` against the mock (`KC_MOCK=1`), so ask answers are plac
 
 | Teacher dashboard (1440x900) | Printable worksheet (A4) |
 |---|---|
-| <img src="docs/screenshots/teacher-dashboard.jpg" width="560" alt="Teacher dashboard"> | <img src="docs/screenshots/worksheet-ws-p2-add-1.jpg" width="260" alt="Printable worksheet ws-p2-add-1"> |
+| <img src="docs/screenshots/teacher-dashboard.jpg" width="560" alt="Teacher dashboard with the teacher's briefing, stuck-on groups and activity feed"> | <img src="docs/screenshots/worksheet-ws-p2-add-1.jpg" width="260" alt="Printable worksheet ws-p2-add-1"> |
 
 ## Lessons and content
 
@@ -136,7 +137,10 @@ Open `http://localhost:8000/` (kids' app), `/teacher/` (dashboard), `/docs` (API
 OLLAMA_HOST=127.0.0.1:11435 ollama serve &
 OLLAMA_HOST=127.0.0.1:11435 ollama pull gemma4:e2b-it-qat
 # 2. Thai voice: sherpa-onnx + vits-mms-tha (from the sherpa-onnx tts-models release) in ~/khru-models/vits-mms-tha
-pip install -r requirements.txt sherpa-onnx
+pip install -r requirements.txt sherpa-onnx libzim
+# 2b. Offline Thai Wikipedia (D7): wikipedia_th_all_mini_2026-09.zim (599 MB) from the Kiwix library
+#     (download.kiwix.org/zim/wikipedia/) into ~/khru-models/wiki/. Without it, /api/health shows
+#     "wiki": false and every question the lesson doesn't cover goes to the teacher.
 # 3. WiFi hotspot "KhruChang" (phones then use http://10.42.0.1:8000)
 sudo nmcli dev wifi hotspot ssid KhruChang
 # 4. The app (KC_MOCK defaults to 1, so set it to 0)
@@ -151,17 +155,24 @@ KC_MOCK=0 uvicorn backend.app:app --host 0.0.0.0 --port 8000
 | `KC_TTS_DIR` / `KC_TTS_SPEED` | `~/khru-models/vits-mms-tha` / `0.9` | Thai voice files, speaking speed |
 | `KC_DISPLAY` / `KC_OLEDKIT` | `1` / `~/jetson-lab` | OLEDs on/off, driver location |
 | `KC_WIFI` / `KC_APP_URL` | `KhruChang` / `http://10.42.0.1:8000/` | names and URLs shown on the OLED and its QR codes |
+| `KC_WIKI` | `~/khru-models/wiki/wikipedia_th_all_mini_2026-09.zim` | offline Thai Wikipedia ZIM (D7); needs `libzim` |
+| `KC_TEACHER_KEY` | unset | when set, teacher replies and reset need header `X-Teacher-Key` (D12) |
+| `KC_KEEP_PHOTOS` | `0` | `1` keeps worksheet photos in `runtime/photos/` (D12) |
 
 OLEDs: face on I2C bus 7, status on bus 1 (`i2cdetect -y -r 7` should show `3c`); with one screen, face and status share it. Preview the screens without hardware: `python -m backend.display preview out/`. Before a demo, `sudo sysctl -w vm.drop_caches=3` frees memory for the first vision request.
 
-**Tests**: `pip install -r requirements-dev.txt && pytest` (211 tests: marking rules, error classification, lesson-pack validation, multiple choice, teacher replies). Benchmark tools: `tools/make_test_worksheets.py` makes synthetic filled-in worksheet photos with ground truth, `tools/bench_reader.py` scores the reader against them.
+**Tests**: `pip install -r requirements-dev.txt && pytest` (over 200 tests: marking rules, error classification, lesson-pack validation, multiple choice, practice, teacher replies, hardening, and `tests/test_guards.py`, which feeds crafted model outputs to every code guard around the model). Benchmark tools: `tools/make_test_worksheets.py` makes synthetic filled-in worksheet photos with ground truth, `tools/bench_reader.py` scores the reader against them.
 
 ## Repo layout
 
 ```
 backend/            FastAPI app, runs on the Jetson
   app.py            endpoints, mock switch, static frontends
-  tutor.py          lesson-grounded Q&A, in/out of scope
+  tutor.py          lesson-grounded Q&A, then offline Wikipedia, then the teacher
+  encyclopedia.py   offline Thai Wikipedia (Kiwix ZIM via libzim)
+  practice.py       code-generated practice questions (D9)
+  briefing.py       teacher's briefing, names and numbers checked by code (D10)
+  translate.py      home-language copies, number-checked (D8, parked)
   reader.py         vision model reads the worksheet photo (reading only)
   marking.py        deterministic marking, error types, explanations, speech text
   tts.py            sherpa-onnx Thai TTS, segment cache, precompute
@@ -184,7 +195,8 @@ deck/               pitch deck (PDF, PPTX) and pitch script
 design/             visual direction mockups and earlier screenshots
 docs/screenshots/   README screenshots
 API.md              the contract between the two halves + decision log
-khru-chang-hackathon-plan.md  full plan: problem, demo, architecture, risks, sources
+khru-chang-hackathon-plan.md  the morning plan, kept for history (README and API.md describe what shipped)
+docs/ai-build.md    who built what, with which AI agents, and the commits and PRs
 ```
 
 ## How we built it with AI
@@ -193,17 +205,19 @@ Two people, each working with AI coding agents, split along a written contract.
 
 - **Harry: the box and its AI pipeline** (backend API and mock, vision read, code marking, Thai TTS, OLED face, Jetson setup, benchmark tools), built with **Codex agents orchestrated by Claude**.
 - **Patrick: what people use and the story** (kids' app, teacher dashboard, 18 lesson packs and printable worksheets, the deck), built with **Claude Code agents**.
-- **The contract first**: [`API.md`](API.md) fixed every endpoint, JSON shape and content format before code, and the mock implemented it exactly, so the frontends were built in parallel without the Jetson. Changes to the contract were logged as decisions ([D1-D11](API.md#9-decision-log)), e.g. widening grades to ม.3, multiple-choice marking, teacher replies, the offline encyclopedia.
+- **The contract first**: [`API.md`](API.md) fixed every endpoint, JSON shape and content format before code, and the mock implemented it exactly, so the frontends were built in parallel without the Jetson. Changes to the contract were logged as decisions ([D1-D12](API.md#9-decision-log)), e.g. widening grades to ม.3, multiple-choice marking, teacher replies, the offline encyclopedia.
 - **PRs, AI code review and QC**: Patrick's side landed through pull requests reviewed by AI agents and checked by hand before merging (D4).
-- **Tests**: 211 automated pytest tests guard the marking rules, error classification, lesson-pack checks and the teacher-reply flow; the backend also refuses to start on an invalid lesson pack.
+- **Tests**: over 200 automated pytest tests guard the marking rules, error classification, lesson-pack checks and the teacher-reply flow; the backend also refuses to start on an invalid lesson pack.
 - **Pre-existing code**: the low-level SSD1306 OLED driver (`oledkit`, in `~/jetson-lab/oledkit`, not in this repo) is pre-existing personal code, written and tested before the hackathon. The elephant face, moods, status line and QR pages (`backend/display.py`) were written today.
+- **Evidence**: [`docs/ai-build.md`](docs/ai-build.md) maps each part to its owner, the agents used, and the commits and PRs.
 - **The product itself runs on AI**: an on-device multimodal model reads the worksheets and answers lesson questions, bounded by code.
 
 ## Child safety and privacy
 
 - Marking is done by code, never by the LLM; the LLM is told to copy what the child wrote, not to solve.
 - No free-text AI output reaches a child for marking: marks and mistake explanations are code templates filled with code-checked values.
-- Answers to questions are model text, constrained to the lesson first, then to an offline Thai Wikipedia article (named in the teacher's feed); anything else goes to the teacher, who can reply.
+- Answers to questions are model text, constrained to the lesson first, then to an offline Thai Wikipedia article (named to the child and in the teacher's feed); anything else goes to the teacher, who can reply.
+- Before the encyclopedia is searched, code checks the question and every article title against a short hand-written list of topics not for young children (drugs, weapons, sex, violence and similar); a match goes to the teacher instead. This is a first line, not a complete filter: see Limits.
 - No open web access; the teacher sees every question and every mark in the dashboard.
 - An unclear photo gets "please take the photo again", not a guess.
 - Children's photos, questions and results stay on the box; no accounts, no age-limited services. Roster names are made up. Shared phones never remember the child (every page open starts at the name picker).
@@ -216,6 +230,8 @@ Two people, each working with AI coding agents, split along a written contract.
 - **LLM-reworded explanations are not wired in**; children hear the code templates.
 - **TTS licence**: the MMS Thai voice is CC-BY-NC-4.0; a deployment needs a commercially licensed Thai voice.
 - **State is in memory**; a restart clears the day's attempts.
+- **Encyclopedia answers are not age-filtered beyond a short keyword list.** Since D7, a question that matches a Thai Wikipedia article gets a model-written answer from it. The article is named in the teacher's feed, but these answers are not held for review. A proper age filter (an allow-list of topics, or teacher review before answering) is future work.
+- **The teacher key covers only replies and reset.** `GET /api/dashboard` and `GET /api/briefing` show children's names and results to any device on the box's WiFi; the data stays in the school, but not only with the teacher.
 - Roadmap: voice questions, explanations in Isan and Patani Malay for children whose home language isn't Central Thai, reading-aloud practice, lesson packs distributed through the DLTV network (an idea; we have no affiliation with DLTV or OBEC).
 
 ## Team and licence
