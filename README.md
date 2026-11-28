@@ -6,7 +6,7 @@
 
 <img src="docs/renders/hero-elephant-1920x1080.jpg" width="900" alt="Concept render (Blender) of the Khru Chang device: a pale-blue elephant-shaped shell with a small OLED face, on a classroom desk next to a phone running the kids' app and a marked maths worksheet">
 
-*Concept render. The prototype is a bare Jetson dev kit with two OLEDs (see [Hardware](#hardware)).*
+*Concept render. The prototype is a bare Jetson dev kit with one OLED and any phone on its WiFi: [photo](docs/photos/real-setup.jpg), [how it goes together](docs/renders/assembly/exploded-deck.png) (see [Hardware](#hardware)).*
 
 ### Video
 
@@ -117,11 +117,11 @@ flowchart LR
 
 ## Hardware
 
-| Elephant shell | Exploded view | Prototype layout (render) |
+| The real prototype | How it goes together (render) | Assembled (render) |
 |---|---|---|
-| <img src="docs/renders/elephant-device.jpg" width="280" alt="Concept render: the elephant shell with an OLED in its side and the Jetson's fan visible through the top opening"> | <img src="docs/renders/elephant-exploded.jpg" width="280" alt="Concept render: exploded view with the elephant shell lifted off a Jetson Orin Nano dev kit on a round base"> | <img src="docs/renders/jetson-board.jpg" width="280" alt="Render of a Jetson Orin Nano Super dev kit wired to two small SSD1306 OLEDs showing the WiFi name, a 4/5 score and an elephant face"> |
+| <img src="docs/photos/real-setup.jpg" width="280" alt="Photo: a Jetson Orin Nano Super dev kit on a table, wired with four jumper wires to a small OLED, next to a phone showing the Khru Chang app"> | <img src="docs/renders/assembly/exploded.jpg" width="280" alt="Render: the printed elephant shell, ears and window frame lifted off a Jetson dev kit wired to one OLED, above a round base plate and two screws"> | <img src="docs/renders/assembly/assembled.jpg" width="280" alt="Render: the assembled elephant box, its OLED showing a 5/5 celebration"> |
 
-Concept renders (Blender). The shell design is a concept; the prototype runs on a bare Jetson Orin Nano Super dev kit with two 0.96-inch SSD1306 OLEDs at true scale.
+The prototype runs on a bare Jetson Orin Nano Super dev kit with one 0.96-inch SSD1306 OLED on four jumper wires (I²C); the shell has room for a second screen. The printable parts (STL), parts list and print settings are in [`hardware/`](hardware/README.md); they have not yet been test-printed. Screenshots of the app running live on the box are in [`docs/screens/`](docs/screens/).
 
 ## Screenshots
 

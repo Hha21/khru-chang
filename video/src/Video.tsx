@@ -175,7 +175,7 @@ const Inside: React.FC = () => {
   const mix = interpolate(f, [60, 100], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: Easing.inOut(Easing.cubic)});
   const z = interpolate(f, [0, 210], [1.0, 1.06]);
   const parts: [string, string][] = [
-    ['3D-printed shell, ears and base', C.blush], ['Two OLED screens on four wires each', C.tur],
+    ['3D-printed shell, ears and base', C.blush], ['An OLED face on four wires (I²C)', C.tur],
     ['Jetson Orin Nano Super · 8 GB · 7–25 W', C.leaf], ['Held together by a few screws', C.terra],
   ];
   return (
@@ -456,7 +456,7 @@ export const KhruChang: React.FC = () => (
       <Series.Sequence durationInFrames={DUR.meet}><Meet /></Series.Sequence>
       <Series.Sequence durationInFrames={DUR.inside}><Inside /></Series.Sequence>
       <Series.Sequence durationInFrames={DUR.photo}>
-        <PhotoStep dur={DUR.photo} img="handdrawn-photo.jpg" k="Step 1 · a real photo" t="Fah photographs her worksheet" th="ฟ้าถ่ายรูปใบงาน"
+        <PhotoStep dur={DUR.photo} img="handdrawn-photo.jpg" k="Step 1 · a real photo" t="Fah photographs the worksheet" th="ฟ้าถ่ายรูปใบงาน"
           sub="Hand-drawn boxes. One answer wrong, one left blank." />
       </Series.Sequence>
       <Series.Sequence durationInFrames={DUR.boxes}>
