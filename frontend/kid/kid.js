@@ -16,8 +16,8 @@ const state = {
   picked: null,         // student id highlighted on the picker
   lessons: {},          // grade -> [lesson summary]
   lesson: {},           // id -> full lesson
-  chat: {},             // lesson id -> [{q, r | err | pending}]
-  result: null,         // {lessonId, photoUrl, data | err | pending}
+  chat: {},             // "student:lesson" -> [{q, r | err | pending}]
+  result: null,         // {key, lessonId, photoUrl, data | err | pending}
 };
 
 // ---------- helpers ----------
@@ -30,6 +30,10 @@ const ele = (mood, w = 84, cls = "") =>
   `<svg class="ele ${cls}" width="${w}" height="${Math.round(w * 112 / 120)}" aria-hidden="true"><use href="#ele-${MOODS.includes(mood) ? mood : "idle"}"/></svg>`;
 const icon = (id, size = 16) => `<svg width="${size}" height="${size}" aria-hidden="true"><use href="#${id}"/></svg>`;
 const student = (id) => (state.students || []).find((s) => s.id === id);
+const enc = encodeURIComponent;
+const kidHash = (sid) => `#/s/${enc(sid)}`;
+const lessonHash = (sid, lid) => `${kidHash(sid)}/l/${enc(lid)}`;
+const key = (sid, lid) => `${sid}:${lid}`; // per child, so a shared phone doesn't show A's chat to B
 
 class ApiError extends Error {}
 // Readable Thai for every way a request can fail.
@@ -45,11 +49,14 @@ async function api(path, opts = {}) {
   try {
     const r = await fetch(path, { ...opts, signal: ctrl.signal });
     let body = null;
-    try { body = await r.json(); } catch { /* non-JSON error page */ }
+    try { body = await r.json(); } catch (e) {
+      if (e && e.name === "AbortError") throw e; // body-phase timeout -> timeout message
+    }
     if (!r.ok) {
       const d = body && body.detail;
       throw new ApiError((d && d.message_th) || (r.status === 404 ? "ไม่พบข้อมูลนี้" : "กล่องครูช้างมีปัญหา ลองใหม่อีกครั้งนะ"));
     }
+    if (body == null) throw new ApiError("กล่องครูช้างตอบกลับมาไม่ครบ ลองใหม่อีกครั้งนะ");
     return body;
   } finally {
     clearTimeout(timer);
@@ -62,14 +69,16 @@ async function api(path, opts = {}) {
 const player = new Audio();
 let unlocked = false;
 let playingUrl = null;
+let freshUrl = null; // newest audio, not played yet: its ▶ pulses once to say "tap me"
 document.addEventListener("click", () => {
   if (unlocked) return;
   player.src = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=";
-  player.play().catch(() => {});
-  unlocked = true;
+  // Only count it unlocked once the silent play succeeds; otherwise retry on the next tap.
+  player.play().then(() => { unlocked = true; }, () => {});
 }, { once: false });
 function say(url) {
   if (!url) return;
+  if (url === freshUrl) freshUrl = null;
   playingUrl = url;
   player.src = url;
   player.play().catch(() => { playingUrl = null; markPlaying(); });
@@ -85,6 +94,7 @@ function markPlaying() {
     const on = row.dataset.url === playingUrl;
     row.classList.toggle("playing", on);
     const b = row.querySelector(".play");
+    if (row.dataset.url !== freshUrl) b.classList.remove("fresh");
     b.innerHTML = icon(on ? "pause" : "play", 22);
     b.setAttribute("aria-label", on ? "หยุดเสียง" : "ฟังครูช้างพูด");
   });
@@ -92,7 +102,7 @@ function markPlaying() {
 const WAVE = [10, 18, 12, 24, 16, 22, 9, 20, 14, 8];
 const playRow = (url) => !url ? "" : `
   <div class="play-row" data-url="${esc(url)}">
-    <button class="play" data-play="${esc(url)}" aria-label="ฟังครูช้างพูด">${icon("play", 22)}</button>
+    <button class="play${url === freshUrl ? " fresh" : ""}" data-play="${esc(url)}" aria-label="ฟังครูช้างพูด">${icon("play", 22)}</button>
     <span class="wave" aria-hidden="true">${WAVE.map((h) => `<i style="--h:${h}px"></i>`).join("")}</span>
     <small>กดฟัง</small>
   </div>`;
@@ -100,7 +110,7 @@ const playRow = (url) => !url ? "" : `
 // ---------- photo resize (copied from frontend/dev) ----------
 // Resize to ≤1280 px, JPEG ~0.85, before upload (API.md: POST /api/worksheet).
 async function resizePhoto(file, maxSide = 1280) {
-  const img = await createImageBitmap(file);
+  const img = await createImageBitmap(file, { imageOrientation: "from-image" });
   const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
   const canvas = document.createElement("canvas");
   canvas.width = Math.round(img.width * scale);
@@ -124,8 +134,8 @@ async function route() {
   const s = student(parts[1]);
   if (parts[2] !== "l" || !parts[3]) return renderLessons(s);
   if (parts[4] === "result") {
-    if (state.result && state.result.lessonId === parts[3]) return renderResult(s, parts[3]);
-    return go(`#/s/${s.id}/l/${encodeURIComponent(parts[3])}`);
+    if (state.result && state.result.key === key(s.id, parts[3])) return renderResult(s, parts[3]);
+    return go(lessonHash(s.id, parts[3]));
   }
   return renderLesson(s, parts[3]);
 }
@@ -150,6 +160,7 @@ const topbar = (s, backHash, sub) => `
     <a class="back" href="${backHash}" aria-label="ย้อนกลับ">${icon("back")}</a>
     <span class="mini-av">${esc(s.avatar)}</span>
     <div class="who">${esc(s.name)}<small>${esc(sub)}</small></div>
+    <button class="switch" data-act="switch">เปลี่ยนคน</button>
   </div>`;
 
 // ---------- 1. who are you? ----------
@@ -181,6 +192,7 @@ function renderPicker() {
 
 // ---------- 2. lessons for the grade ----------
 async function renderLessons(s) {
+  const here = location.hash;
   const head = topbar(s, "#/", `${gradeLabel(s.grade)} · เลือกบทเรียน`);
   let lessons = state.lessons[s.grade];
   if (!lessons) {
@@ -188,9 +200,11 @@ async function renderLessons(s) {
     try {
       lessons = state.lessons[s.grade] = await api(`/api/lessons?grade=${s.grade}`);
     } catch (e) {
+      if (location.hash !== here) return;
       return show(`${head}<div class="error-card">${esc(thaiError(e))}<button class="ghost" data-act="retry">ลองใหม่</button></div>`);
     }
   }
+  if (location.hash !== here) return;
   if (!lessons.length) {
     return show(`${head}<div class="center">${ele("encouraging", 120)}
       <h1>ยังไม่มีบทเรียนของ ${gradeLabel(s.grade)}</h1><p>ลองถามครูนะ</p></div>`);
@@ -199,7 +213,7 @@ async function renderLessons(s) {
     <div class="hello">${ele("happy", 72)}<h1 class="h2">วันนี้เรียน<br>อะไรดีจ๊ะ</h1></div>
     <div class="lessons">
       ${lessons.map((l) => `
-        <a class="lesson-card" href="#/s/${esc(s.id)}/l/${encodeURIComponent(l.id)}">
+        <a class="lesson-card" href="${esc(lessonHash(s.id, l.id))}">
           <span class="tag ${esc(l.subject)}">${esc(SUBJECT[l.subject] || l.subject)}</span>
           <h3>${esc(l.title_th)}</h3>
           ${l.has_worksheet ? `<span class="badge">มีใบงาน</span>` : ""}
@@ -209,17 +223,21 @@ async function renderLessons(s) {
 
 // ---------- 3. lesson: read, ask, photo ----------
 async function renderLesson(s, id) {
-  const back = `#/s/${s.id}`;
-  let l = state.lesson[id];
+  const here = location.hash;
+  const back = esc(kidHash(s.id));
+  let l = state.lesson[id]; // lesson content is the same for every child
+
   if (!l) {
     show(`${topbar(s, back, gradeLabel(s.grade))}<div class="center">${ele("thinking", 100, "bob")}<p>กำลังเปิดบทเรียน…</p></div>`);
     try {
-      l = state.lesson[id] = await api(`/api/lessons/${encodeURIComponent(id)}`);
+      l = state.lesson[id] = await api(`/api/lessons/${enc(id)}`);
     } catch (e) {
+      if (location.hash !== here) return;
       return show(`${topbar(s, back, gradeLabel(s.grade))}<div class="error-card">${esc(thaiError(e))}<button class="ghost" data-act="retry">ลองใหม่</button></div>`);
     }
   }
-  const chat = state.chat[id] || (state.chat[id] = []);
+  if (location.hash !== here) return;
+  const chat = state.chat[key(s.id, id)] || (state.chat[key(s.id, id)] = []);
   const asked = new Set(chat.map((c) => c.q));
   const busy = chat.some((c) => c.pending);
   const long = l.text_th.length > 220;
@@ -257,9 +275,10 @@ function chatTurn(c) {
 async function ask(s, lessonId, question) {
   question = question.trim();
   if (!question) return;
-  const chat = state.chat[lessonId];
+  const chat = state.chat[key(s.id, lessonId)];
   const turn = { q: question, pending: true };
   chat.push(turn);
+  freshUrl = null;
   renderLesson(s, lessonId);
   scrollToEnd();
   try {
@@ -271,13 +290,11 @@ async function ask(s, lessonId, question) {
     turn.err = thaiError(e);
   }
   turn.pending = false;
-  if (location.hash.endsWith(`/l/${encodeURIComponent(lessonId)}`)) {
+  if (turn.r) freshUrl = turn.r.audio_url; // no autoplay (Patrick): the child taps ▶, which pulses once
+  if (location.hash === lessonHash(s.id, lessonId)) {
     renderLesson(s, lessonId);
     scrollToEnd();
   }
-  // Spoken answers matter for children who can't read well yet: play straight away
-  // (the audio element was unlocked by the tap that sent the question).
-  if (turn.r) say(turn.r.audio_url);
 }
 const scrollToEnd = () => {
   const last = app.querySelector(".chat > :last-child");
@@ -286,13 +303,15 @@ const scrollToEnd = () => {
 
 // ---------- 4. worksheet ----------
 async function submitWorksheet(s, lessonId, file) {
+  if (state.result && state.result.pending) return; // one photo at a time
   const photoUrl = URL.createObjectURL(file);
   if (state.result && state.result.photoUrl) URL.revokeObjectURL(state.result.photoUrl);
-  const res = state.result = { lessonId, photoUrl, pending: true };
-  go(`#/s/${s.id}/l/${encodeURIComponent(lessonId)}/result`);
+  const res = state.result = { key: key(s.id, lessonId), lessonId, photoUrl, pending: true };
+  const resultHash = `${lessonHash(s.id, lessonId)}/result`;
+  go(resultHash);
   try {
     let blob;
-    try { blob = await resizePhoto(file); } catch { blob = file; } // undecodable: let the box judge it
+    try { blob = (await resizePhoto(file)) || file; } catch { blob = file; } // undecodable: let the box judge it
     const fd = new FormData();
     fd.append("student_id", s.id);
     fd.append("lesson_id", lessonId);
@@ -302,15 +321,16 @@ async function submitWorksheet(s, lessonId, file) {
     res.err = thaiError(e);
   }
   res.pending = false;
-  if (state.result === res && location.hash.endsWith("/result")) renderResult(s, lessonId);
-  if (res.data) say(res.data.audio_url);
+  if (res.data) freshUrl = res.data.audio_url;
+  if (state.result !== res || location.hash !== resultHash) return; // stale: child left
+  renderResult(s, lessonId);
 }
 
 function renderResult(s, lessonId) {
   const res = state.result;
   const l = state.lesson[lessonId];
   const ws = l && l.worksheet;
-  const head = topbar(s, `#/s/${s.id}/l/${encodeURIComponent(lessonId)}`, ws ? ws.title_th : "ใบงาน");
+  const head = topbar(s, esc(lessonHash(s.id, lessonId)), ws ? ws.title_th : "ใบงาน");
   if (res.pending) {
     return show(`${head}<div class="center">
       <img class="snap" src="${res.photoUrl}" alt="รูปใบงานที่ถ่าย">
@@ -353,7 +373,7 @@ function renderResult(s, lessonId) {
     </div>
     <div class="cheer">${ele(d.mood || "encouraging", 86)}<div class="bub">${esc(d.feedback_th)}${playRow(d.audio_url)}</div></div>
     <div class="dock row-btns">
-      <a class="ghost link" href="#/s/${esc(s.id)}/l/${encodeURIComponent(lessonId)}">กลับไปบทเรียน</a>
+      <a class="ghost link" href="${esc(lessonHash(s.id, lessonId))}">กลับไปบทเรียน</a>
       <button class="ghost warm" data-act="photo">ส่งใบงานใหม่</button>
     </div>`);
 }
@@ -372,7 +392,8 @@ app.addEventListener("click", (ev) => {
   else if (t.dataset.pick) { state.picked = t.dataset.pick; renderPicker(); }
   else if (t.dataset.play) toggle(t.dataset.play);
   else if (t.dataset.ask) ask(s, lessonId, t.dataset.ask);
-  else if (t.dataset.act === "start") go(`#/s/${state.picked}`);
+  else if (t.dataset.act === "start") go(kidHash(state.picked));
+  else if (t.dataset.act === "switch") { state.picked = null; player.pause(); playingUrl = null; go("#/"); }
   else if (t.dataset.act === "retry") route();
   else if (t.dataset.act === "photo") { photoInput.value = ""; photoInput.click(); }
   else if (t.dataset.act === "more") { t.closest(".lesson").classList.remove("clamped"); t.remove(); }
@@ -382,7 +403,7 @@ app.addEventListener("submit", (ev) => {
   ev.preventDefault();
   const input = ev.target.elements.q;
   const { s, lessonId } = current();
-  if (input.value.trim() && !state.chat[lessonId].some((c) => c.pending)) ask(s, lessonId, input.value);
+  if (input.value.trim() && !state.chat[key(s.id, lessonId)].some((c) => c.pending)) ask(s, lessonId, input.value);
 });
 
 // Elephant listens while the child types.
@@ -399,4 +420,6 @@ photoInput.addEventListener("change", () => {
   if (file && s && lessonId) submitWorksheet(s, lessonId, file);
 });
 
+// Shared phones: never remember the child. Every page open starts at the picker (Patrick).
+if (location.hash && location.hash !== "#/") history.replaceState(null, "", "#/");
 route();
