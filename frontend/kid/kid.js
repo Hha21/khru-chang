@@ -41,7 +41,7 @@ const subject = (k) => (EN() ? SUBJECT_EN : SUBJECT_TH)[k] || k || "";
 const langSwitch = () => `
   <button class="lang" data-act="lang" aria-label="${L("เปลี่ยนภาษา (Language)", "Change language (ภาษา)")}">
     <span${EN() ? "" : ' class="on"'}>ไทย</span><span${EN() ? ' class="on"' : ""}>EN</span></button>`;
-const MOODS = ["idle", "listening", "thinking", "happy", "encouraging"];
+const MOODS = ["idle", "listening", "thinking", "happy", "encouraging", "celebrate"]; // unknown -> idle (D11)
 const ele = (mood, w = 84, cls = "") =>
   `<svg class="ele ${cls}" width="${w}" height="${Math.round(w * 112 / 120)}" aria-hidden="true"><use href="#ele-${MOODS.includes(mood) ? mood : "idle"}"/></svg>`;
 const icon = (id, size = 16) => `<svg width="${size}" height="${size}" aria-hidden="true"><use href="#${id}"/></svg>`;

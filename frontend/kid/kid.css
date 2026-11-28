@@ -200,3 +200,7 @@ input{caret-color:var(--terracotta)}
 .bub{border-width:1.5px;border-radius:16px 16px 16px 6px}
 .item{border-width:1.5px;border-radius:12px}
 .explain{border-width:1px;border-radius:8px}
+
+/* ---------- D11 celebrate ---------- */
+.ele .twinkle{transform-box:fill-box;transform-origin:center;animation:twinkle 1.4s ease-in-out infinite}
+@keyframes twinkle{50%{opacity:.6;transform:scale(.9) rotate(-6deg)}}
