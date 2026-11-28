@@ -33,7 +33,8 @@ const EN = () => lang === "en";
 const L = (th, en) => (EN() ? en : th);
 const tx = (o, base) => (o ? (EN() && o[base + "_en"] != null ? o[base + "_en"] : o[base + "_th"]) : "");
 const nameOf = (s) => (EN() && s.name_en ? s.name_en : s.name);
-const gradeLabel = (g) => (EN() ? `Grade ${g}` : g <= 6 ? `ป.${g}` : `ม.${g - 6}`);
+// Same ป./ม. convention in both languages (the dashboard uses it too): P.1-P.6, M.1-M.3.
+const gradeLabel = (g) => (g <= 6 ? `${L("ป.", "P.")}${g}` : `${L("ม.", "M.")}${g - 6}`);
 const SUBJECT_TH = { math: "คณิตศาสตร์", science: "วิทยาศาสตร์", thai: "ภาษาไทย", english: "ภาษาอังกฤษ" };
 const SUBJECT_EN = { math: "Maths", science: "Science", thai: "Thai", english: "English" };
 const subject = (k) => (EN() ? SUBJECT_EN : SUBJECT_TH)[k] || k || "";
@@ -212,7 +213,8 @@ const topbar = (s, backHash, sub) => `
 function renderPicker() {
   const all = state.students;
   const grades = [...new Set(all.map((s) => s.grade))].sort((a, b) => a - b);
-  const list = state.grade ? all.filter((s) => s.grade === state.grade) : all;
+  const list = (state.grade ? all.filter((s) => s.grade === state.grade) : [...all])
+    .sort((a, b) => a.grade - b.grade || nameOf(a).localeCompare(nameOf(b), lang));
   const picked = student(state.picked);
   const tabs = app.querySelector(".grade-tabs"), tabsX = tabs ? tabs.scrollLeft : 0;
   const older = (picked ? picked.grade : state.grade) >= 7; // ม.1–ม.3: "หนู" reads as for little kids
@@ -466,20 +468,35 @@ function renderResult(s, lessonId) {
       <div class="stars">${stars}</div></div>
     </section>
     <div class="items">
-      ${d.items.map((it) => it.type === "choice" ? choiceItem(it, ws) : it.correct ? `
-        <div class="item"><span class="n">${it.n}</span>
-          <span class="eq">${esc(it.question)} = ${esc(it.child_answer)}</span>
-          <span class="mark ok" aria-label="${L("ถูก", "Right")}">${icon("tick")}</span></div>` : `
-        <div class="item wrong"><div class="row"><span class="n">${it.n}</span>
-          <span class="eq">${esc(it.question)} = ${it.child_answer == null ? `<span class="blank">${L("(ว่าง)", "(blank)")}</span>` : `<span class="strike">${esc(it.child_answer)}</span>`} → <span class="fix">${esc(it.correct_answer)}</span></span>
-          <span class="mark no" aria-label="${L("ผิด", "Wrong")}">${icon("cross")}</span></div>
-          ${tx(it, "explanation") ? `<div class="explain">${esc(tx(it, "explanation"))}</div>` : ""}</div>`).join("")}
+      ${d.items.map((it) => it.type === "choice" ? choiceItem(it, ws) : mathItem(it)).join("")}
     </div>
     <div class="cheer">${ele(d.mood || "encouraging", 86)}<div class="bub">${esc(tx(d, "feedback"))}${playRow(d.audio_url)}</div></div>
     <div class="dock row-btns">
       <a class="ghost link" href="${esc(lessonHash(s.id, lessonId))}">${L("กลับไปบทเรียน", "Back to the lesson")}</a>
       <button class="ghost warm" data-act="photo">${L("ส่งใบงานใหม่", "Send another")}</button>
     </div>`);
+}
+
+// An arithmetic or equation item. An equation ("x + 5 = 12") already has its own "=", so the
+// child's answer goes on its own line as "x = 8 → x = 7" instead of being glued on with another "=".
+const isEquation = (q) => String(q).includes("=") && /x/i.test(q);
+const xVal = (a) => String(a).replace(/^\s*x\s*=\s*/i, "");
+function mathItem(it) {
+  const eqn = isEquation(it.question);
+  const val = (a) => esc(eqn ? `x = ${xVal(a)}` : a);
+  const given = it.child_answer == null ? `<span class="blank">${L("(ว่าง)", "(blank)")}</span>`
+    : it.correct ? val(it.child_answer) : `<span class="strike">${val(it.child_answer)}</span>`;
+  const ans = it.correct ? given : `${given} → <span class="fix">${val(it.correct_answer)}</span>`;
+  const line = eqn ? `${esc(it.question)}<span class="sol">${ans}</span>` : `${esc(it.question)} = ${ans}`;
+  if (it.correct) return `
+        <div class="item"><span class="n">${it.n}</span>
+          <span class="eq">${line}</span>
+          <span class="mark ok" aria-label="${L("ถูก", "Right")}">${icon("tick")}</span></div>`;
+  return `
+        <div class="item wrong"><div class="row"><span class="n">${it.n}</span>
+          <span class="eq">${line}</span>
+          <span class="mark no" aria-label="${L("ผิด", "Wrong")}">${icon("cross")}</span></div>
+          ${tx(it, "explanation") ? `<div class="explain">${esc(tx(it, "explanation"))}</div>` : ""}</div>`;
 }
 
 // A multiple-choice item (D6): the question, the option the child marked, the right one.
