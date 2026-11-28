@@ -31,11 +31,13 @@
       '<ellipse cx="24.5" cy="10.5" rx="3.4" ry="8" fill="#FBF6EA"' + S + '/><ellipse cx="24.5" cy="11" rx="1.4" ry="5" fill="#E9B9A1"/>' +
       '<circle cx="20" cy="25" r="9.5" fill="#FBF6EA"' + S + "/>" + eyes(16.5, 23.5, 23.5) +
       '<path d="M18.8 27h2.4l-1.2 1.3z" fill="#B9573A"/><circle cx="14" cy="28" r="1.6" fill="#F2D2C2"/><circle cx="26" cy="28" r="1.6" fill="#F2D2C2"/>'],
-    turtle: ["#D7E6C6",
-      '<circle cx="32" cy="22" r="4" fill="#9CC28A"' + S + '/><path d="M11 29.5l-1 3.5M27 29.5l1 3.5" fill="none"' + S + "/>" +
-      '<path d="M6 29c0-8 6-14 14-14s14 6 14 14z" fill="#4F8545"' + S + "/>" +
-      '<path d="M14 29l2-7 4-3 4 3 2 7M16 22l-6 1M24 22l6 1" fill="none" stroke="#D7E6C6" stroke-width="1.4" stroke-linejoin="round"/>' +
-      '<circle cx="33.3" cy="21" r="1" fill="' + INK + '"/>'],
+    turtle: ["#D7E6C6", // domed shell with a hex pattern (QC: the old pointed shell read as a tent)
+      '<circle cx="33" cy="25" r="4" fill="#9CC28A"' + S + "/>" +
+      '<ellipse cx="11.5" cy="30.5" rx="3" ry="2.4" fill="#9CC28A"' + S + '/><ellipse cx="27.5" cy="30.5" rx="3" ry="2.4" fill="#9CC28A"' + S + "/>" +
+      '<path d="M5.5 29C5.5 19.5 12 13 20 13s14.5 6.5 14.5 16z" fill="#5E9A52"' + S + "/>" +
+      '<path d="M16.5 21.5l1.8-3.2h3.4l1.8 3.2-1.8 3.2h-3.4zM18.3 18.3l-1.6-4.4M21.7 18.3l1.6-4.4M16.5 21.5H8.4M23.5 21.5h8.1M18.3 24.7L17 29M21.7 24.7L23 29" fill="none" stroke="#2F5A28" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>' +
+      '<path d="M5.5 29h29" fill="none"' + S + "/>" +
+      '<circle cx="34.3" cy="24" r="1" fill="' + INK + '"/>'],
     butterfly: ["#F6DFA6",
       '<path d="M19 19C15 9 6 7 6 14c0 4 5 6 13 5zM21 19c4-10 13-12 13-5 0 4-5 6-13 5z" fill="#B9573A"' + S + "/>" +
       '<path d="M19 21c-7 0-11 3-10 7 1 3 7 3 10-7zM21 21c7 0 11 3 10 7-1 3-7 3-10-7z" fill="#E2A22B"' + S + "/>" +
