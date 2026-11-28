@@ -18,6 +18,7 @@ const state = {
   lesson: {},           // id -> full lesson
   chat: {},             // "student:lesson" -> [{q, r | err | pending}]
   result: null,         // {key, lessonId, photoUrl, data | err | pending}
+  replies: {},          // student id -> {question_id: reply} from GET /api/replies (D5)
 };
 
 // ---------- helpers ----------
@@ -124,6 +125,7 @@ const go = (hash) => { if (location.hash !== hash) location.hash = hash; else ro
 window.addEventListener("hashchange", route);
 
 async function route() {
+  stopReplyPoll(); // renderLesson restarts it
   const parts = location.hash.replace(/^#\/?/, "").split("/").map(decodeURIComponent);
   try {
     if (!state.students) state.students = await api("/api/students");
@@ -260,6 +262,7 @@ async function renderLesson(s, id) {
     ${l.worksheet ? `<div class="dock">
       <button class="bigbtn" data-act="photo">${icon("camera", 28)} ถ่ายรูปใบงาน</button>
     </div>` : ""}`);
+  startReplyPoll(s.id, id);
 }
 
 function chatTurn(c) {
@@ -269,7 +272,54 @@ function chatTurn(c) {
   const r = c.r;
   const out = !r.in_scope;
   return q + `<div class="a">${ele(r.mood || (out ? "encouraging" : "happy"), 56)}
-    <div class="bub ${out ? "ask-teacher" : ""}">${out ? "<b>ถามครูนะ</b>" : ""}${esc(r.answer_th)}${playRow(r.audio_url)}</div></div>`;
+    <div class="bub ${out ? "ask-teacher" : ""}">${out ? "<b>ถามครูนะ</b>" : ""}${esc(r.answer_th)}${playRow(r.audio_url)}</div></div>`
+    + (out ? `<div class="teacher-slot" data-qid="${esc(r.id)}">${teacherBubble(r.id, false)}</div>` : "");
+}
+
+// ---------- teacher replies (D5) ----------
+// While a lesson is open, poll GET /api/replies every 4 s and drop the teacher's answer under the
+// child's original question. No autoplay (Patrick): ▶ only. New replies pulse gently.
+const REPLY_POLL_MS = 4000;
+let replyPoll = null; // {sid, lid, timer}
+function teacherBubble(qid, fresh) {
+  const { s } = current();
+  const rep = s && (state.replies[s.id] || {})[qid];
+  if (!rep) return "";
+  return `<div class="a teacher${fresh ? " fresh" : ""}"><span class="teacher-av" aria-hidden="true">ครู</span>
+    <div class="bub teacher-bub"><b>ครูตอบแล้ว</b>${esc(rep.answer_th)}${playRow(rep.audio_url)}</div></div>`;
+}
+function startReplyPoll(sid, lid) {
+  if (replyPoll && replyPoll.sid === sid && replyPoll.lid === lid) return;
+  stopReplyPoll();
+  replyPoll = { sid, lid, timer: null };
+  pollReplies(replyPoll);
+}
+function stopReplyPoll() {
+  if (replyPoll) clearTimeout(replyPoll.timer);
+  replyPoll = null;
+}
+async function pollReplies(p) {
+  if (replyPoll !== p) return;
+  if (location.hash !== lessonHash(p.sid, p.lid)) return stopReplyPoll(); // child left the lesson
+  if (!document.hidden) {
+    try {
+      const r = await fetch(`/api/replies?student_id=${enc(p.sid)}`, { cache: "no-store", signal: AbortSignal.timeout(5000) });
+      if (r.ok) gotReplies(p.sid, await r.json());
+    } catch { /* offline or timed out: try again next tick */ }
+  }
+  if (replyPoll === p) p.timer = setTimeout(() => pollReplies(p), REPLY_POLL_MS);
+}
+function gotReplies(sid, list) {
+  const mine = state.replies[sid] || (state.replies[sid] = {});
+  for (const rep of Array.isArray(list) ? list : []) {
+    if (!rep || !rep.question_id || (mine[rep.question_id] && mine[rep.question_id].time === rep.time)) continue;
+    mine[rep.question_id] = rep;
+    const slot = app.querySelector(`.teacher-slot[data-qid="${CSS.escape(rep.question_id)}"]`);
+    if (!slot) continue; // asked on another lesson: shown when the child goes back there
+    slot.innerHTML = teacherBubble(rep.question_id, true);
+    markPlaying();
+    if (document.activeElement?.name !== "q") slot.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
 }
 
 async function ask(s, lessonId, question) {

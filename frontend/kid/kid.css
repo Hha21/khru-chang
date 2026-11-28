@@ -115,6 +115,13 @@ input{caret-color:var(--terracotta)}
 .bub.ask-teacher{background:var(--terracotta-soft);border-color:var(--terracotta)}
 .bub.ask-teacher b{display:block;color:var(--terracotta-deep);font-size:15px}
 .bub.err{background:var(--paper-3);border-style:dashed}
+.teacher-slot:empty{display:none}
+.a.teacher{padding-left:10px}
+.teacher-av{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--leaf);color:#fff;border:2px solid var(--ink);font-size:14px;font-weight:700}
+.bub.teacher-bub{background:var(--leaf-soft);border-color:var(--leaf)}
+.bub.teacher-bub b{display:block;color:var(--leaf-deep);font-size:15px}
+.a.teacher.fresh .teacher-bub{animation:teacher-pulse 1.6s var(--ease) .2s 3}
+@keyframes teacher-pulse{40%{box-shadow:0 0 0 8px rgba(79,133,69,.22);transform:scale(1.02)}}
 .thinking-dots{display:inline-flex;gap:5px;vertical-align:middle;margin-left:4px}
 .thinking-dots i{width:7px;height:7px;border-radius:50%;background:var(--ink-3);animation:dot 1.2s infinite ease-in-out}
 .thinking-dots i:nth-child(2){animation-delay:.15s}.thinking-dots i:nth-child(3){animation-delay:.3s}
