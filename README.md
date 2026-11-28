@@ -4,7 +4,7 @@
 
 A Jetson box at the school runs its own WiFi. Children use any cheap phone to ask about today's lesson and to photograph their paper worksheets; the box marks the work and explains mistakes in simple spoken Thai, and the teacher sees who is stuck on what. Nothing leaves the school.
 
-TSIN x OpenAI Codex Hackathon, 28 Nov 2026 · Track: Smart Cities and Global Connectivity · Team: Harry + Patrick
+TSIN x OpenAI Codex Hackathon, 28 Nov 2026 · Track: Smart Cities and Global Connectivity (Smart Urban Services sub-challenge) · Team: Harry + Patrick
 
 | Kids' app (phone) | Teacher dashboard (laptop) |
 |---|---|
@@ -12,17 +12,17 @@ TSIN x OpenAI Codex Hackathon, 28 Nov 2026 · Track: Smart Cities and Global Con
 
 ## The problem
 
-- **About 15,000 of Thailand's ~29,700 state schools are "small"** (under 120 pupils; ~11,000 have under 60). ([World Bank](https://blogs.worldbank.org/en/eastasiapacific/thailand-s-small-school-challenge-and-options-quality-education))
-- **64% of Thai primary schools are critically short of teachers**: fewer than one teacher per classroom, so one teacher often teaches several grades in one room. ([World Bank](https://blogs.worldbank.org/en/eastasiapacific/providing-better-education-children-thailand-s-small-schools))
-- **Small-school pupils scored lower on O-NET in every subject in 2024.** ([Thairath](https://en.thairath.co.th/scoop/infographic/2907838))
-- **The plan is to merge them, but ~2,700 are too remote to merge**, so those children need help where they are. ([Bangkok Post](https://www.bangkokpost.com/thailand/general/1548638/small-schools-to-shut-to-solve-teacher-shortage), [EEF](https://en.eef.or.th/2024/11/15/4-proposals-for-the-future-of-small-community-schools/))
+- **About 15,000 Thai schools have fewer than 120 pupils** (World Bank, 2017). ([World Bank, 2017](https://blogs.worldbank.org/en/eastasiapacific/providing-better-education-children-thailand-s-small-schools))
+- **Around 64% of Thai primary schools are critically short of teachers** (World Bank, 2016), so one teacher often teaches several grades in one room. The same post counts more than 31,000 schools nationwide, including 3,259 isolated small schools. ([World Bank, 2016](https://blogs.worldbank.org/en/eastasiapacific/thailand-s-small-school-challenge-and-options-quality-education))
+- **Grade 6 pupils at small schools scored lower on O-NET in every subject in the 2024 academic year.** ([Thairath](https://en.thairath.co.th/scoop/infographic/2907838))
+- **The answer has been to merge small schools, but about 1,500 stand-alone schools can't be merged** (on islands or in highlands, with no other school within 6 km; EEF, 2024), so those children need help where they are. ([EEF, 2024](https://en.eef.or.th/2024/11/15/4-proposals-for-the-future-of-small-community-schools/))
 
-Thailand already beams lessons to these classrooms by satellite (DLTV, since 1995), but only one way: children can watch, not ask. And most consumer AI needs users aged 13+.
+Thailand already beams lessons to these classrooms by satellite (DLTV, since 1995; we have no affiliation with DLTV, OBEC or the World Bank), but only one way: children can watch, not ask. And most consumer AI needs users aged 13+.
 
 ## What it does
 
 - **Kids' app** (a web page the box serves; nothing to install). A child picks their name, then:
-  - **asks about today's lesson** and gets a short Thai answer, as text and speech, grounded only in the lesson text. Out-of-scope questions get a kind "ask your teacher" (ถามครูนะ) and are flagged to the teacher;
+  - **asks about today's lesson** and gets a short Thai answer, as text and speech. It answers from the lesson text first; if the lesson doesn't cover it, from an offline copy of Thai Wikipedia on the box, with the article named in the teacher's feed (D7). Anything else gets a kind "ask your teacher" (ถามครูนะ) and is flagged to the teacher;
   - **photographs a paper worksheet**. The box reads it, marks every item, explains each mistake ("forgot to carry the ten") and speaks the feedback. Blurry or wrong page: "please take the photo again", never a guess;
   - switches between Thai and English with one tap.
 - **Teacher dashboard**. Every child in the room across grades ป.1 to ม.3, their latest score, what each is **stuck on**, and a live activity feed. Flagged questions can be **answered from the dashboard** (decision D5): the reply appears under the child's question as a "ครูตอบแล้ว" (teacher answered) bubble, with spoken Thai. English subtitles throughout.
@@ -31,7 +31,7 @@ Thailand already beams lessons to these classrooms by satellite (DLTV, since 199
 
 ## How it works
 
-**The model reads, code marks, the model explains (only from values code gives it).** The LLM never decides whether an answer is right.
+**The model reads, code marks, code explains.** The LLM never decides whether an answer is right, and worksheet explanations are code-built templates.
 
 ```mermaid
 flowchart LR
@@ -40,9 +40,11 @@ flowchart LR
   subgraph BOX["Jetson Orin Nano Super (offline)"]
     A["FastAPI app.py<br/>serves both frontends + JSON API"]
     subgraph ASK["Ask path: POST /api/ask"]
-      Q1["tutor.py: gemma answers ONLY from the lesson text<br/>(JSON: in_scope, answer_th, answer_en)"] --> Q2{"in scope and Thai script?"}
-      Q2 -- yes --> Q3["answer"]
-      Q2 -- no --> Q4["'ask your teacher' + flagged in feed"]
+      Q1["tutor.py: gemma answers from the lesson text first<br/>(JSON: in_scope, answer_th, answer_en)"] --> Q2{"in scope and Thai script?"}
+      Q2 -- yes --> Q3["answer (source: lesson)"]
+      Q2 -- no --> QE["encyclopedia.py: offline Thai Wikipedia (Kiwix ZIM), D7"]
+      QE -- found --> Q3E["answer grounded in the article<br/>(source: encyclopedia, title in teacher feed)"]
+      QE -- not found --> Q4["'ask your teacher' + flagged in feed"]
       Q4 --> Q5["teacher replies: POST /api/teacher/reply<br/>child sees it via GET /api/replies"]
     end
     subgraph WS["Worksheet path: POST /api/worksheet"]
@@ -52,7 +54,7 @@ flowchart LR
     end
     A --> ASK
     A --> WS
-    Q3 & Q4 & W3 --> S["tts.py: sherpa-onnx + MMS Thai voice -> WAV"]
+    Q3 & Q3E & Q4 & W3 --> S["tts.py: sherpa-onnx + MMS Thai voice -> WAV"]
     A --> ST["store.py: attempts, stuck-on skills, feed, replies, box state"]
     ST --> D["display.py: OLED face + status"]
     O["Ollama :11435<br/>gemma4:e2b-it-qat"]
@@ -62,12 +64,12 @@ flowchart LR
   ST -- "dashboard polls GET /api/dashboard every 2 s" --> T
 ```
 
-- **Ask path** (`backend/tutor.py`): the system prompt carries the lesson text and tells the model to answer only from it; a JSON schema forces `in_scope`. Answers that are out of scope, empty or not mostly Thai script are replaced by the fixed "ask your teacher" reply.
+- **Ask path** (`backend/tutor.py`): the system prompt carries the lesson text and tells the model to answer only from it; a JSON schema forces `in_scope`. If the lesson doesn't cover the question, `backend/encyclopedia.py` searches an offline Thai Wikipedia (`wikipedia_th_all_mini`, on the box) and the model answers from the article found, with `source: "encyclopedia"` and the article title in the teacher's feed (D7). Otherwise, or if the answer is empty or not mostly Thai script, the child gets the fixed "ask your teacher" reply and the question is flagged.
 - **Worksheet path**: the browser resizes the photo (longest side 1280 px), the server downscales again to 1024 px for the Jetson's memory, and `reader.py` asks the vision model only to *copy* what the child wrote (or which circle they marked) and whether each box is empty. `marking.py` parses the printed question (`a + b`, `a - b`, `a × b`, `a ÷ b`, linear equations in x), recomputes the answer and classifies the error: `forgot_carry`, `forgot_borrow`, `off_by_one`, `swapped_digits`, `wrong_operation`, `times_table`, `sign_error`, `blank`, `other`; multiple-choice items get `wrong_choice` and an explanation that quotes the lesson's own evidence sentence.
 - **Explanations**: on `main` the shipped explanations are code-built Thai/English templates filled with code-computed values (the column walk, the carry, the right answer). The plan's step of letting the small LLM reword them, with a fact check and the template as fallback, is not wired into the request path; the templates are what children hear. Because the sentences are known in advance, `tts.py` pre-synthesises them at startup so spoken feedback is instant.
 - **Speech**: `thai_speech.py` turns digits and maths symbols into Thai words (the MMS voice only knows Thai letters), then sherpa-onnx synthesises on the CPU. Audio is played by the browser (the Jetson has no audio jack).
 - **State**: `store.py` keeps attempts, the feed, teacher replies and the OLED state **in memory** (lost on restart, fine for a demo). Worksheet photos are kept on the box in `runtime/photos/` as benchmark data.
-- The contract between the two halves is [`API.md`](API.md): every endpoint with example JSON, the lesson-pack format, the paper-worksheet rules and the [decision log D1-D6](API.md#9-decision-log). No cloud model is used at runtime.
+- The contract between the two halves is [`API.md`](API.md): every endpoint with example JSON, the lesson-pack format, the paper-worksheet rules and the [decision log D1-D11](API.md#9-decision-log). No cloud model is used at runtime.
 
 ## Tech stack
 
@@ -80,15 +82,15 @@ flowchart LR
 | Speech | sherpa-onnx (CPU) + prebuilt `vits-mms-tha` Thai voice (Meta MMS) | voice licence **CC-BY-NC-4.0**: fine for a hackathon, not for a commercial deployment |
 | OLED driver | SSD1306 driver from `~/jetson-lab/oledkit` (not in this repo) | `KC_OLEDKIT`; skipped quietly if no screens |
 | Frontends | Plain HTML/CSS/JS, no build step, no external URLs, system fonts | served by the backend at `/` and `/teacher/` |
-| Tests | pytest (+ httpx for the FastAPI test client) | `requirements-dev.txt`; 171 tests |
+| Tests | pytest (+ httpx for the FastAPI test client) | `requirements-dev.txt`; 211 tests |
 
 ## Screenshots
 
-All captured from `main` against the mock (`KC_MOCK=1`), so ask answers are placeholder text and audio is a chime; marking, explanations and the dashboard are the real code.
+All captured from `main` against the mock (`KC_MOCK=1`), so ask answers are placeholder text (the "(คำตอบตัวอย่าง)" in *Lesson + answer* marks a mock answer, not a real model answer) and audio is a chime; marking, explanations and the dashboard are the real code.
 
-| Pick your name | Lesson + answer | Maths worksheet marked |
+| Pick your name | Lesson + answer (mock) | Maths worksheet marked |
 |---|---|---|
-| <img src="docs/screenshots/kid-1-picker.jpg" width="240" alt="Name picker"> | <img src="docs/screenshots/kid-2-lesson-answer.jpg" width="240" alt="Lesson and an answer"> | <img src="docs/screenshots/kid-3-maths-result.jpg" width="240" alt="Maths result 4/5"> |
+| <img src="docs/screenshots/kid-1-picker.jpg" width="240" alt="Name picker"> | <img src="docs/screenshots/kid-2-lesson-answer.jpg" width="240" alt="Lesson and a mock answer (คำตอบตัวอย่าง)"> | <img src="docs/screenshots/kid-3-maths-result.jpg" width="240" alt="Maths result 4/5"> |
 | **Multiple choice marked** | **English mode** | **Teacher's reply** |
 | <img src="docs/screenshots/kid-4-choice-result.jpg" width="240" alt="Science multiple-choice result 5/6"> | <img src="docs/screenshots/kid-5-english-mode.jpg" width="240" alt="English mode"> | <img src="docs/screenshots/kid-6-teacher-reply.jpg" width="240" alt="Teacher reply bubble under a flagged question"> |
 
@@ -114,7 +116,7 @@ All captured from `main` against the mock (`KC_MOCK=1`), so ask answers are plac
 
 - Maths worksheets (11) are 5-6 sums or equations whose answers the backend **recomputes at startup**; it refuses to start if a pack's answer is wrong. Science, Thai and English worksheets (7) are multiple choice (D6): options ก ข ค ง, and each item carries an evidence sentence copied word for word from the lesson, which is what a wrong answer's explanation quotes.
 - **Print worksheets**: open `content/worksheets/index.html` (or any `ws-*.html`) in a browser and print at 100% on A4. After editing lessons, rebuild with `python content/worksheets/build.py`. The worksheet id is printed top right so the reader knows which sheet it is.
-- Lesson packs were written by Patrick with AI assistance, in the DLTV model: produced centrally, loaded onto the box, run offline.
+- Lesson packs were written by Patrick with AI assistance, in the DLTV model (our idea of it; no affiliation with DLTV): produced centrally, loaded onto the box, run offline. In a deployment they would be reviewed by a teacher before use; these 18 have not been.
 
 ## Run it
 
@@ -152,7 +154,7 @@ KC_MOCK=0 uvicorn backend.app:app --host 0.0.0.0 --port 8000
 
 OLEDs: face on I2C bus 7, status on bus 1 (`i2cdetect -y -r 7` should show `3c`); with one screen, face and status share it. Preview the screens without hardware: `python -m backend.display preview out/`. Before a demo, `sudo sysctl -w vm.drop_caches=3` frees memory for the first vision request.
 
-**Tests**: `pip install -r requirements-dev.txt && pytest` (171 tests: marking rules, error classification, lesson-pack validation, multiple choice, teacher replies). Benchmark tools: `tools/make_test_worksheets.py` makes synthetic filled-in worksheet photos with ground truth, `tools/bench_reader.py` scores the reader against them.
+**Tests**: `pip install -r requirements-dev.txt && pytest` (211 tests: marking rules, error classification, lesson-pack validation, multiple choice, teacher replies). Benchmark tools: `tools/make_test_worksheets.py` makes synthetic filled-in worksheet photos with ground truth, `tools/bench_reader.py` scores the reader against them.
 
 ## Repo layout
 
@@ -191,27 +193,30 @@ Two people, each working with AI coding agents, split along a written contract.
 
 - **Harry: the box and its AI pipeline** (backend API and mock, vision read, code marking, Thai TTS, OLED face, Jetson setup, benchmark tools), built with **Codex agents orchestrated by Claude**.
 - **Patrick: what people use and the story** (kids' app, teacher dashboard, 18 lesson packs and printable worksheets, the deck), built with **Claude Code agents**.
-- **The contract first**: [`API.md`](API.md) fixed every endpoint, JSON shape and content format before code, and the mock implemented it exactly, so the frontends were built in parallel without the Jetson. Changes to the contract were logged as decisions ([D1-D6](API.md#9-decision-log)), e.g. widening grades to ม.3, multiple-choice marking, teacher replies.
+- **The contract first**: [`API.md`](API.md) fixed every endpoint, JSON shape and content format before code, and the mock implemented it exactly, so the frontends were built in parallel without the Jetson. Changes to the contract were logged as decisions ([D1-D11](API.md#9-decision-log)), e.g. widening grades to ม.3, multiple-choice marking, teacher replies, the offline encyclopedia.
 - **PRs, AI code review and QC**: Patrick's side landed through pull requests reviewed by AI agents and checked by hand before merging (D4).
-- **Tests**: 171 automated pytest tests guard the marking rules, error classification, lesson-pack checks and the teacher-reply flow; the backend also refuses to start on an invalid lesson pack.
+- **Tests**: 211 automated pytest tests guard the marking rules, error classification, lesson-pack checks and the teacher-reply flow; the backend also refuses to start on an invalid lesson pack.
+- **Pre-existing code**: the low-level SSD1306 OLED driver (`oledkit`, in `~/jetson-lab/oledkit`, not in this repo) is pre-existing personal code, written and tested before the hackathon. The elephant face, moods, status line and QR pages (`backend/display.py`) were written today.
 - **The product itself runs on AI**: an on-device multimodal model reads the worksheets and answers lesson questions, bounded by code.
 
 ## Child safety and privacy
 
 - Marking is done by code, never by the LLM; the LLM is told to copy what the child wrote, not to solve.
-- Lesson answers come only from the lesson text; anything else goes to the teacher, who can reply.
-- No open web access; the teacher sees every question in the feed.
+- No free-text AI output reaches a child for marking: marks and mistake explanations are code templates filled with code-checked values.
+- Answers to questions are model text, constrained to the lesson first, then to an offline Thai Wikipedia article (named in the teacher's feed); anything else goes to the teacher, who can reply.
+- No open web access; the teacher sees every question and every mark in the dashboard.
 - An unclear photo gets "please take the photo again", not a guess.
 - Children's photos, questions and results stay on the box; no accounts, no age-limited services. Roster names are made up. Shared phones never remember the child (every page open starts at the name picker).
 
 ## Limits and roadmap
 
-- **Thai not yet checked by a native speaker.** The plan booked a Thai-speaking mentor to review explanations and the voice; treat all Thai text (lessons, templates, answers) as unreviewed unless that review is recorded.
+- **The Thai has not yet been reviewed by a native speaker.** Treat all Thai text (lessons, templates, answers, the voice) as unreviewed; review by a Thai-speaking mentor is the next step.
+- **Benchmark in progress; no numbers yet.** Method: a test set of handwritten worksheets, scored on reading accuracy, marking accuracy and seconds per worksheet on the box.
 - **Reading is not benchmarked yet.** The vision model reading handwriting and circled options has only been tried on synthetic photos and a few real ones; accuracy on real children's handwriting is unmeasured. Earlier tests showed it misreads Thai labels, which is why printed questions come from the lesson pack, not the photo.
 - **LLM-reworded explanations are not wired in**; children hear the code templates.
 - **TTS licence**: the MMS Thai voice is CC-BY-NC-4.0; a deployment needs a commercially licensed Thai voice.
 - **State is in memory**; a restart clears the day's attempts.
-- Roadmap: voice questions, explanations in Isan and Patani Malay for children whose home language isn't Central Thai, reading-aloud practice, lesson packs distributed through the DLTV network.
+- Roadmap: voice questions, explanations in Isan and Patani Malay for children whose home language isn't Central Thai, reading-aloud practice, lesson packs distributed through the DLTV network (an idea; we have no affiliation with DLTV or OBEC).
 
 ## Team and licence
 
