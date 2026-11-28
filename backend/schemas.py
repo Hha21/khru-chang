@@ -1,5 +1,5 @@
 """Request/response models. These mirror API.md exactly: change API.md first."""
-from typing import List, Literal, Optional
+from typing import Dict, List, Literal, Optional
 
 from pydantic import BaseModel, Field
 
@@ -81,6 +81,12 @@ class AskRequest(BaseModel):
     student_id: str
     lesson_id: Optional[str] = None  # D7: null = ask anything (no lesson)
     question: str = Field(max_length=300)  # D12
+
+
+class WorksheetAnswersRequest(BaseModel):  # D14
+    student_id: str
+    lesson_id: str
+    answers: Dict[str, Optional[str]] = Field(default_factory=dict)  # "1": "ข" / "42" / null
 
 
 class AskResponse(BaseModel):

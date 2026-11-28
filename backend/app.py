@@ -23,7 +23,7 @@ from . import (briefing, content, display, encyclopedia, llm, marking, mock, pra
                tts, tutor)
 from .schemas import (AskRequest, AskResponse, BoxState, Briefing, Dashboard, Health, Lesson, LessonSummary,
                       Ok, PracticeAnswer, PracticeAnswerRequest, PracticeRequest, PracticeStart, Reply, Student,
-                      TeacherReplyRequest, WorksheetResponse)
+                      TeacherReplyRequest, WorksheetAnswersRequest, WorksheetResponse)
 from .store import Store
 
 VERSION = "0.1.0"
@@ -190,6 +190,11 @@ async def worksheet(student_id: str = Form(...), lesson_id: str = Form(...), pho
             store.set_box("idle")
             fail(503, "model_error", "The model failed", "ขอโทษนะ ครูช้างอ่านไม่ได้ ลองใหม่อีกครั้งนะ")
 
+    return await finish_worksheet(rid, t0, student, lesson, status, read_items)
+
+
+async def finish_worksheet(rid, t0, student, lesson, status, read_items):
+    """Mark what was read (or typed/tapped), record it, update the box, speak it (photo and D14 share this)."""
     if status == "unclear":
         result = {"status": "unclear", "items": [], "score": 0, "total": 0,
                   "feedback_th": "รูปไม่ชัด ลองถ่ายใหม่ให้เห็นใบงานทั้งแผ่นนะ",
@@ -213,6 +218,21 @@ async def worksheet(student_id: str = Form(...), lesson_id: str = Form(...), pho
         i["explanation_home"] = h
     return {"id": rid, **result, "audio_url": speak(speech, rid), "seconds": round(time.time() - t0, 2),
             "home_lang": student.get("home_lang", "th"), "feedback_home": homes[0]}
+
+
+@app.post("/api/worksheet/answers", response_model=WorksheetResponse)
+async def worksheet_answers(req: WorksheetAnswersRequest):
+    """D14: answers typed or tapped in the app (multiple choice is answered this way, not from a photo)."""
+    student, lesson = get_student(req.student_id), get_lesson(req.lesson_id)
+    if not lesson.get("worksheet"):
+        fail(400, "no_worksheet", "This lesson has no worksheet", "บทเรียนนี้ไม่มีใบงาน")
+    if len(req.answers) > 20 or any(v is not None and len(v) > 20 for v in req.answers.values()):
+        fail(400, "bad_answers", "Too many or too long answers", "คำตอบยาวเกินไป")  # D12-style limits
+    t0, rid = time.time(), "w_" + secrets.token_hex(3)
+    answers = {str(k): v for k, v in req.answers.items()}
+    read_items = [(i["n"], i.get("question") or i["question_th"], answers.get(str(i["n"])))
+                  for i in lesson["worksheet"]["items"]]
+    return await finish_worksheet(rid, t0, student, lesson, "ok", read_items)
 
 
 @app.get("/api/dashboard", response_model=Dashboard)
