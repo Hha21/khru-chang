@@ -197,3 +197,18 @@ tr.flash td{animation:flash 1.6s ease-out}
 .box-side .screen-en{grid-column:2;grid-row:1 / span 2;align-self:center;font-size:14px}
 .box-side .offline{grid-column:1 / -1;margin-top:4px}
 .box-side .offline .en{display:inline;margin-left:.4em}
+
+/* ---------- QC fixes ---------- */
+/* EN subtitles OFF hides every English string, even ones a more specific rule sets to inline. */
+body.no-en .en, body.no-en .en-inline{display:none!important}
+.insight .lead,.insight .more,.insight .ask{text-wrap:balance}
+.feed .kind.calm{color:#3B6B33;font-weight:600}
+/* Reset confirm floats over the header instead of growing it. */
+.reset{position:relative}
+.confirm{position:absolute;right:0;top:50%;transform:translateY(-50%);z-index:20;width:max-content;box-shadow:var(--shadow)}
+/* Hierarchy: the heavy ink outline marks the main surfaces (insight, box, toggle);
+   tables, feed and chips are secondary, so they get a light line and a smaller radius. */
+table,.feed{border:1.5px solid var(--line);border-radius:12px;box-shadow:0 1px 0 rgba(39,51,92,.05)}
+th{background:var(--paper-2)}
+.stuck{border-width:1px;border-radius:6px}
+.reply-done{border-width:1px;border-radius:8px}
