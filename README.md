@@ -22,7 +22,7 @@ Thailand already beams lessons to these classrooms by satellite (DLTV, since 199
 ## What it does
 
 - **Kids' app** (a web page the box serves; nothing to install). A child picks their name, then:
-  - **asks about today's lesson** and gets a short Thai answer, as text and speech. It answers from the lesson text first; if the lesson doesn't cover it, from an offline copy of Thai Wikipedia on the box, with the article named in the teacher's feed (D7). Anything else gets a kind "ask your teacher" (ถามครูนะ) and is flagged to the teacher;
+  - **asks about today's lesson** and gets a short Thai answer, as text and speech. It answers from the lesson text first; if the lesson doesn't cover it, from an offline copy of Thai Wikipedia on the box, with the article named to the child (a "จากสารานุกรม: <title>" chip under the answer) and in the teacher's feed (D7). Anything else gets a kind "ask your teacher" (ถามครูนะ) and is flagged to the teacher;
   - **photographs a paper worksheet**. The box reads it, marks every item, explains each mistake ("forgot to carry the ten") and speaks the feedback. Blurry or wrong page: "please take the photo again", never a guess;
   - switches between Thai and English with one tap.
 - **Teacher dashboard**. Every child in the room across grades ป.1 to ม.3, their latest score, what each is **stuck on**, and a live activity feed. Flagged questions can be **answered from the dashboard** (decision D5): the reply appears under the child's question as a "ครูตอบแล้ว" (teacher answered) bubble, with spoken Thai. English subtitles throughout.
@@ -43,7 +43,7 @@ flowchart LR
       Q1["tutor.py: gemma answers from the lesson text first<br/>(JSON: in_scope, answer_th, answer_en)"] --> Q2{"in scope and Thai script?"}
       Q2 -- yes --> Q3["answer (source: lesson)"]
       Q2 -- no --> QE["encyclopedia.py: offline Thai Wikipedia (Kiwix ZIM), D7"]
-      QE -- found --> Q3E["answer grounded in the article<br/>(source: encyclopedia, title in teacher feed)"]
+      QE -- found --> Q3E["answer grounded in the article<br/>(source: encyclopedia, title shown to child and teacher)"]
       QE -- not found --> Q4["'ask your teacher' + flagged in feed"]
       Q4 --> Q5["teacher replies: POST /api/teacher/reply<br/>child sees it via GET /api/replies"]
     end
@@ -64,7 +64,7 @@ flowchart LR
   ST -- "dashboard polls GET /api/dashboard every 2 s" --> T
 ```
 
-- **Ask path** (`backend/tutor.py`): the system prompt carries the lesson text and tells the model to answer only from it; a JSON schema forces `in_scope`. If the lesson doesn't cover the question, `backend/encyclopedia.py` searches an offline Thai Wikipedia (`wikipedia_th_all_mini`, on the box) and the model answers from the article found, with `source: "encyclopedia"` and the article title in the teacher's feed (D7). Otherwise, or if the answer is empty or not mostly Thai script, the child gets the fixed "ask your teacher" reply and the question is flagged.
+- **Ask path** (`backend/tutor.py`): the system prompt carries the lesson text and tells the model to answer only from it; a JSON schema forces `in_scope`. If the lesson doesn't cover the question, `backend/encyclopedia.py` searches an offline Thai Wikipedia (`wikipedia_th_all_mini`, on the box) and the model answers from the article found, with `source: "encyclopedia"` and the article title shown to the child (a "จากสารานุกรม: <title>" chip) and in the teacher's feed (D7). Otherwise, or if the answer is empty or not mostly Thai script, the child gets the fixed "ask your teacher" reply and the question is flagged.
 - **Worksheet path**: the browser resizes the photo (longest side 1280 px), the server downscales again to 1024 px for the Jetson's memory, and `reader.py` asks the vision model only to *copy* what the child wrote (or which circle they marked) and whether each box is empty. `marking.py` parses the printed question (`a + b`, `a - b`, `a × b`, `a ÷ b`, linear equations in x), recomputes the answer and classifies the error: `forgot_carry`, `forgot_borrow`, `off_by_one`, `swapped_digits`, `wrong_operation`, `times_table`, `sign_error`, `blank`, `other`; multiple-choice items get `wrong_choice` and an explanation that quotes the lesson's own evidence sentence.
 - **Explanations**: on `main` the shipped explanations are code-built Thai/English templates filled with code-computed values (the column walk, the carry, the right answer). The plan's step of letting the small LLM reword them, with a fact check and the template as fallback, is not wired into the request path; the templates are what children hear. Because the sentences are known in advance, `tts.py` pre-synthesises them at startup so spoken feedback is instant.
 - **Speech**: `thai_speech.py` turns digits and maths symbols into Thai words (the MMS voice only knows Thai letters), then sherpa-onnx synthesises on the CPU. Audio is played by the browser (the Jetson has no audio jack).

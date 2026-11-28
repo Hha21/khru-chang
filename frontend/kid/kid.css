@@ -247,3 +247,41 @@ input{caret-color:var(--terracotta)}
 /* ---------- D11 celebrate ---------- */
 .ele .twinkle{transform-box:fill-box;transform-origin:center;animation:twinkle 1.4s ease-in-out infinite}
 @keyframes twinkle{50%{opacity:.6;transform:scale(.9) rotate(-6deg)}}
+
+/* ---------- pop-up-book celebration (full marks / mastered) ----------
+   Cut-paper layers on rotateX hinges at the spine. Only transform/opacity animate; no filters on
+   moving layers (the elephant is a filter-free copy); will-change only while .pu-anim is on.
+   Base styles are the unfolded book, so reduced motion (animations off) shows it standing still. */
+.popup{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
+  padding:calc(16px + env(safe-area-inset-top)) 16px calc(20px + env(safe-area-inset-bottom));background:var(--paper);
+  animation:pu-in .25s ease-out both;transition:opacity .2s ease-in;cursor:pointer;touch-action:manipulation}
+.popup.pu-out{opacity:0}
+@keyframes pu-in{from{opacity:0}}
+.pu-stage{width:min(330px,100%);height:310px;perspective:900px;perspective-origin:50% 30%;animation:pu-rise .6s var(--ease) both}
+@keyframes pu-rise{from{transform:translateY(24px) scale(.92)}}
+.pu-par,.pu-book{position:relative;width:100%;height:240px;transform-style:preserve-3d}
+.pu-par{margin-top:14px}
+.pu-book{transform:rotateX(-18deg);animation:pu-sway 6s ease-in-out 1.2s infinite}
+@keyframes pu-sway{25%{transform:rotateX(-18deg) rotateY(3deg)}75%{transform:rotateX(-18deg) rotateY(-3deg)}}
+.pu-floor{position:absolute;left:0;right:0;top:100%;height:130px;transform-origin:50% 0;transform:rotateX(90deg);
+  background:var(--paper-3);border:3px solid var(--ink);border-radius:0 0 14px 14px;
+  box-shadow:inset 0 14px 0 -8px rgba(39,51,92,.12)}
+.pu-fold{position:absolute;bottom:0;transform-origin:50% 100%;transform:translateZ(var(--z));
+  animation:pu-unfold .9s cubic-bezier(.3,.75,.35,1) var(--d) both}
+.pu-anim .pu-fold,.pu-anim .pu-stage{will-change:transform}
+@keyframes pu-unfold{
+  0%{transform:translateZ(var(--z)) rotateX(-90deg)}
+  62%{transform:translateZ(var(--z)) rotateX(8deg)}
+  82%{transform:translateZ(var(--z)) rotateX(-3deg)}
+  100%{transform:translateZ(var(--z)) rotateX(0)}}
+.pu-fold svg{display:block;width:100%;height:100%;overflow:visible}
+.pu-back{left:4%;width:92%;height:222px}
+.pu-hills{left:-2%;width:104%;height:104px}
+.pu-ele{left:calc(50% - 78px);width:156px;height:146px;bottom:10px}
+.pu-tab{width:var(--s);height:var(--h);margin-left:calc(var(--s) / -2)}
+.pu-stem{position:absolute;left:calc(50% - 5px);bottom:0;width:10px;height:calc(100% - var(--s) / 2);background:var(--paper-2);border:2px solid var(--ink);border-bottom:0;border-radius:3px 3px 0 0}
+.pu-star{position:absolute;left:0;top:0;width:var(--s);height:var(--s)}
+.pu-words{text-align:center;display:flex;flex-direction:column;align-items:center;gap:6px;width:min(330px,100%)}
+.pu-words h2{font-size:28px;line-height:1.25;text-wrap:balance}
+.pu-words p{font-size:17px;color:var(--ink-2);font-weight:700}
+.pu-go{margin-top:12px}

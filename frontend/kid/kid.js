@@ -481,6 +481,14 @@ async function submitWorksheet(s, lessonId, file) {
   if (res.data) freshUrl = res.data.audio_url;
   if (state.result !== res || location.hash !== resultHash) return; // stale: child left
   renderResult(s, lessonId);
+  const d = res.data;
+  if (d && d.status !== "unclear" && d.total > 0 && d.score === d.total) celebrate(L(`ได้ ${d.score} เต็ม ${d.total}`, `${d.score} out of ${d.total}`));
+}
+
+// Pop-up-book celebration over the result (popup.js). Shown once, when the result arrives,
+// never on a re-render; any tap returns to the result underneath. No sound.
+function celebrate(sub, title) {
+  KCPopup.show({ title: title || L("เก่งมาก!", "Brilliant!"), sub, cta: L("ต่อไป", "Continue") });
 }
 
 function renderResult(s, lessonId) {
@@ -608,7 +616,7 @@ async function answerPractice(s, lessonId, value) {
       body: JSON.stringify({ n: next.n, answer: value }),
     });
     pr.answers.push(r); pr.draft = "";
-    if (r.mastered && !pr.masteredAt) pr.masteredAt = r.n;
+    if (r.mastered && !pr.masteredAt) pr.masteredAt = pr.justMastered = r.n;
     freshUrl = r.audio_url;
   } catch (e) {
     pr.sendErr = thaiError(e); pr.sendCode = e.code || null; // 404 practice_not_found / 400 bad_item: start again
@@ -618,7 +626,9 @@ async function answerPractice(s, lessonId, value) {
     renderPractice(s, lessonId);
     const q = app.querySelector(".pr-master, .pr-q, .pr-end");
     if (q) q.scrollIntoView({ behavior: "smooth", block: "center" });
+    if (pr.justMastered) celebrate(L("ถูก 3 ข้อติดกัน", "3 in a row"), L("เก่งมาก! ผ่านแล้ว", "Brilliant! You've got it"));
   }
+  pr.justMastered = null;
 }
 
 function renderPractice(s, lessonId) {
@@ -703,7 +713,7 @@ app.addEventListener("click", (ev) => {
     route();
   }
   else if (t.dataset.act === "photo") { photoInput.value = ""; photoInput.click(); }
-  else if (t.dataset.act === "practice" || t.dataset.act === "practice-again") startPractice(s, lessonId);
+  else if (t.dataset.act === "practice" || t.dataset.act === "practice-again") { KCPopup.askMotion(); startPractice(s, lessonId); }
   else if (t.dataset.act === "minus") {
     const inp = t.parentElement.querySelector("input");
     inp.value = inp.value.startsWith("-") ? inp.value.slice(1) : "-" + inp.value;
@@ -718,7 +728,8 @@ app.addEventListener("submit", (ev) => {
   if (ev.target.dataset.form === "practice") {
     // Digits and a leading minus; "x = 4" is fine too (the box accepts "4" or "x = 4").
     const v = ev.target.elements.a.value.trim().replace(/−/g, "-").replace(/^x\s*=\s*/i, "").replace(/\s+/g, "");
-    if (/^-?\d+$/.test(v)) answerPractice(s, lessonId, v);
+    // iOS asks for tilt permission only inside a tap: piggyback on the answer tap (once a page).
+    if (/^-?\d+$/.test(v)) { KCPopup.askMotion(); answerPractice(s, lessonId, v); }
     else ev.target.elements.a.focus();
     return;
   }
@@ -744,3 +755,9 @@ photoInput.addEventListener("change", () => {
 // Shared phones: never remember the child. Every page open starts at the picker (Patrick).
 if (location.hash && location.hash !== "#/") history.replaceState(null, "", "#/");
 route();
+
+// DEV (temporary): ?celebrate=1 shows the pop-up on load, only against the mock box (the mock
+// always gets Q1 wrong, so 5/5 can't happen there). A real box ignores it.
+if (/[?&]celebrate=1(&|$)/.test(location.search)) {
+  api("/api/health").then((h) => { if (h.mock) celebrate(L("ได้ 5 เต็ม 5", "5 out of 5")); }, () => {});
+}

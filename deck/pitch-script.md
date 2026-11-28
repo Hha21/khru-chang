@@ -67,7 +67,7 @@ Not in the deck. The same list is in the close slide's speaker notes. Keep each 
 1. **What if it misreads handwriting?**
    Worksheets have clear answer boxes. If the model is unsure it asks the child to retake the photo instead of guessing, and the teacher sees every mark and every child's question on the dashboard.
 2. **Could the AI tell a child something wrong or harmful?**
-   Marking and mistake explanations are plain code: Thai templates filled only with code-checked values, so no free-text AI output reaches a child for marking. Answers to questions are model text, constrained to the lesson first, then to an offline Thai encyclopedia with the source shown to the teacher; anything else goes to the teacher, and there is no open web.
+   Marking and mistake explanations are plain code: Thai templates filled only with code-checked values, so no free-text AI output reaches a child for marking. Answers to questions are model text, constrained to the lesson first, then to an offline Thai encyclopedia with the source shown to the child and the teacher; anything else goes to the teacher, and there is no open web.
 3. **Neither of you reads Thai. How do you know the Thai is good?**
    The Thai has not yet been reviewed by a native speaker. Review by a Thai-speaking mentor is the next step; the marking explanations are fixed templates, so they can be checked once.
 4. **Why not a consumer chatbot on a tablet?**

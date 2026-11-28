@@ -472,6 +472,9 @@
     setHtml($("l2"), "l2", l2 ? esc(l2).replace(/\u2B50\uFE0F?\s*/g, STAR.replace("var(--turmeric)", "#dfe9ff")) : "&nbsp;");
     put("box-en", boxEn(b.line1, b.line2)); put("wifi", b.wifi && !String(b.line2 || "").includes(b.wifi) ? "WiFi: " + b.wifi : "");
     put("mood-th", MOODS[mood][0]); put("mood-en", MOODS[mood][1]);
+    // Live 3D box (box3d.js, loads as a module after this script); the 2D mirror above stays current as its fallback.
+    window.KCBoxState = b;
+    if (window.KCBox3D) window.KCBox3D.update(b);
   }
 
   // ---------- poll ----------
