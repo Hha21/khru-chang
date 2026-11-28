@@ -66,6 +66,7 @@
   // D8: home languages other than Thai get a small tag on the student.
   const HOME_LANG = { ms: ["มลายู", "home: Malay"], my: ["พม่า", "home: Burmese"], en: ["อังกฤษ", "home: English"] };
   let homeLang = {}; // student id -> home_lang, from /api/students (the dashboard doesn't carry it)
+  let roster = {};   // student id -> {name, name_en, avatar}, for the briefing groups
   const ANSWERED = ["ตอบแล้ว", "answered"];
 
   // ---------- state ----------
@@ -357,6 +358,61 @@
     } catch { err.hidden = false; btn.disabled = false; }
   });
 
+  // ---------- teacher's briefing (D10) ----------
+  // GET /api/briefing takes 3–6 s on the box (the small model writes it), so it loads once on open
+  // and on Refresh only. A failed refresh keeps the last good briefing and says so.
+  let lastBrief = null, briefBusy = false;
+  const BRIEF_SRC = {
+    llm: ["เขียนโดยโมเดลในกล่อง ตรวจชื่อและตัวเลขด้วยโค้ดแล้ว", "written by the box's model, names and numbers checked by code"],
+    template: ["สรุปจากแบบฟอร์มสำเร็จรูป", "template, filled in by code"],
+  };
+  const thinkingEle = `<span class="brief-think" aria-hidden="true"><svg width="54" height="50"><use href="#ele-happy"/></svg><i></i><i></i><i></i></span>`;
+
+  function personOf(id) {
+    const fromDash = last.dash && last.dash.students.find((s) => s.id === id);
+    return fromDash || roster[id] || { name: id, name_en: "", avatar: "" };
+  }
+
+  function renderBrief(b, note) {
+    const src = BRIEF_SRC[b.source] || BRIEF_SRC.template;
+    const at = b.generated_at && !Number.isNaN(Date.parse(b.generated_at)) ? hhmm(b.generated_at) : "";
+    setHtml($("brief-meta"), "brief-meta", `${esc(src[0])}${at ? ` · ${at}` : ""}<span class="en">${esc(src[1])}${at ? ` · at ${at}` : ""}</span>`);
+    const groups = (Array.isArray(b.groups) ? b.groups : []).filter(Boolean).map((g) => {
+      const kids = (Array.isArray(g.students) ? g.students : []).map((id) => {
+        const p = personOf(str(id));
+        return `<span class="bkid"><span class="av">${avatar(p.avatar, p.name, 28)}</span><span>${esc(p.name)}<span class="en">${esc(p.name_en)}</span></span></span>`;
+      }).join("");
+      return `<li class="bgroup"><div class="bskill"><span class="stuck">${esc(g.label_th)}<span class="en">${esc(g.label_en)}</span></span><span class="bn">${(g.students || []).length} คน<span class="en-inline">${(g.students || []).length === 1 ? "child" : "children"}</span></span></div>
+<div class="bkids">${kids}</div><p class="bsug">${esc(g.suggestion_th)}<span class="en">${esc(g.suggestion_en)}</span></p></li>`;
+    }).join("");
+    const q = num(b.questions_waiting);
+    const qLine = q ? `<p class="bq">${q} คำถามรอครูตอบ<span class="en-inline">${q} question${q > 1 ? "s" : ""} waiting for you, in the activity feed</span></p>` : "";
+    const err = note ? `<p class="berr" role="alert">${note}</p>` : "";
+    setHtml($("brief-body"), "brief-body", `${err}<p class="btext">${esc(b.text_th)}<span class="en">${esc(b.text_en)}</span></p>${qLine}${groups ? `<ul class="bgroups">${groups}</ul>` : ""}`);
+  }
+
+  async function loadBrief() {
+    if (briefBusy) return;
+    briefBusy = true;
+    const btn = $("brief-btn"); btn.disabled = true;
+    $("brief").classList.add("busy");
+    setHtml($("brief-body"), "brief-body", `<div class="brief-wait">${thinkingEle}<span>ครูช้างกำลังคิดสรุปให้ครู…<span class="en">Khru Chang is writing your briefing. This takes a few seconds.</span></span></div>`);
+    try {
+      const r = await fetch("/api/briefing", { cache: "no-store", signal: AbortSignal.timeout(30000) });
+      if (!r.ok) throw new Error(r.status);
+      const b = await r.json();
+      if (!b || typeof b.text_th !== "string") throw new Error("bad briefing");
+      lastBrief = b; renderBrief(b);
+    } catch {
+      const msg = `ทำสรุปไม่สำเร็จ ลองกด “ทำสรุปใหม่” อีกครั้ง<span class="en">Couldn't make the briefing. Try Refresh again.</span>`;
+      if (lastBrief) renderBrief(lastBrief, msg + `<span class="en">Showing the last briefing.</span>`);
+      else { setHtml($("brief-meta"), "brief-meta", ""); setHtml($("brief-body"), "brief-body", `<p class="berr" role="alert">${msg}</p>`); }
+    } finally {
+      briefBusy = false; btn.disabled = false; $("brief").classList.remove("busy");
+    }
+  }
+  $("brief-btn").addEventListener("click", loadBrief);
+
   // ---------- box mirror ----------
   function renderBox(b) {
     const mood = MOODS[b.mood] ? b.mood : "idle";
@@ -458,7 +514,11 @@
   }
   async function loadStudents() { // D8 home_lang; normalize() picks it up on the next poll
     try {
-      for (const s of await getJson("/api/students")) homeLang[str(s.id)] = str(s.home_lang || "th");
+      for (const s of await getJson("/api/students")) {
+        homeLang[str(s.id)] = str(s.home_lang || "th");
+        roster[str(s.id)] = { name: str(s.name), name_en: str(s.name_en), avatar: str(s.avatar) };
+      }
+      if (lastBrief) renderBrief(lastBrief);
     } catch { setTimeout(loadStudents, 5000); }
   }
 
@@ -467,4 +527,5 @@
   loadTopics();
   loadStudents();
   poll();
+  loadBrief();
 })();

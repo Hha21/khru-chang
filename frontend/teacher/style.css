@@ -228,3 +228,38 @@ th{background:var(--paper-2)}
 .feed .sum .star{vertical-align:-2px;margin-left:4px}
 .src{display:inline-flex;align-items:center;gap:5px;margin-top:5px;font-size:13px;font-weight:600;color:var(--ink-2);background:var(--paper-2);border:1px solid var(--line);border-radius:6px;padding:1px 8px}
 .src .ico{flex:none}
+
+/* D10 teacher's briefing: the first thing on the page, outlined like the other main surfaces */
+.brief{border:2px solid var(--ink);border-radius:18px;background:var(--card);padding:14px 20px 16px;margin-bottom:18px;box-shadow:var(--shadow)}
+.brief-h{display:flex;align-items:center;gap:14px;margin-bottom:8px}
+.brief-h h2{font-size:20px;font-weight:700;line-height:1.2}
+.brief-h h2 .en-inline{font-size:13px}
+.brief-meta{font-size:13px;color:var(--ink-3);line-height:1.3;margin-left:auto;text-align:right}
+.brief-meta .en{font-size:11px}
+.brief-btn{flex:none}
+.brief-btn:disabled{opacity:.55;cursor:wait}
+.btext{font-size:18px;font-weight:600;line-height:1.45;max-width:70ch}
+.btext .en{font-size:13px;margin-top:2px;font-weight:400}
+.bq{margin-top:8px;font-size:15px;font-weight:700;color:var(--terracotta-deep)}
+.bq .en-inline{color:#8a4a35}
+.berr{margin-bottom:8px;font-size:14px;font-weight:700;color:var(--terracotta-deep)}
+.berr .en{color:#8a4a35;display:inline;margin-left:.4em}
+.bgroups{list-style:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px;margin-top:12px}
+.bgroup{border:1px solid var(--line);border-radius:12px;background:var(--paper-2);padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.bskill{display:flex;align-items:center;gap:8px}
+.bn{font-size:13px;color:var(--ink-3);margin-left:auto;white-space:nowrap}
+.bkids{display:flex;flex-wrap:wrap;gap:6px 12px}
+.bkid{display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:15px;line-height:1.15}
+.bkid .en{font-size:11px}
+.bsug{font-size:14px;line-height:1.4;color:var(--ink)}
+.bsug .en{font-size:12px}
+.brief-wait{display:flex;align-items:center;gap:14px;font-size:16px;font-weight:600;color:var(--ink-2);min-height:56px}
+.brief-think{display:inline-flex;align-items:flex-start;gap:3px;flex:none}
+.brief-think svg{animation:bob 1.6s ease-in-out infinite}
+.brief-think i{width:7px;height:7px;border-radius:50%;background:var(--ink-2);margin-top:4px;opacity:.25;animation:dots 1.2s ease-in-out infinite}
+.brief-think i:nth-of-type(2){animation-delay:.2s;margin-top:0}
+.brief-think i:nth-of-type(3){animation-delay:.4s;margin-top:-4px}
+@keyframes bob{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-2px) rotate(-3deg)}}
+@keyframes dots{0%,100%{opacity:.25}50%{opacity:1}}
+.insight{margin-bottom:24px}
+@media (prefers-reduced-motion:reduce){.brief-think svg,.brief-think i{animation:none;opacity:1}}

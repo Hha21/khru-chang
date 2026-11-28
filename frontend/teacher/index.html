@@ -125,6 +125,15 @@
 
   <div class="body">
     <main class="main">
+      <!-- D10 teacher's briefing: loaded once on open and on Refresh, never polled (3–6 s on the box) -->
+      <section class="brief" id="brief" aria-labelledby="brief-h">
+        <div class="brief-h">
+          <h2 id="brief-h">สรุปสำหรับครู<span class="en-inline">Teacher's briefing</span></h2>
+          <span class="brief-meta" id="brief-meta"></span>
+          <button class="ghost brief-btn" id="brief-btn" type="button">ทำสรุปใหม่<span class="en-inline">Refresh</span></button>
+        </div>
+        <div class="brief-body" id="brief-body" aria-live="polite"></div>
+      </section>
       <section class="insight" id="insight" aria-live="polite"></section>
       <div id="grades"></div>
     </main>
