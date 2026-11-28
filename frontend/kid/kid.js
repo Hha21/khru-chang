@@ -220,8 +220,8 @@ function renderPicker() {
   const row = app.querySelector(".grade-tabs"), on = row && row.querySelector('[aria-pressed="true"]');
   if (row) {
     row.scrollLeft = tabsX;
-    if (on && (on.offsetLeft < row.scrollLeft || on.offsetLeft + on.offsetWidth > row.scrollLeft + row.clientWidth))
-      row.scrollLeft = on.offsetLeft - (row.clientWidth - on.offsetWidth) / 2;
+    const r = row.getBoundingClientRect(), c = on && on.getBoundingClientRect();
+    if (c && (c.left < r.left || c.right > r.right)) row.scrollLeft += c.left - r.left - (r.width - c.width) / 2;
   }
 }
 
