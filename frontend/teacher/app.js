@@ -53,12 +53,20 @@
     thinking: ["กำลังคิด", "thinking"],
     happy: ["ดีใจ", "happy"],
     encouraging: ["ให้กำลังใจ", "encouraging"],
+    celebrate: ["ฉลองกัน", "celebrating"], // D11: 5/5 or mastered; unknown moods fall back to idle
   };
   const KINDS = {
     ask: ["ถาม", "asked"],
     worksheet: ["ส่งใบงาน", "worksheet"],
     flagged: ["ถามนอกบทเรียน", "needs you"],
+    practice: ["ฝึกซ้ำ", "practice"], // D9
   };
+  const WIKI = ["ถาม · วิกิพีเดีย", "asked · Wikipedia"]; // D7 ask entries answered from the encyclopedia
+  const ico = (id) => `<svg class="ico" width="15" height="15" aria-hidden="true"><use href="#${id}"/></svg>`;
+  // D8: home languages other than Thai get a small tag on the student.
+  const HOME_LANG = { ms: ["พูดมลายู", "speaks Malay"], my: ["พูดพม่า", "speaks Burmese"], en: ["พูดอังกฤษ", "speaks English"] };
+  let homeLang = {}; // student id -> home_lang, from /api/students (the dashboard doesn't carry it)
+  let roster = {};   // student id -> {name, name_en, avatar}, for the briefing groups
   const ANSWERED = ["ตอบแล้ว", "answered"];
 
   // ---------- state ----------
@@ -93,6 +101,53 @@
   applySubs(store.get("kc.subs", true));
   subs.addEventListener("click", () => applySubs(subs.getAttribute("aria-pressed") !== "true"));
 
+  // ---------- teacher key ----------
+  // When the box sets KC_TEACHER_KEY, POST /api/teacher/reply and /api/reset need X-Teacher-Key and
+  // answer 401 teacher_key_required otherwise. The key lives in localStorage "kc-teacher-key" (raw
+  // string). On a 401 a small inline prompt asks for it, saves it and retries. With no key set on the
+  // box nothing changes: no header is needed and no prompt appears.
+  const KEY_LS = "kc-teacher-key";
+  const getKey = () => { try { return localStorage.getItem(KEY_LS) || ""; } catch { return ""; } };
+  const setKey = (k) => { try { localStorage.setItem(KEY_LS, k); } catch { /* private mode: kept for this call only */ } };
+  let keyMemo = "";
+
+  function askKey(parent, before, wrong) {
+    return new Promise((resolve) => {
+      for (const el of document.querySelectorAll(".key-prompt")) el.dispatchEvent(new Event("cancel-key"));
+      const f = document.createElement("form");
+      f.className = "key-prompt";
+      f.innerHTML = `<label class="kl" for="key-in">รหัสครู<span class="en-inline">Teacher key</span></label>
+<input id="key-in" type="password" autocomplete="off" required aria-describedby="key-why">
+<button class="send" type="submit">ตกลง<span class="en-inline">OK</span></button>
+<button class="ghost" type="button" data-cancel>ยกเลิก<span class="en-inline">cancel</span></button>
+<span class="why" id="key-why">${wrong ? `รหัสไม่ถูกต้อง ลองอีกครั้ง<span class="en-inline">wrong key, try again</span>` : `กล่องนี้ต้องใช้รหัสครู<span class="en-inline">this box asks for the teacher key</span>`}</span>`;
+      const done = (v) => { f.remove(); resolve(v); };
+      f.addEventListener("submit", (e) => { e.preventDefault(); const v = f.querySelector("input").value.trim(); if (v) done(v); });
+      f.querySelector("[data-cancel]").addEventListener("click", () => done(null));
+      f.addEventListener("cancel-key", () => done(null));
+      f.addEventListener("keydown", (e) => { if (e.key === "Escape") done(null); });
+      parent.insertBefore(f, before || null);
+      f.querySelector("input").focus();
+    });
+  }
+
+  // POST with the teacher key; on 401 ask for it (inline, at parent/before) and retry. Returns the
+  // last Response (still 401 if the teacher cancels).
+  async function teacherPost(url, body, timeoutMs, parent, before) {
+    for (;;) {
+      const key = getKey() || keyMemo;
+      const headers = {};
+      if (body !== undefined) headers["Content-Type"] = "application/json";
+      if (key) headers["X-Teacher-Key"] = key;
+      const r = await fetch(url, { method: "POST", headers, body: body === undefined ? undefined : JSON.stringify(body),
+        signal: AbortSignal.timeout(timeoutMs) });
+      if (r.status !== 401) return r;
+      const entered = await askKey(parent, before, !!key);
+      if (entered === null) return r;
+      keyMemo = entered; setKey(entered);
+    }
+  }
+
   // ---------- reset with confirm ----------
   const resetBtn = $("reset-btn"), confirmEl = document.querySelector("#reset .confirm");
   let resetTimer;
@@ -107,7 +162,8 @@
   $("reset-yes").addEventListener("click", async () => {
     const yes = $("reset-yes"), err = $("reset-err"); yes.disabled = true; err.hidden = true;
     try {
-      const r = await fetch("/api/reset", { method: "POST", signal: AbortSignal.timeout(5000) });
+      clearTimeout(resetTimer); // the confirm stays open while a key prompt is up
+      const r = await teacherPost("/api/reset", undefined, 5000, $("reset"), null);
       if (!r.ok) throw new Error(r.status);
       seen = new Set(); store.set("kc.seenFlags", []);
       knownFeed = null;
@@ -188,10 +244,14 @@
       const pct = Math.max(0, Math.min(100, Math.round((num(s.score) / num(s.total)) * 100)));
       score = `<span class="sc">${STAR}${num(s.score)}/${num(s.total)}<span class="bar"><i class="${pct < 60 ? "lo" : ""}" style="width:${pct}%"></i></span></span>`;
     }
-    const stuck = s.stuck_on.length
-      ? `<div class="chips">${s.stuck_on.map((k) => `<span class="stuck">${esc(k.label_th)}<span class="en">${esc(k.label_en)}</span></span>`).join("")}</div>`
+    // D9: mastered skills are calm green chips, after (and distinct from) the terracotta stuck chips.
+    const chips = s.stuck_on.map((k) => `<span class="stuck">${esc(k.label_th)}<span class="en">${esc(k.label_en)}</span></span>`)
+      .concat(s.mastered.map((k) => `<span class="mast">${ico("ico-check")}<span>เก่งแล้ว: <span class="nw">${esc(k.label_th)}</span><span class="en">mastered: ${esc(k.label_en)}</span></span></span>`));
+    const stuck = chips.length ? `<div class="chips">${chips.join("")}</div>`
       : s.attempts ? `<span class="ok-chip">ไม่มี<span class="en-inline">none</span></span>` : `<span class="muted">—</span>`;
-    return `<td><div class="nm"><span class="av">${avatar(s.avatar, s.name, 40)}</span><span><b>${esc(s.name)}</b><span class="en">${esc(s.name_en)}</span></span></div></td>
+    const hl = HOME_LANG[s.home_lang];
+    const tag = hl ? `<span class="hl">${hl[0]}<span class="en-inline">${hl[1]}</span></span>` : "";
+    return `<td><div class="nm"><span class="av">${avatar(s.avatar, s.name, 40)}</span><span><b>${esc(s.name)}</b><span class="en">${esc(s.name_en)}</span>${tag}</span></div></td>
 <td class="now">${nowCell}</td>
 <td>${score}</td>
 <td><span class="num">${n}</span></td>
@@ -203,7 +263,7 @@
     const now = Date.now();
     const latestWs = new Map(), latestAsk = new Map();
     for (const f of feed) {
-      const m = f.kind === "worksheet" ? latestWs : latestAsk;
+      const m = f.kind === "worksheet" || f.kind === "practice" ? latestWs : latestAsk;
       if (!m.has(f.student_id)) m.set(f.student_id, f);
     }
     const root = $("grades");
@@ -223,7 +283,7 @@
         sec = document.createElement("section");
         sec.className = "grade"; sec.id = "g" + g; prevHtml.delete("gh" + g);
         sec.innerHTML = `<div class="grade-h"></div><table><colgroup><col class="c-name"><col class="c-now"><col class="c-score"><col class="c-att"><col class="c-last"><col class="c-stuck"></colgroup>
-<thead><tr><th>นักเรียน<span class="en-inline">student</span></th><th>ล่าสุด<span class="en-inline">latest</span></th><th>คะแนน<span class="en-inline">score</span></th><th>ใบงาน<span class="en-inline">sent</span></th><th>เห็นล่าสุด<span class="en-inline">seen</span></th><th>ติดเรื่อง<span class="en-inline">stuck on</span></th></tr></thead><tbody></tbody></table>`;
+<thead><tr><th>นักเรียน<span class="en-inline">student</span></th><th>ล่าสุด<span class="en-inline">latest</span></th><th>คะแนน<span class="en-inline">score</span></th><th>ใบงาน<span class="en-inline">sent</span></th><th>เห็นล่าสุด<span class="en-inline">seen</span></th><th>ติด · เก่งแล้ว<span class="en-inline">stuck · mastered</span></th></tr></thead><tbody></tbody></table>`;
       }
       if (prevEl ? prevEl.nextSibling !== sec : root.firstChild !== sec) root.insertBefore(sec, prevEl ? prevEl.nextSibling : root.firstChild);
       prevEl = sec;
@@ -261,14 +321,17 @@
 
   function feedItem(f, av, pinned) {
     const done = f.kind === "flagged" && f.answered;
-    const k = done ? ANSWERED : KINDS[f.kind] || [f.kind, f.kind];
+    const k = done ? ANSWERED : f.wiki != null ? WIKI : KINDS[f.kind] || [f.kind, f.kind];
+    const icon = f.wiki != null ? ico("ico-book") : f.kind === "practice" ? ico("ico-target") : "";
+    const star = f.star ? STAR : "";
+    const src = f.wiki ? `<span class="src">${ico("ico-book")}<span>${esc(f.wiki)}<span class="en-inline">Wikipedia article</span></span></span>` : "";
     const open = f.kind === "flagged" && !f.answered;
     const body = pinned
       ? `<div class="flagbox"><div class="qt">${esc(f.summary_th)}</div><span class="en">${esc(f.summary_en)}</span>
          ${open ? replyForm(f) : ""}<button class="seen" type="button" data-seen="${esc(f.id)}">รับทราบ<span class="en-inline">got it</span></button></div>`
-      : `<div class="sum">${esc(f.summary_th)}<span class="en">${esc(f.summary_en)}</span></div>${f.answered ? replyShown(f) : open ? replyForm(f) : ""}`;
+      : `<div class="sum">${esc(f.summary_th)}${star}<span class="en">${esc(f.summary_en)}</span>${src}</div>${f.answered ? replyShown(f) : open ? replyForm(f) : ""}`;
     return `<time datetime="${esc(f.time)}">${hhmm(f.time)}</time><span class="av">${avatar(av, f.student_name, 32)}</span>
-<div><span class="who">${esc(f.student_name)}</span> <span class="kind${done ? " calm" : ""}">${k[0]}<span class="en-inline">${k[1]}</span></span>${body}</div>`;
+<div><span class="who">${esc(f.student_name)}</span> <span class="kind${done ? " calm" : ""}${icon ? " k-" + (f.wiki != null ? "wiki" : f.kind) : ""}">${icon}${k[0]}<span class="en-inline">${k[1]}</span></span>${body}</div>`;
   }
 
   function renderFeed(feed, students) {
@@ -335,13 +398,67 @@
       : { question_id: form.dataset.reply, answer_th: text, answer_en: text };
     btn.disabled = true; err.hidden = true;
     try {
-      const r = await fetch("/api/teacher/reply", { method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body), signal: AbortSignal.timeout(10000) });
+      const r = await teacherPost("/api/teacher/reply", body, 10000, $("feed").parentNode, $("feed"));
       if (!r.ok) throw new Error(r.status);
       drafts.delete(form.dataset.reply);
       poll();
     } catch { err.hidden = false; btn.disabled = false; }
   });
+
+  // ---------- teacher's briefing (D10) ----------
+  // GET /api/briefing takes 3–6 s on the box (the small model writes it), so it loads once on open
+  // and on Refresh only. A failed refresh keeps the last good briefing and says so.
+  let lastBrief = null, briefBusy = false;
+  const BRIEF_SRC = {
+    llm: ["เขียนโดยโมเดลในกล่อง ตรวจชื่อและตัวเลขด้วยโค้ดแล้ว", "written by the box's model, names and numbers checked by code"],
+    template: ["สรุปจากแบบฟอร์มสำเร็จรูป", "template, filled in by code"],
+  };
+  const thinkingEle = `<span class="brief-think" aria-hidden="true"><svg width="54" height="50"><use href="#ele-happy"/></svg><i></i><i></i><i></i></span>`;
+
+  function personOf(id) {
+    const fromDash = last.dash && last.dash.students.find((s) => s.id === id);
+    return fromDash || roster[id] || { name: id, name_en: "", avatar: "" };
+  }
+
+  function renderBrief(b, note) {
+    const src = BRIEF_SRC[b.source] || BRIEF_SRC.template;
+    const at = b.generated_at && !Number.isNaN(Date.parse(b.generated_at)) ? hhmm(b.generated_at) : "";
+    setHtml($("brief-meta"), "brief-meta", `${esc(src[0])}${at ? ` · ${at}` : ""}<span class="en">${esc(src[1])}${at ? ` · at ${at}` : ""}</span>`);
+    const groups = (Array.isArray(b.groups) ? b.groups : []).filter(Boolean).map((g) => {
+      const kids = (Array.isArray(g.students) ? g.students : []).map((id) => {
+        const p = personOf(str(id));
+        return `<span class="bkid"><span class="av">${avatar(p.avatar, p.name, 28)}</span><span>${esc(p.name)}<span class="en">${esc(p.name_en)}</span></span></span>`;
+      }).join("");
+      return `<li class="bgroup"><div class="bskill"><span class="stuck">${esc(g.label_th)}<span class="en">${esc(g.label_en)}</span></span><span class="bn">${(g.students || []).length} คน<span class="en-inline">${(g.students || []).length === 1 ? "child" : "children"}</span></span></div>
+<div class="bkids">${kids}</div><p class="bsug">${esc(g.suggestion_th)}<span class="en">${esc(g.suggestion_en)}</span></p></li>`;
+    }).join("");
+    const q = num(b.questions_waiting);
+    const qLine = q ? `<p class="bq">${q} คำถามรอครูตอบ<span class="en-inline">${q} question${q > 1 ? "s" : ""} waiting for you, in the activity feed</span></p>` : "";
+    const err = note ? `<p class="berr" role="alert">${note}</p>` : "";
+    setHtml($("brief-body"), "brief-body", `${err}<p class="btext">${esc(b.text_th)}<span class="en">${esc(b.text_en)}</span></p>${qLine}${groups ? `<ul class="bgroups">${groups}</ul>` : ""}`);
+  }
+
+  async function loadBrief() {
+    if (briefBusy) return;
+    briefBusy = true;
+    const btn = $("brief-btn"); btn.disabled = true;
+    $("brief").classList.add("busy");
+    setHtml($("brief-body"), "brief-body", `<div class="brief-wait">${thinkingEle}<span>ครูช้างกำลังคิดสรุปให้ครู…<span class="en">Khru Chang is writing your briefing. This takes a few seconds.</span></span></div>`);
+    try {
+      const r = await fetch("/api/briefing", { cache: "no-store", signal: AbortSignal.timeout(30000) });
+      if (!r.ok) throw new Error(r.status);
+      const b = await r.json();
+      if (!b || typeof b.text_th !== "string") throw new Error("bad briefing");
+      lastBrief = b; renderBrief(b);
+    } catch {
+      const msg = `ทำสรุปไม่สำเร็จ ลองกด “ทำสรุปใหม่” อีกครั้ง<span class="en">Couldn't make the briefing. Try Refresh again.</span>`;
+      if (lastBrief) renderBrief(lastBrief, msg + `<span class="en">Showing the last briefing.</span>`);
+      else { setHtml($("brief-meta"), "brief-meta", ""); setHtml($("brief-body"), "brief-body", `<p class="berr" role="alert">${msg}</p>`); }
+    } finally {
+      briefBusy = false; btn.disabled = false; $("brief").classList.remove("busy");
+    }
+  }
+  $("brief-btn").addEventListener("click", loadBrief);
 
   // ---------- box mirror ----------
   function renderBox(b) {
@@ -374,6 +491,9 @@
       id: str(s.id), name: str(s.name), name_en: str(s.name_en), avatar: str(s.avatar),
       grade: num(s.grade) || 1, attempts: num(s.attempts), score: num(s.score), total: num(s.total),
       last_active: s.last_active || null,
+      home_lang: str(s.home_lang || homeLang[str(s.id)] || "th"),
+      mastered: (Array.isArray(s.mastered) ? s.mastered : []).filter(Boolean)
+        .map((k) => ({ skill: str(k.skill), label_th: str(k.label_th), label_en: str(k.label_en) })),
       stuck_on: (Array.isArray(s.stuck_on) ? s.stuck_on : []).filter(Boolean)
         .map((k) => ({ skill: str(k.skill), label_th: str(k.label_th), label_en: str(k.label_en) })),
     }));
@@ -385,6 +505,21 @@
     }));
     // Once answered, the backend's "Needs you: …" summary is stale (feed and the "latest" column).
     for (const f of feed) if (f.answered) f.summary_en = f.summary_en.replace(/^Needs you:\s*/, "");
+    const rawFeed = new Map((Array.isArray(d && d.feed) ? d.feed : []).filter(Boolean).map((x) => [str(x.id), x]));
+    for (const f of feed) {
+      // D7: encyclopedia answers. Use source/source_title if the feed ever carries them; today the
+      // backend appends "(ตอบจากวิกิพีเดีย: …)" / ", answered from Wikipedia: …" to the summaries.
+      const raw = rawFeed.get(f.id) || {};
+      const mEn = /,\s*answered from Wikipedia:\s*(.*)$/.exec(f.summary_en);
+      const mTh = /\s*\(ตอบจากวิกิพีเดีย:\s*(.*)\)$/.exec(f.summary_th);
+      f.wiki = raw.source === "encyclopedia" ? str(raw.source_title) : mEn ? mEn[1] : mTh ? mTh[1] : null;
+      if (mEn) f.summary_en = f.summary_en.slice(0, mEn.index);
+      if (mTh) f.summary_th = f.summary_th.slice(0, mTh.index);
+      // No emoji on the dashboard: the practice "mastered" star is drawn as SVG instead.
+      f.star = /\u2B50/.test(f.summary_th + f.summary_en);
+      f.summary_th = f.summary_th.replace(/\s*\u2B50\uFE0F?/g, "");
+      f.summary_en = f.summary_en.replace(/\s*\u2B50\uFE0F?/g, "");
+    }
     return { students, feed };
   }
 
@@ -424,9 +559,20 @@
       if (last.dash) render();
     } catch { setTimeout(loadTopics, 5000); }
   }
+  async function loadStudents() { // D8 home_lang; normalize() picks it up on the next poll
+    try {
+      for (const s of await getJson("/api/students")) {
+        homeLang[str(s.id)] = str(s.home_lang || "th");
+        roster[str(s.id)] = { name: str(s.name), name_en: str(s.name_en), avatar: str(s.avatar) };
+      }
+      if (lastBrief) renderBrief(lastBrief);
+    } catch { setTimeout(loadStudents, 5000); }
+  }
 
   setLive("wait");
   renderDate();
   loadTopics();
+  loadStudents();
   poll();
+  loadBrief();
 })();
