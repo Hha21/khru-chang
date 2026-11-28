@@ -159,6 +159,7 @@ input{caret-color:var(--terracotta)}
 .item{display:flex;align-items:center;gap:10px;padding:10px 12px;border:2px solid var(--line);border-radius:16px;background:var(--card);font-size:19px}
 .item .n{font-size:13px;color:var(--ink-3);width:16px;flex:none}
 .item .eq{font-family:var(--mono);font-weight:600;flex:1;letter-spacing:.02em;font-variant-numeric:tabular-nums;min-width:0;overflow-wrap:anywhere}
+.item .eq .sol{display:block;margin-top:2px;color:var(--ink-2)}
 .mark{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;flex:none}
 .mark.ok{background:var(--leaf)}
 .mark.no{background:var(--terracotta)}

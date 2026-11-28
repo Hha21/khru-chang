@@ -466,20 +466,35 @@ function renderResult(s, lessonId) {
       <div class="stars">${stars}</div></div>
     </section>
     <div class="items">
-      ${d.items.map((it) => it.type === "choice" ? choiceItem(it, ws) : it.correct ? `
-        <div class="item"><span class="n">${it.n}</span>
-          <span class="eq">${esc(it.question)} = ${esc(it.child_answer)}</span>
-          <span class="mark ok" aria-label="${L("ถูก", "Right")}">${icon("tick")}</span></div>` : `
-        <div class="item wrong"><div class="row"><span class="n">${it.n}</span>
-          <span class="eq">${esc(it.question)} = ${it.child_answer == null ? `<span class="blank">${L("(ว่าง)", "(blank)")}</span>` : `<span class="strike">${esc(it.child_answer)}</span>`} → <span class="fix">${esc(it.correct_answer)}</span></span>
-          <span class="mark no" aria-label="${L("ผิด", "Wrong")}">${icon("cross")}</span></div>
-          ${tx(it, "explanation") ? `<div class="explain">${esc(tx(it, "explanation"))}</div>` : ""}</div>`).join("")}
+      ${d.items.map((it) => it.type === "choice" ? choiceItem(it, ws) : mathItem(it)).join("")}
     </div>
     <div class="cheer">${ele(d.mood || "encouraging", 86)}<div class="bub">${esc(tx(d, "feedback"))}${playRow(d.audio_url)}</div></div>
     <div class="dock row-btns">
       <a class="ghost link" href="${esc(lessonHash(s.id, lessonId))}">${L("กลับไปบทเรียน", "Back to the lesson")}</a>
       <button class="ghost warm" data-act="photo">${L("ส่งใบงานใหม่", "Send another")}</button>
     </div>`);
+}
+
+// An arithmetic or equation item. An equation ("x + 5 = 12") already has its own "=", so the
+// child's answer goes on its own line as "x = 8 → x = 7" instead of being glued on with another "=".
+const isEquation = (q) => String(q).includes("=") && /x/i.test(q);
+const xVal = (a) => String(a).replace(/^\s*x\s*=\s*/i, "");
+function mathItem(it) {
+  const eqn = isEquation(it.question);
+  const val = (a) => esc(eqn ? `x = ${xVal(a)}` : a);
+  const given = it.child_answer == null ? `<span class="blank">${L("(ว่าง)", "(blank)")}</span>`
+    : it.correct ? val(it.child_answer) : `<span class="strike">${val(it.child_answer)}</span>`;
+  const ans = it.correct ? given : `${given} → <span class="fix">${val(it.correct_answer)}</span>`;
+  const line = eqn ? `${esc(it.question)}<span class="sol">${ans}</span>` : `${esc(it.question)} = ${ans}`;
+  if (it.correct) return `
+        <div class="item"><span class="n">${it.n}</span>
+          <span class="eq">${line}</span>
+          <span class="mark ok" aria-label="${L("ถูก", "Right")}">${icon("tick")}</span></div>`;
+  return `
+        <div class="item wrong"><div class="row"><span class="n">${it.n}</span>
+          <span class="eq">${line}</span>
+          <span class="mark no" aria-label="${L("ผิด", "Wrong")}">${icon("cross")}</span></div>
+          ${tx(it, "explanation") ? `<div class="explain">${esc(tx(it, "explanation"))}</div>` : ""}</div>`;
 }
 
 // A multiple-choice item (D6): the question, the option the child marked, the right one.
