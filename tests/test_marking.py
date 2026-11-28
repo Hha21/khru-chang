@@ -47,3 +47,110 @@ def test_lesson_packs_load_and_answers_are_right():
     assert "p2-math-add-carry" in lessons
     pub = content.public_lesson(lessons["p2-math-add-carry"])
     assert all("answer" not in i for i in pub["worksheet"]["items"])
+
+
+# ---- D2: ×, ÷, negatives and linear equations -------------------------------------------
+
+@pytest.mark.parametrize("question, normalised, answer", [
+    ("7 × 8", "7 × 8", "56"),
+    ("7 x 8", "7 × 8", "56"),
+    ("7*8", "7 × 8", "56"),
+    ("156 ÷ 12", "156 ÷ 12", "13"),
+    ("156 / 12", "156 ÷ 12", "13"),
+    ("-3 + 5", "-3 + 5", "2"),
+    ("4 - 9", "4 - 9", "-5"),
+    ("5 - (-3)", "5 - (-3)", "8"),
+    ("2x + 3 = 11", "2x + 3 = 11", "4"),
+    ("5x - 7 = 3x + 1", "5x - 7 = 3x + 1", "4"),
+    ("x - 4 = -9", "x - 4 = -9", "-5"),
+    ("3x = 12", "3x = 12", "4"),
+    ("−x + 2 = 7", "-x + 2 = 7", "-5"),
+    ("403 - 158", "403 - 158", "245"),
+])
+def test_parse_question(question, normalised, answer):
+    item = marking.mark_item(1, question, answer)
+    assert item["question"] == normalised and item["correct"] and item["correct_answer"] == answer
+
+
+@pytest.mark.parametrize("question", ["7 ÷ 2", "5 ÷ 0", "2x + 3 = 10", "x = x", "2y + 1 = 5", "hello"])
+def test_unmarkable_questions_are_refused(question):
+    assert marking.parse_question(question) is None
+
+
+@pytest.mark.parametrize("raw, value", [
+    ("4", 4), ("x = 4", 4), ("x=4", 4), ("X = -3", -3), ("-5", -5), ("−5", -5), (" 4 2 ", 42),
+    ("", None), ("x =", None), (None, None),
+])
+def test_parse_answer(raw, value):
+    assert marking.parse_answer(raw) == value
+
+
+@pytest.mark.parametrize("question, child, expected", [
+    ("7 × 8", "54", "times_table"),
+    ("7 × 8", "63", "times_table"),
+    ("7 × 8", "15", "wrong_operation"),
+    ("7 × 8", "65", "swapped_digits"),
+    ("6 × 7", "x = 42", "none"),
+    ("156 ÷ 12", "12", "times_table"),
+    ("156 ÷ 12", "31", "swapped_digits"),
+    ("48 ÷ 6", "288", "wrong_operation"),
+    ("48 ÷ 6", "42", "wrong_operation"),
+    ("4 - 9", "5", "sign_error"),
+    ("-3 + 5", "-2", "sign_error"),
+    ("-3 + 5", "8", "sign_error"),            # dropped the minus on -3
+    ("5 - (-3)", "2", "sign_error"),          # took away 3 instead of adding
+    ("-6 - 2", "-4", "sign_error"),
+    ("-6 - 2", "-9", "off_by_one"),
+    ("2x + 3 = 11", "x = 4", "none"),
+    ("2x + 3 = 11", "7", "sign_error"),       # 2x = 11 + 3
+    ("2x + 3 = 11", "8", "wrong_operation"),  # forgot to divide by 2
+    ("2x + 3 = 11", "-4", "sign_error"),
+    ("5x - 7 = 3x + 1", "1", "sign_error"),   # 8x = 8: moved 3x without changing its sign
+    ("5x - 7 = 3x + 1", "-3", "sign_error"),  # 2x = -6: moved -7 without changing its sign
+    ("5x - 7 = 3x + 1", "5", "off_by_one"),
+    ("x - 4 = -9", "-13", "sign_error"),
+    ("x - 4 = -9", "5", "sign_error"),
+    ("x - 4 = -9", "20", "other"),
+    ("x - 4 = -9", None, "blank"),
+    ("268 + 157", "315", "forgot_carry"),     # no carrying at all
+    ("268 + 157", "415", "forgot_carry"),     # carried into the tens, forgot the hundreds
+    ("268 + 157", "425", "none"),
+    ("403 - 158", "355", "forgot_borrow"),    # smaller from larger in each column
+    ("403 - 158", "345", "forgot_borrow"),
+    ("403 - 158", "561", "wrong_operation"),
+])
+def test_classify_d2(question, child, expected):
+    assert marking.mark_item(1, question, child)["error_type"] == expected
+
+
+@pytest.mark.parametrize("question, child", [
+    ("7 × 8", "54"), ("156 ÷ 12", "12"), ("4 - 9", "5"), ("5 - (-3)", "2"), ("7 × 8", "15"),
+    ("48 ÷ 6", "42"), ("2x + 3 = 11", "7"), ("2x + 3 = 11", "8"), ("5x - 7 = 3x + 1", "1"),
+    ("x - 4 = -9", "20"), ("268 + 157", "315"), ("403 - 158", "355"), ("-6 - 2", "-9"),
+])
+def test_new_explanations_keep_the_answer(question, child):
+    item = marking.mark_item(1, question, child)
+    assert not item["correct"]
+    for text in (item["explanation_th"], item["explanation_en"]):
+        assert text and item["correct_answer"] in text
+
+
+def test_equation_explanation_shows_the_step():
+    item = marking.mark_item(1, "2x + 3 = 11", "7")
+    assert "2x = 8" in item["explanation_th"] and "2x = 8" in item["explanation_en"]
+    assert "เปลี่ยนเครื่องหมาย" in item["explanation_th"]
+
+
+def test_every_error_type_is_in_the_schema_and_store():
+    from typing import get_args
+    from backend import schemas, store
+    types = set(get_args(schemas.ErrorType))
+    assert {"times_table", "sign_error"} <= types
+    assert types - {"none"} <= set(store.ERROR_LABEL)
+
+
+def test_mock_reads_new_question_types():
+    from backend import mock
+    lesson = {"worksheet": {"items": [{"n": 1, "question": "2x + 3 = 11"}, {"n": 2, "question": "7 × 8"}]}}
+    status, items = mock.read_worksheet(lesson, b"x" * 20_000)
+    assert status == "ok" and [marking.mark_item(*i)["correct"] for i in items] == [False, True]
