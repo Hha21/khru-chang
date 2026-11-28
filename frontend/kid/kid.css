@@ -41,7 +41,7 @@ input{caret-color:var(--terracotta)}
 .who{font-size:16px;font-weight:700;line-height:1.2;min-width:0;flex:1}
 .switch{min-height:48px;padding:0 12px;border:2px solid var(--ink);border-radius:999px;background:var(--paper-2);font-size:15px;font-weight:700;white-space:nowrap;flex:none}
 .switch:active{background:var(--paper-3)}
-.who small{display:block;font-weight:400;color:var(--ink-3);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.who small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;font-weight:400;color:var(--ink-3);font-size:13px;line-height:1.3;overflow:hidden}
 
 /* ---------- picker ---------- */
 .hello{display:flex;gap:12px;align-items:center;margin:8px 0 18px}

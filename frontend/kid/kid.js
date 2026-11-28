@@ -33,7 +33,8 @@ const EN = () => lang === "en";
 const L = (th, en) => (EN() ? en : th);
 const tx = (o, base) => (o ? (EN() && o[base + "_en"] != null ? o[base + "_en"] : o[base + "_th"]) : "");
 const nameOf = (s) => (EN() && s.name_en ? s.name_en : s.name);
-const gradeLabel = (g) => (EN() ? `Grade ${g}` : g <= 6 ? `ป.${g}` : `ม.${g - 6}`);
+// Same ป./ม. convention in both languages (the dashboard uses it too): P.1-P.6, M.1-M.3.
+const gradeLabel = (g) => (g <= 6 ? `${L("ป.", "P.")}${g}` : `${L("ม.", "M.")}${g - 6}`);
 const SUBJECT_TH = { math: "คณิตศาสตร์", science: "วิทยาศาสตร์", thai: "ภาษาไทย", english: "ภาษาอังกฤษ" };
 const SUBJECT_EN = { math: "Maths", science: "Science", thai: "Thai", english: "English" };
 const subject = (k) => (EN() ? SUBJECT_EN : SUBJECT_TH)[k] || k || "";
@@ -212,7 +213,8 @@ const topbar = (s, backHash, sub) => `
 function renderPicker() {
   const all = state.students;
   const grades = [...new Set(all.map((s) => s.grade))].sort((a, b) => a - b);
-  const list = state.grade ? all.filter((s) => s.grade === state.grade) : all;
+  const list = (state.grade ? all.filter((s) => s.grade === state.grade) : [...all])
+    .sort((a, b) => a.grade - b.grade || nameOf(a).localeCompare(nameOf(b), lang));
   const picked = student(state.picked);
   const tabs = app.querySelector(".grade-tabs"), tabsX = tabs ? tabs.scrollLeft : 0;
   const older = (picked ? picked.grade : state.grade) >= 7; // ม.1–ม.3: "หนู" reads as for little kids
