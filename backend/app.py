@@ -17,9 +17,11 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import content, display, encyclopedia, llm, marking, mock, reader, translate, tts, tutor
-from .schemas import (AskRequest, AskResponse, BoxState, Dashboard, Health, Lesson, LessonSummary,
-                      Ok, Reply, Student, TeacherReplyRequest, WorksheetResponse)
+from . import (briefing, content, display, encyclopedia, llm, marking, mock, practice, reader, translate,
+               tts, tutor)
+from .schemas import (AskRequest, AskResponse, BoxState, Briefing, Dashboard, Health, Lesson, LessonSummary,
+                      Ok, PracticeAnswer, PracticeAnswerRequest, PracticeRequest, PracticeStart, Reply, Student,
+                      TeacherReplyRequest, WorksheetResponse)
 from .store import Store
 
 VERSION = "0.1.0"
@@ -213,6 +215,62 @@ def replies(student_id: str):
     return store.replies(student_id)
 
 
+# ---- D9 practice to mastery --------------------------------------------------------------
+@app.post("/api/practice", response_model=PracticeStart)
+def practice_start(req: PracticeRequest):
+    student, lesson = get_student(req.student_id), get_lesson(req.lesson_id)
+    try:
+        plan = practice.plan(lesson, store.wrong_items(student["id"], lesson["id"]))
+    except ValueError:
+        fail(400, "not_maths", "Practice is for maths lessons", "บทเรียนนี้ยังไม่มีแบบฝึกเพิ่ม")
+    skill = next((s for s in lesson.get("skills", []) if s["id"] == plan["skill"]),
+                 {"id": plan["skill"], "label_th": plan["skill"], "label_en": plan["skill"]})
+    pid = "p_" + secrets.token_hex(3)
+    avoid = {str(marking.parse_question(i["question"])) for i in practice.maths_items(lesson)}
+    questions = practice.generate(plan["template"], plan["error"], plan["harder"], seed=int(pid[2:], 16),
+                                  avoid=avoid, skill=plan["skill"])
+    items = [{"n": k + 1, "question": q} for k, q in enumerate(questions)]
+    intro_th, intro_en = practice.intro(skill["label_th"], skill["label_en"], plan["harder"])
+    store.start_practice(pid, {"student_id": student["id"], "lesson_id": lesson["id"], "skill": plan["skill"],
+                               "label_th": skill["label_th"], "label_en": skill["label_en"],
+                               "items": items, "answers": {}})
+    store.set_box("listening", store.lesson_line(lesson), "ฝึกอีกนิด")
+    return {"id": pid, "skill": plan["skill"], "label_th": skill["label_th"], "label_en": skill["label_en"],
+            "intro_th": intro_th, "intro_en": intro_en, "intro_home": None, "items": items,
+            "audio_url": speak(intro_th, pid)}
+
+
+@app.post("/api/practice/{pid}/answer", response_model=PracticeAnswer)
+def practice_answer(pid: str, req: PracticeAnswerRequest):
+    session = store.practice(pid)
+    if session is None:
+        fail(404, "practice_not_found", "Unknown practice", "ไม่พบแบบฝึก")
+    item = next((i for i in session["items"] if i["n"] == req.n), None)
+    if item is None:
+        fail(400, "bad_item", "No such question in this practice", "ไม่มีข้อนี้")
+    marked = marking.mark_item(item["n"], item["question"], req.answer)
+    streak, done, mastered, just = store.record_practice_answer(pid, req.n, marked["correct"])
+    mood = "celebrate" if just else "happy" if marked["correct"] else "encouraging"
+    lesson = LESSONS[session["lesson_id"]]
+    right = sum(1 for v in store.practice(pid)["answers"].values() if v)
+    store.set_box(mood, store.lesson_line(lesson), f"⭐ {right}/{len(session['items'])}")
+    audio = None
+    if not marked["correct"] and marked["explanation_th"]:
+        audio = speak(marked["explanation_th"], "p_" + secrets.token_hex(3))
+    elif just:
+        audio = speak(f"เก่งมาก ผ่าน{session['label_th']}แล้ว", "p_" + secrets.token_hex(3))
+    return {**{k: marked[k] for k in ("n", "question", "child_answer", "correct_answer", "correct", "error_type",
+                                       "explanation_th", "explanation_en")},
+            "explanation_home": None, "streak": streak, "done": done, "mastered": mastered, "mood": mood,
+            "audio_url": audio}
+
+
+# ---- D10 teacher's briefing ----------------------------------------------------------------
+@app.get("/api/briefing", response_model=Briefing)
+async def get_briefing():
+    return await run_in_threadpool(briefing.build, store.dashboard(), not MOCK)
+
+
 @app.get("/api/box", response_model=BoxState)
 def box():
     return store.box()
@@ -226,7 +284,7 @@ def reset():
 
 @app.get("/audio/{rid}.wav", include_in_schema=False)
 async def audio(rid: str):
-    if not re.fullmatch(r"[aw]_[0-9a-f]{6}", rid):
+    if not re.fullmatch(r"[awp]_[0-9a-f]{6}", rid):
         fail(404, "audio_not_found", "No such audio", "ไม่พบเสียง")
     job = tts.jobs.get(rid)
     if job is not None:

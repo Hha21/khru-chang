@@ -22,6 +22,7 @@ ERROR_LABEL = {
     "wrong_choice": ("เลือกคำตอบผิด", "picked the wrong answer"),
 }
 IDLE_AFTER_S = 30
+MASTERY_STREAK = 3  # D9: correct practice answers in a row
 
 
 def now_iso() -> str:
@@ -40,6 +41,9 @@ class Store:
             self.last_active = {}
             self.feed = []
             self.flagged = {}  # ask id -> {"student_id", "lesson", "question", "reply": None | {...}} (D5)
+            self.practices = {}  # practice id -> session (D9)
+            self.streaks = {}    # (student_id, skill) -> correct answers in a row (D9)
+            self.mastered = {sid: set() for sid in self.students}  # D9
             self._box = {"mood": "idle", "line1": "ครูช้าง", "line2": "สวัสดี",
                          "updated": time.time()}
 
@@ -101,6 +105,8 @@ class Store:
             self.worksheets[student["id"]].append({
                 "time": now_iso(), "score": result["score"], "total": result["total"],
                 "wrong_skills": [skill_of.get(i["n"]) for i in wrong if skill_of.get(i["n"])],
+                "wrong_items": [{"n": i["n"], "question": i["question"], "error_type": i["error_type"]}
+                                for i in wrong],  # D9: what practice aims at
                 "lesson_id": lesson["id"]})
             first = wrong[0] if wrong else None
             extra_en = f", {ERROR_LABEL[first['error_type']][1]} in Q{first['n']}" if first else ""
@@ -135,6 +141,55 @@ class Store:
                    if q["student_id"] == student_id and q["reply"]]
         return sorted(out, key=lambda r: r["time"], reverse=True)
 
+    # ---- practice to mastery (D9) -------------------------------------------------------
+    def wrong_items(self, student_id, lesson_id):
+        """The child's wrong worksheet items in this lesson, oldest first."""
+        with self.lock:
+            return [w for a in self.worksheets.get(student_id, []) if a["lesson_id"] == lesson_id
+                    for w in a.get("wrong_items", [])]
+
+    def start_practice(self, pid, session):
+        with self.lock:
+            self.practices[pid] = session
+            self.last_active[session["student_id"]] = now_iso()
+
+    def practice(self, pid):
+        with self.lock:
+            return self.practices.get(pid)
+
+    def record_practice_answer(self, pid, n, correct):
+        """Update the session and the child's streak. Returns (streak, done, mastered, just_mastered).
+
+        Answering an item that was already answered correctly doesn't count again."""
+        with self.lock:
+            s = self.practices[pid]
+            sid, skill = s["student_id"], s["skill"]
+            key = (sid, skill)
+            already = s["answers"].get(n) is True
+            if not already:
+                self.streaks[key] = self.streaks.get(key, 0) + 1 if correct else 0
+                s["answers"][n] = correct or s["answers"].get(n, False)
+            streak = self.streaks.get(key, 0)
+            just = False
+            if streak >= MASTERY_STREAK and skill not in self.mastered[sid]:
+                self.mastered[sid].add(skill)
+                just = True
+            done = len(s["answers"]) == len(s["items"])
+            self.last_active[sid] = now_iso()
+            if done and not s.get("logged"):
+                s["logged"] = True
+                right = sum(1 for v in s["answers"].values() if v)
+                star = " ⭐" if skill in self.mastered[sid] else ""
+                student = self.students[sid]
+                self._add_feed({"id": pid, "time": now_iso(), "student_id": sid, "student_name": student["name"],
+                                "kind": "practice",
+                                "summary_th": f"ฝึก{s['label_th']}: ถูก {right}/{len(s['items'])}"
+                                              f"{' ผ่านแล้ว' if star else ''}{star}",
+                                "summary_en": f"Practised {s['label_en']}: {right}/{len(s['items'])}"
+                                              f"{', mastered' if star else ''}{star}",
+                                "needs_teacher": False})
+            return streak, done, skill in self.mastered[sid], just
+
     # ---- dashboard ---------------------------------------------------------------------
     def dashboard(self) -> dict:
         skill_labels = {}
@@ -161,6 +216,9 @@ class Store:
                     "stuck_on": [{"skill": sk, "label_th": skill_labels.get(sk, {}).get("label_th", sk),
                                   "label_en": skill_labels.get(sk, {}).get("label_en", sk)}
                                  for sk in sorted(stuck)],
+                    "mastered": [{"skill": sk, "label_th": skill_labels.get(sk, {}).get("label_th", sk),
+                                  "label_en": skill_labels.get(sk, {}).get("label_en", sk)}
+                                 for sk in sorted(self.mastered.get(sid, set()))],
                     "last_active": self.last_active.get(sid),
                 })
             return {"students": students, "feed": list(self.feed)}
