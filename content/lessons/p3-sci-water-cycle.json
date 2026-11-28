@@ -1,0 +1,31 @@
+{
+  "id": "p3-sci-water-cycle",
+  "grade": 3,
+  "subject": "science",
+  "title_th": "วัฏจักรของน้ำ",
+  "title_en": "The water cycle",
+  "text_th": "น้ำบนโลกเคลื่อนที่เป็นวงไม่มีวันหมด เรียกว่า วัฏจักรของน้ำ เมื่อแสงแดดทำให้น้ำในแม่น้ำ ทะเล และบ่อน้ำร้อนขึ้น น้ำจะกลายเป็นไอน้ำ ลอยขึ้นไปในอากาศ เรียกว่า การระเหย ไอน้ำมองไม่เห็น เมื่อไอน้ำลอยขึ้นไปสูง อากาศข้างบนเย็น ไอน้ำจึงกลายเป็นหยดน้ำเล็ก ๆ รวมกันเป็นเมฆ เรียกว่า การควบแน่น เมื่อหยดน้ำในเมฆรวมกันจนหนัก ก็ตกลงมาเป็นฝน น้ำฝนไหลลงสู่แม่น้ำและทะเล และซึมลงไปในดิน แล้วก็ระเหยขึ้นไปใหม่อีกครั้ง ประเทศไทยมีฝนตกมากในฤดูฝน ชาวนาใช้น้ำฝนปลูกข้าว เราควรช่วยกันเก็บน้ำฝนไว้ใช้ และไม่ทิ้งขยะลงในแม่น้ำ",
+  "text_en": "Water on Earth moves round in a loop that never ends; this is called the water cycle. When sunlight warms the water in rivers, seas and ponds, the water turns into water vapour and rises into the air. This is called evaporation. Water vapour is invisible. High up, the air is cold, so the vapour turns into tiny drops of water that gather into clouds. This is called condensation. When the drops in a cloud join up and get heavy, they fall as rain. Rainwater flows into rivers and the sea and soaks into the ground, then evaporates again. Thailand gets a lot of rain in the rainy season, and farmers use rainwater to grow rice. We should help save rainwater and never throw rubbish into rivers.",
+  "suggested_questions": [
+    {
+      "th": "เมฆเกิดจากอะไร",
+      "en": "What are clouds made of?"
+    },
+    {
+      "th": "ฝนตกได้อย่างไร",
+      "en": "How does rain happen?"
+    },
+    {
+      "th": "การระเหยคืออะไร",
+      "en": "What is evaporation?"
+    }
+  ],
+  "skills": [
+    {
+      "id": "water-cycle",
+      "label_th": "วัฏจักรของน้ำ",
+      "label_en": "the water cycle"
+    }
+  ],
+  "worksheet": null
+}

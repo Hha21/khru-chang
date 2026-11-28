@@ -4,24 +4,28 @@ Run (mock):  KC_MOCK=1 uvicorn backend.app:app --reload --port 8000
 """
 import asyncio
 import os
+import re
 import secrets
+import threading
 import time
 from pathlib import Path
 from typing import List, Optional
 
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import content, marking, mock
+from . import content, display, llm, marking, mock, reader, tts, tutor
 from .schemas import (AskRequest, AskResponse, BoxState, Dashboard, Health, Lesson, LessonSummary,
-                      Ok, Student, WorksheetResponse)
+                      Ok, Reply, Student, TeacherReplyRequest, WorksheetResponse)
 from .store import Store
 
 VERSION = "0.1.0"
 MOCK = os.environ.get("KC_MOCK", "1") == "1"
 MOCK_DELAY = float(os.environ.get("KC_MOCK_DELAY", "1"))
-MODEL = os.environ.get("KC_MODEL", "gemma4:e2b-it-qat")
+MODEL = llm.MODEL
 MAX_PHOTO_BYTES = 10 * 1024 * 1024
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -33,6 +37,8 @@ for d in (AUDIO_DIR, PHOTO_DIR):
 STUDENTS = content.load_students()
 LESSONS = content.load_lessons()
 store = Store(STUDENTS, LESSONS, wifi=os.environ.get("KC_WIFI", "KhruChang"))
+if os.environ.get("KC_DISPLAY", "1") == "1":
+    display.Displays(store.box).start()  # OLED face + status; skipped quietly if there are no screens
 
 app = FastAPI(title="Khru Chang API", version=VERSION,
               description="Contract: API.md. Every response model here mirrors it.")
@@ -55,19 +61,33 @@ def get_lesson(lid: str) -> dict:
     return LESSONS[lid]
 
 
-def speak(text_th: str, rid: str) -> Optional[str]:
-    """Write /audio/{rid}.wav for text_th. Returns its URL, or None if TTS is unavailable."""
-    path = AUDIO_DIR / f"{rid}.wav"
+def speak(segments, rid: str) -> Optional[str]:
+    """Make /audio/{rid}.wav from Thai sentence segments. Returns its URL, or None without TTS."""
+    if isinstance(segments, str):
+        segments = [segments]
     if MOCK:
-        mock.write_chime(path)
+        mock.write_chime(AUDIO_DIR / f"{rid}.wav")
         return f"/audio/{rid}.wav"
-    return None  # real TTS: backend/tts.py (to do)
+    if not TTS_OK:
+        return None
+    tts.schedule(segments, rid, AUDIO_DIR)  # runs in the background; GET /audio waits for it
+    return f"/audio/{rid}.wav"
+
+
+TTS_OK = MOCK or tts.available()
+if not MOCK:
+    tts.warm_up()
+    tts.precompute([t for l in LESSONS.values() if l.get("worksheet") for t in marking.all_speech_for(l["worksheet"])]
+                   + [tutor.ASK_TEACHER["answer_th"], "รูปไม่ชัด ลองถ่ายใหม่ให้เห็นใบงานทั้งแผ่นนะ"])
+    # load the model into memory now, so the first child doesn't wait for it
+    threading.Thread(target=lambda: llm.chat([{"role": "user", "content": "สวัสดี"}], num_predict=1),
+                     daemon=True).start()
 
 
 # ---- endpoints -------------------------------------------------------------------------
 @app.get("/api/health", response_model=Health)
 def health():
-    return {"ok": True, "mock": MOCK, "model": MODEL, "tts": MOCK, "version": VERSION}
+    return {"ok": True, "mock": MOCK, "model": MODEL, "tts": TTS_OK, "version": VERSION}
 
 
 @app.get("/api/students", response_model=List[Student])
@@ -98,7 +118,11 @@ async def ask(req: AskRequest):
         await asyncio.sleep(2.0 * MOCK_DELAY)
         out = mock.ask(lesson, req.question)
     else:
-        fail(503, "not_ready", "The real tutor isn't wired up yet", "ระบบยังไม่พร้อม")
+        try:
+            out = await run_in_threadpool(tutor.answer, lesson, req.question)
+        except Exception as e:
+            store.set_box("idle")
+            fail(503, "model_error", f"The model failed: {e}", "ขอโทษนะ ครูช้างคิดไม่ออก ลองใหม่อีกครั้งนะ")
     store.record_ask(rid, student, lesson, req.question, out["in_scope"])
     store.set_box(out["mood"], store.lesson_line(lesson), "ถามครูนะ" if not out["in_scope"] else "ตอบแล้ว!")
     return {"id": rid, **out, "audio_url": speak(out["answer_th"], rid),
@@ -123,7 +147,11 @@ async def worksheet(student_id: str = Form(...), lesson_id: str = Form(...), pho
         await asyncio.sleep(4.0 * MOCK_DELAY)
         status, read_items = mock.read_worksheet(lesson, data)
     else:
-        fail(503, "not_ready", "The real marker isn't wired up yet", "ระบบยังไม่พร้อม")
+        try:
+            status, read_items, _ = await run_in_threadpool(reader.read_worksheet, data, lesson["worksheet"])
+        except Exception as e:
+            store.set_box("idle")
+            fail(503, "model_error", f"The model failed: {e}", "ขอโทษนะ ครูช้างอ่านไม่ได้ ลองใหม่อีกครั้งนะ")
 
     if status == "unclear":
         result = {"status": "unclear", "items": [], "score": 0, "total": 0,
@@ -131,7 +159,7 @@ async def worksheet(student_id: str = Form(...), lesson_id: str = Form(...), pho
                   "feedback_en": "The photo isn't clear. Try again with the whole worksheet in view.",
                   "mood": "encouraging"}
         store.set_box("encouraging", store.lesson_line(lesson), "ถ่ายใหม่นะ")
-        speech = result["feedback_th"]
+        speech = [result["feedback_th"]]
     else:
         items = [marking.mark_item(n, q, a) for n, q, a in read_items]
         score = sum(i["correct"] for i in items)
@@ -140,14 +168,35 @@ async def worksheet(student_id: str = Form(...), lesson_id: str = Form(...), pho
                   "feedback_th": fb_th, "feedback_en": fb_en, "mood": mood}
         store.record_worksheet(rid, student, lesson, result)
         store.set_box(mood, store.lesson_line(lesson), f"⭐ {score}/{len(items)}")
-        first_wrong = next((i for i in items if not i["correct"]), None)
-        speech = fb_th + (" " + first_wrong["explanation_th"] if first_wrong else "")
+        speech = marking.speech_segments(score, len(items), items)
     return {"id": rid, **result, "audio_url": speak(speech, rid), "seconds": round(time.time() - t0, 2)}
 
 
 @app.get("/api/dashboard", response_model=Dashboard)
 def dashboard():
     return store.dashboard()
+
+
+@app.post("/api/teacher/reply", response_model=Ok)
+def teacher_reply(req: TeacherReplyRequest):
+    q = store.flagged_question(req.question_id)
+    if q is None:
+        fail(404, "question_not_found", "Unknown question", "ไม่พบคำถาม")
+    if not req.answer_th.strip():
+        fail(400, "empty_answer", "The reply is empty", "ยังไม่ได้พิมพ์คำตอบ")
+    rid = "a_" + secrets.token_hex(3)  # same id shape as /api/ask, so /audio serves it
+    text = req.answer_th.strip()
+    has_thai = any("\u0e00" <= ch <= "\u0e7f" for ch in text)  # the Thai voice can't read English
+    store.record_reply(req.question_id, text, (req.answer_en or "").strip() or None,
+                       speak(text, rid) if has_thai else None)
+    store.set_box("happy", store.lesson_line(q["lesson"]), "ครูตอบแล้ว!")
+    return {"ok": True}
+
+
+@app.get("/api/replies", response_model=List[Reply])
+def replies(student_id: str):
+    get_student(student_id)
+    return store.replies(student_id)
 
 
 @app.get("/api/box", response_model=BoxState)
@@ -161,8 +210,23 @@ def reset():
     return {"ok": True}
 
 
+@app.get("/audio/{rid}.wav", include_in_schema=False)
+async def audio(rid: str):
+    if not re.fullmatch(r"[aw]_[0-9a-f]{6}", rid):
+        fail(404, "audio_not_found", "No such audio", "ไม่พบเสียง")
+    job = tts.jobs.get(rid)
+    if job is not None:
+        try:
+            await asyncio.wait_for(asyncio.wrap_future(job), timeout=30)
+        except Exception:
+            fail(503, "tts_failed", "Speech synthesis failed", "สร้างเสียงไม่สำเร็จ")
+    path = AUDIO_DIR / f"{rid}.wav"
+    if not path.exists():
+        fail(404, "audio_not_found", "No such audio", "ไม่พบเสียง")
+    return FileResponse(path, media_type="audio/wav")
+
+
 # ---- static files (after the API routes) ------------------------------------------------
-app.mount("/audio", StaticFiles(directory=AUDIO_DIR), name="audio")
 app.mount("/dev", StaticFiles(directory=ROOT / "frontend" / "dev", html=True), name="dev")
 app.mount("/teacher", StaticFiles(directory=ROOT / "frontend" / "teacher", html=True), name="teacher")
 app.mount("/", StaticFiles(directory=ROOT / "frontend" / "kid", html=True), name="kid")

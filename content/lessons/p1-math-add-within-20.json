@@ -1,0 +1,73 @@
+{
+  "id": "p1-math-add-within-20",
+  "grade": 1,
+  "subject": "math",
+  "title_th": "การบวกเลขไม่เกิน 20",
+  "title_en": "Adding numbers up to 20",
+  "text_th": "การบวก คือ การนำของสองกลุ่มมารวมกัน เครื่องหมายบวกเขียนว่า + เช่น มีส้ม 3 ผล ได้มาอีก 4 ผล นับรวมกันได้ 7 ผล เขียนว่า 3 + 4 = 7 วิธีง่าย ๆ คือ เริ่มจากจำนวนที่มากกว่า แล้วนับต่อไปทีละหนึ่ง เช่น 8 + 5 เริ่มที่ 8 แล้วนับต่อ 9 10 11 12 13 ได้ 13 ระวังอย่านับเลข 8 ซ้ำอีกครั้ง เพราะคำตอบจะเกินไป 1 อีกวิธีหนึ่ง คือ เติมให้ครบ 10 ก่อน เช่น 8 + 5 แบ่ง 5 เป็น 2 กับ 3 8 + 2 = 10 แล้ว 10 + 3 = 13 การบวกสลับที่กันได้ 3 + 4 ได้ 7 เท่ากับ 4 + 3",
+  "text_en": "Adding means putting two groups together. The plus sign is written +. For example, you have 3 oranges and get 4 more: count them all and you have 7, written 3 + 4 = 7. An easy way is to start from the bigger number and count on one at a time. For 8 + 5, start at 8 and count on 9, 10, 11, 12, 13: the answer is 13. Be careful not to count the 8 again, or your answer will be 1 too many. Another way is to make 10 first: for 8 + 5, split 5 into 2 and 3; 8 + 2 = 10, then 10 + 3 = 13. You can add in either order: 3 + 4 is 7, the same as 4 + 3.",
+  "suggested_questions": [
+    {
+      "th": "การบวกคืออะไร",
+      "en": "What is adding?"
+    },
+    {
+      "th": "ทำไมต้องเริ่มนับจากจำนวนที่มากกว่า",
+      "en": "Why start counting from the bigger number?"
+    },
+    {
+      "th": "เติมให้ครบ 10 ทำอย่างไร",
+      "en": "How do I make 10 first?"
+    }
+  ],
+  "skills": [
+    {
+      "id": "add-within-20",
+      "label_th": "การบวกไม่เกิน 20",
+      "label_en": "adding up to 20"
+    }
+  ],
+  "worksheet": {
+    "id": "ws-p1-add-1",
+    "title_th": "ใบงานที่ 1 การบวกไม่เกิน 20",
+    "title_en": "Worksheet 1: adding up to 20",
+    "items": [
+      {
+        "n": 1,
+        "question": "3 + 4",
+        "answer": "7",
+        "skill": "add-within-20"
+      },
+      {
+        "n": 2,
+        "question": "6 + 3",
+        "answer": "9",
+        "skill": "add-within-20"
+      },
+      {
+        "n": 3,
+        "question": "8 + 5",
+        "answer": "13",
+        "skill": "add-within-20"
+      },
+      {
+        "n": 4,
+        "question": "9 + 6",
+        "answer": "15",
+        "skill": "add-within-20"
+      },
+      {
+        "n": 5,
+        "question": "7 + 7",
+        "answer": "14",
+        "skill": "add-within-20"
+      },
+      {
+        "n": 6,
+        "question": "12 + 5",
+        "answer": "17",
+        "skill": "add-within-20"
+      }
+    ]
+  }
+}

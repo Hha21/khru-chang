@@ -1,0 +1,73 @@
+{
+  "id": "p6-math-long-multiplication",
+  "grade": 6,
+  "subject": "math",
+  "title_th": "การคูณเลขหลายหลัก",
+  "title_en": "Long multiplication (3-digit × 2-digit)",
+  "text_th": "การคูณเลขสามหลักกับเลขสองหลัก เราแยกตัวคูณเป็นหลักหน่วยกับหลักสิบ แล้วคูณทีละส่วน ตัวอย่าง 152 × 34 แยก 34 เป็น 4 กับ 30 ขั้นแรก 152 × 4 = 608 ขั้นที่สอง 152 × 30 เขียน 0 ไว้ที่หลักหน่วยก่อน แล้วคูณ 152 × 3 = 456 ได้ 4560 ขั้นสุดท้าย นำมาบวกกัน 608 + 4560 = 5168 ข้อผิดพลาดที่พบบ่อย คือ ลืมเขียน 0 ในแถวที่สอง แล้วได้ 608 + 456 = 1064 ซึ่งผิด เพราะ 3 ใน 34 คือ 3 สิบ ไม่ใช่ 3 หน่วย ก่อนคิด ให้ประมาณคำตอบก่อน 152 ประมาณ 150 และ 34 ประมาณ 30 150 × 30 = 4500 คำตอบจึงควรใกล้ ๆ 5000 ถ้าได้คำตอบห่างมาก ให้ลองคิดใหม่",
+  "text_en": "To multiply a three-digit number by a two-digit number, split the second number into its ones and tens and multiply one part at a time. Example: 152 × 34. Split 34 into 4 and 30. Step one: 152 × 4 = 608. Step two: 152 × 30. Write a 0 in the ones place first, then multiply 152 × 3 = 456, giving 4560. Last step: add them: 608 + 4560 = 5168. A common mistake is forgetting the 0 in the second row and getting 608 + 456 = 1064, which is wrong, because the 3 in 34 means 3 tens, not 3 ones. Before you start, estimate: 152 is about 150 and 34 is about 30, and 150 × 30 = 4500, so the answer should be near 5000. If your answer is far from that, try again.",
+  "suggested_questions": [
+    {
+      "th": "ทำไมแถวที่สองต้องเขียน 0",
+      "en": "Why do I write a 0 in the second row?"
+    },
+    {
+      "th": "ประมาณคำตอบอย่างไร",
+      "en": "How do I estimate the answer?"
+    },
+    {
+      "th": "ตรวจคำตอบการคูณอย่างไร",
+      "en": "How can I check a multiplication answer?"
+    }
+  ],
+  "skills": [
+    {
+      "id": "long-multiplication",
+      "label_th": "การคูณเลขหลายหลัก",
+      "label_en": "long multiplication"
+    }
+  ],
+  "worksheet": {
+    "id": "ws-p6-mult-1",
+    "title_th": "ใบงานที่ 9 คูณหลายหลัก",
+    "title_en": "Worksheet 9: long multiplication",
+    "items": [
+      {
+        "n": 1,
+        "question": "123 × 12",
+        "answer": "1476",
+        "skill": "long-multiplication"
+      },
+      {
+        "n": 2,
+        "question": "214 × 23",
+        "answer": "4922",
+        "skill": "long-multiplication"
+      },
+      {
+        "n": 3,
+        "question": "152 × 34",
+        "answer": "5168",
+        "skill": "long-multiplication"
+      },
+      {
+        "n": 4,
+        "question": "305 × 14",
+        "answer": "4270",
+        "skill": "long-multiplication"
+      },
+      {
+        "n": 5,
+        "question": "246 × 25",
+        "answer": "6150",
+        "skill": "long-multiplication"
+      },
+      {
+        "n": 6,
+        "question": "418 × 36",
+        "answer": "15048",
+        "skill": "long-multiplication"
+      }
+    ]
+  }
+}

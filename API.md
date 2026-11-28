@@ -49,6 +49,8 @@ This file is the boundary between the two halves of the project. If something he
 | `POST /api/worksheet` | kid | Upload a worksheet photo and get it marked and explained |
 | `GET /api/dashboard` | teacher | Students, what they're stuck on, activity feed. Poll every 2 s. |
 | `GET /api/box` | teacher | What the two OLEDs show right now (an on-screen copy) |
+| `POST /api/teacher/reply` | teacher | Answer a flagged (out-of-scope) question (D5) |
+| `GET /api/replies?student_id=s01` | kid | The teacher's answers to this child's questions (D5). Poll every 4 s on a lesson screen. |
 | `POST /api/reset` | teacher | Demo only: clear all attempts and the feed |
 | `GET /audio/{id}.wav` | kid, teacher | Spoken Thai for an answer |
 
@@ -157,6 +159,27 @@ Response:
 - `score`/`total` are from the student's **latest** worksheet (`0`/`0` if there isn't one yet).
 - `stuck_on` lists skills the student got wrong more than once, or in their latest worksheet.
 - `feed` is newest first, at most 50 entries. `kind` is one of `ask | worksheet | flagged`. `flagged` means an out-of-scope question for the teacher, with `needs_teacher: true`.
+- Optional (D5): `answered` (default `false`), `reply_th`, `reply_en` (`null` until answered). Once the teacher replies through `POST /api/teacher/reply`, the flagged item has `needs_teacher: false`, `answered: true` and the reply text.
+
+### `POST /api/teacher/reply`
+Request (JSON). `question_id` is the `id` from `/api/ask` (the same as the flagged feed item's `id`); `answer_en` is optional. The teacher may type in Thai **or** English (D5, no translation): the dashboard sends Thai text as `answer_th`, and English-only text as both `answer_th` and `answer_en`, so the child sees it as typed.
+```json
+{"question_id": "a_7f3c", "answer_th": "ช้างกินหญ้า ใบไม้ และผลไม้จ้ะ", "answer_en": "Elephants eat grass, leaves and fruit."}
+```
+Response: `{"ok": true}`. It marks the feed item answered, sets the box mood to `happy`, and makes spoken Thai for the reply (mock: the chime) **only if `answer_th` contains Thai characters** (U+0E00–U+0E7F); otherwise `audio_url` is `null` and the kid app hides ▶.
+- `404` `question_not_found` if the id isn't a flagged question (unknown, in scope, or cleared by `/api/reset`). `400` `empty_answer` if `answer_th` is blank.
+- Replying again to the same question replaces the earlier reply (new `time` and `audio_url`).
+
+### `GET /api/replies?student_id=s01`
+Newest first. Empty list if there are none; `404` `student_not_found` for an unknown student.
+```json
+[
+  {"question_id": "a_7f3c", "question": "ช้างกินอะไร",
+   "answer_th": "ช้างกินหญ้า ใบไม้ และผลไม้จ้ะ", "answer_en": "Elephants eat grass, leaves and fruit.",
+   "audio_url": "/audio/a_91d0.wav", "time": "2026-11-28T13:07:40+00:00"}
+]
+```
+- `answer_en` and `audio_url` can be `null`. The kid app shows `answer_th` as a "ครูตอบแล้ว" bubble under the original question, with a ▶ button for the audio (no autoplay).
 
 ### `GET /api/box`
 ```json
@@ -165,7 +188,7 @@ Response:
 This is exactly what OLED A (`mood`) and OLED B (`line1`, `line2`) show. The dashboard can show a copy, which is also the fallback if the displays fail.
 
 ### `POST /api/reset`
-No body. Returns `{"ok": true}`. Clears attempts and the feed, but keeps the roster and lessons.
+No body. Returns `{"ok": true}`. Clears attempts, the feed and teacher replies, but keeps the roster and lessons.
 
 ### `GET /audio/{id}.wav`
 Mono 16-bit WAV. **Browser autoplay:** phones block `audio.play()` unless it follows a tap. Either play inside the tap handler (create and `play()` an `Audio` element on the first tap to unlock it), or show a big ▶ button.
@@ -254,3 +277,4 @@ Run the tests with `pytest` (they cover the marking rules and the lesson-pack ch
 | D2 | 2026-11-28 | Patrick | Worksheet marking grows from `a ± b` to `×`, `÷` and linear equations in `x` (§4). New `error_type` values `times_table` (wrong product or quotient) and `sign_error` (sign slip when moving a term, or a negative result). Patrick's side opens the `backend/marking.py` + tests PR for Harry to review; until it merges, higher-grade worksheets keep to `a ± b`. | **Needs Harry's OK**; PR to follow |
 | D3 | 2026-11-28 | Patrick | Frontend visual direction: "Picture book" (cream paper, indigo ink outlines, turmeric / terracotta / leaf green, a hand-drawn elephant). Reference: `design/mockups/a-picture-book.html`. Frontends ship with no external URLs (offline box): fonts self-hosted or from the system. | Decided |
 | D4 | 2026-11-28 | Patrick | Patrick's work lands through PRs. After testing and Patrick's QC, either side may merge. | Decided |
+| D5 | 2026-11-28 | Patrick | Teacher replies to flagged questions: the dashboard sends `POST /api/teacher/reply`, the kid app polls `GET /api/replies` and shows the answer under the question with ▶ audio (no autoplay). Additive only: two new endpoints and optional feed fields `answered`, `reply_th`, `reply_en`; nothing renamed or removed. Lives in `app.py`/`store.py` so mock and real mode share it. | Decided by Patrick; **Harry to review** (PR) |

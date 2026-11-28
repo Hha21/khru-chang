@@ -1,0 +1,73 @@
+{
+  "id": "p2-math-sub-borrow",
+  "grade": 2,
+  "subject": "math",
+  "title_th": "การลบเลขสองหลักที่มีการยืม",
+  "title_en": "Subtracting two-digit numbers with borrowing",
+  "text_th": "การลบเลขสองหลัก เราลบทีละหลัก เริ่มจากหลักหน่วยก่อน แล้วจึงลบหลักสิบ ถ้าหลักหน่วยของตัวตั้งน้อยกว่าตัวลบ จะลบไม่พอ ต้องยืม 1 สิบ จากหลักสิบมาเป็น 10 หน่วย แล้วจึงลบ หลักสิบที่ให้ยืมไปจะเหลือน้อยลง 1 ตัวอย่าง 52 - 27 หลักหน่วย 2 ลบ 7 ไม่พอ ยืม 1 สิบมา 2 กลายเป็น 12 แล้ว 12 - 7 = 5 หลักสิบ 5 ให้ยืมไป 1 เหลือ 4 แล้ว 4 - 2 = 2 ดังนั้น 52 - 27 = 25 อย่ากลับเอาตัวเลขที่น้อยไปลบตัวที่มาก เช่น 7 - 2 เพราะจะได้คำตอบผิด และอย่าลืมว่าหลักสิบที่ให้ยืมไปเหลือน้อยลง 1",
+  "text_en": "To subtract two-digit numbers, subtract one column at a time, starting with the ones, then the tens. If the top ones digit is smaller than the bottom one, there isn't enough, so borrow 1 ten from the tens column to make 10 ones, then subtract. The tens column that lent 1 now has 1 less. Example: 52 - 27. Ones: 2 minus 7 isn't enough, so borrow 1 ten and the 2 becomes 12; 12 - 7 = 5. Tens: 5 lent 1, leaving 4; 4 - 2 = 2. So 52 - 27 = 25. Don't flip it round and take the smaller digit from the bigger one, like 7 - 2, because the answer will be wrong. And remember the tens column that lent 1 has 1 less.",
+  "suggested_questions": [
+    {
+      "th": "ทำไมต้องยืม",
+      "en": "Why do we borrow?"
+    },
+    {
+      "th": "ยืมแล้วหลักสิบเป็นอย่างไร",
+      "en": "What happens to the tens after borrowing?"
+    },
+    {
+      "th": "ถ้าหลักหน่วยลบได้ ต้องยืมไหม",
+      "en": "Do I borrow if the ones can be subtracted?"
+    }
+  ],
+  "skills": [
+    {
+      "id": "borrowing",
+      "label_th": "การยืม",
+      "label_en": "borrowing in subtraction"
+    }
+  ],
+  "worksheet": {
+    "id": "ws-p2-sub-1",
+    "title_th": "ใบงานที่ 2 การลบมีการยืม",
+    "title_en": "Worksheet 2: subtracting with borrowing",
+    "items": [
+      {
+        "n": 1,
+        "question": "52 - 27",
+        "answer": "25",
+        "skill": "borrowing"
+      },
+      {
+        "n": 2,
+        "question": "65 - 23",
+        "answer": "42",
+        "skill": "borrowing"
+      },
+      {
+        "n": 3,
+        "question": "43 - 18",
+        "answer": "25",
+        "skill": "borrowing"
+      },
+      {
+        "n": 4,
+        "question": "70 - 34",
+        "answer": "36",
+        "skill": "borrowing"
+      },
+      {
+        "n": 5,
+        "question": "81 - 46",
+        "answer": "35",
+        "skill": "borrowing"
+      },
+      {
+        "n": 6,
+        "question": "34 - 19",
+        "answer": "15",
+        "skill": "borrowing"
+      }
+    ]
+  }
+}

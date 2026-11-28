@@ -1,0 +1,73 @@
+{
+  "id": "m2-math-one-step-equations",
+  "grade": 8,
+  "subject": "math",
+  "title_th": "การแก้สมการขั้นตอนเดียว",
+  "title_en": "Solving one-step equations",
+  "text_th": "สมการ คือ ประโยคที่มีเครื่องหมายเท่ากับ ข้างซ้ายและข้างขวามีค่าเท่ากัน ตัวอักษร x แทนจำนวนที่เรายังไม่รู้ การแก้สมการ คือ การหาค่า x ที่ทำให้สองข้างเท่ากัน หลักสำคัญ คือ ทำอะไรกับข้างหนึ่ง ต้องทำแบบเดียวกันกับอีกข้างหนึ่ง ตัวอย่าง x + 5 = 12 เอา 5 ลบทั้งสองข้าง ได้ x = 7 ตัวอย่าง x - 4 = -9 เอา 4 บวกทั้งสองข้าง ได้ x = -5 ตัวอย่าง 3x = 21 เอา 3 หารทั้งสองข้าง ได้ x = 7 วิธีจำง่าย ๆ คือ ย้ายข้างแล้วเปลี่ยนเครื่องหมาย บวกเป็นลบ ลบเป็นบวก คูณเป็นหาร เมื่อได้คำตอบแล้ว ให้ลองแทนค่า x กลับลงไปในสมการ ถ้าสองข้างเท่ากัน แสดงว่าคำตอบถูก",
+  "text_en": "An equation is a sentence with an equals sign: the left side and the right side have the same value. The letter x stands for a number we don't know yet. Solving an equation means finding the value of x that makes both sides equal. The key rule: whatever you do to one side, do the same to the other. Example: x + 5 = 12, subtract 5 from both sides to get x = 7. Example: x - 4 = -9, add 4 to both sides to get x = -5. Example: 3x = 21, divide both sides by 3 to get x = 7. An easy way to remember: when a number moves to the other side, its operation flips: plus becomes minus, minus becomes plus, times becomes divide. When you have an answer, put x back into the equation: if both sides are equal, the answer is right.",
+  "suggested_questions": [
+    {
+      "th": "สมการคืออะไร",
+      "en": "What is an equation?"
+    },
+    {
+      "th": "ย้ายข้างเปลี่ยนเครื่องหมายคืออะไร",
+      "en": "What does \"move it across, change the sign\" mean?"
+    },
+    {
+      "th": "ตรวจคำตอบสมการอย่างไร",
+      "en": "How do I check my answer?"
+    }
+  ],
+  "skills": [
+    {
+      "id": "one-step-eq",
+      "label_th": "การแก้สมการขั้นตอนเดียว",
+      "label_en": "one-step equations"
+    }
+  ],
+  "worksheet": {
+    "id": "ws-m2-eq-1",
+    "title_th": "ใบงานที่ 7 สมการขั้นตอนเดียว",
+    "title_en": "Worksheet 7: one-step equations",
+    "items": [
+      {
+        "n": 1,
+        "question": "x + 5 = 12",
+        "answer": "7",
+        "skill": "one-step-eq"
+      },
+      {
+        "n": 2,
+        "question": "x - 4 = -9",
+        "answer": "-5",
+        "skill": "one-step-eq"
+      },
+      {
+        "n": 3,
+        "question": "3x = 21",
+        "answer": "7",
+        "skill": "one-step-eq"
+      },
+      {
+        "n": 4,
+        "question": "x + 9 = 3",
+        "answer": "-6",
+        "skill": "one-step-eq"
+      },
+      {
+        "n": 5,
+        "question": "4x = -20",
+        "answer": "-5",
+        "skill": "one-step-eq"
+      },
+      {
+        "n": 6,
+        "question": "5x = 45",
+        "answer": "9",
+        "skill": "one-step-eq"
+      }
+    ]
+  }
+}

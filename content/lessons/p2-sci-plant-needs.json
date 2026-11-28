@@ -1,0 +1,31 @@
+{
+  "id": "p2-sci-plant-needs",
+  "grade": 2,
+  "subject": "science",
+  "title_th": "สิ่งที่พืชต้องการ",
+  "title_en": "What plants need to grow",
+  "text_th": "พืชเป็นสิ่งมีชีวิต พืชต้องการหลายอย่างเพื่อเจริญเติบโต สิ่งที่พืชต้องการ คือ น้ำ แสงแดด อากาศ และดิน พืชใช้รากดูดน้ำจากดิน ถ้าไม่รดน้ำ ต้นไม้จะเหี่ยวและตายได้ แต่ถ้ารดน้ำมากเกินไป รากก็เน่าได้ พืชต้องการแสงแดดเพื่อสร้างอาหารที่ใบ ถ้าวางต้นไม้ไว้ในที่มืดนาน ๆ ใบจะเหลือง และต้นจะอ่อนแอ พืชต้องการอากาศ และต้องการดินที่ดี ดินช่วยยึดรากไว้ และมีธาตุอาหารให้พืช เราจึงควรรดน้ำต้นไม้ทุกวันพอดี ๆ วางไว้ในที่มีแดด และดูแลดินให้ดี ต้นไม้จะได้โตเร็วและแข็งแรง",
+  "text_en": "Plants are living things, and they need several things to grow: water, sunlight, air and soil. Plants take up water from the soil through their roots. Without water a plant wilts and can die, but too much water can make the roots rot. Plants need sunlight to make food in their leaves. If a plant is left in the dark for a long time, its leaves turn yellow and it grows weak. Plants need air, and they need good soil: soil holds the roots in place and gives the plant nutrients. So we should water plants a little every day, keep them somewhere sunny and look after the soil, so they grow fast and strong.",
+  "suggested_questions": [
+    {
+      "th": "พืชต้องการอะไรบ้าง",
+      "en": "What do plants need?"
+    },
+    {
+      "th": "ทำไมต้องรดน้ำต้นไม้",
+      "en": "Why do we water plants?"
+    },
+    {
+      "th": "ถ้าต้นไม้ไม่ได้รับแสงแดดจะเป็นอย่างไร",
+      "en": "What happens if a plant gets no sunlight?"
+    }
+  ],
+  "skills": [
+    {
+      "id": "plant-needs",
+      "label_th": "สิ่งที่พืชต้องการ",
+      "label_en": "what plants need"
+    }
+  ],
+  "worksheet": null
+}

@@ -1,0 +1,31 @@
+{
+  "id": "p5-sci-elephants",
+  "grade": 5,
+  "subject": "science",
+  "title_th": "ช้างไทย",
+  "title_en": "Thai elephants",
+  "text_th": "ช้างเป็นสัตว์บกที่ตัวใหญ่ที่สุดในโลก และเป็นสัตว์สัญลักษณ์ของประเทศไทย ช้างไทยเป็นช้างเอเชีย ช้างเป็นสัตว์เลี้ยงลูกด้วยนม และเป็นสัตว์กินพืช ช้างกินหญ้า ใบไม้ เปลือกไม้ หน่อไม้ กล้วย อ้อย และผลไม้ ช้างหนึ่งตัวกินอาหารวันละประมาณ 150 กิโลกรัม และดื่มน้ำวันละมากกว่า 100 ลิตร ช้างใช้งวงหยิบอาหาร ดูดน้ำ และส่งเสียงร้อง ช้างป่าอาศัยอยู่ในป่าที่มีน้ำและอาหารมาก เช่น อุทยานแห่งชาติเขาใหญ่ และอุทยานแห่งชาติกุยบุรี ช้างอยู่รวมกันเป็นโขลง มีช้างแม่ที่อายุมากเป็นผู้นำ ทุกวันนี้ป่าลดลง ช้างป่าจึงมีน้อยลง และบางครั้งก็ออกมากินพืชไร่ของชาวบ้าน เราช่วยช้างได้โดยรักษาป่า และไม่ทิ้งขยะในป่า วันช้างไทยตรงกับวันที่ 13 มีนาคมของทุกปี",
+  "text_en": "Elephants are the biggest land animals in the world, and the elephant is a symbol of Thailand. Thai elephants are Asian elephants. Elephants are mammals and plant-eaters: they eat grass, leaves, bark, bamboo shoots, bananas, sugar cane and fruit. One elephant eats about 150 kilograms of food a day and drinks more than 100 litres of water. Elephants use their trunks to pick up food, suck up water and call to each other. Wild elephants live in forests with plenty of water and food, such as Khao Yai National Park and Kui Buri National Park. Elephants live together in herds led by an older mother elephant. Today there is less forest, so there are fewer wild elephants, and sometimes they come out to eat villagers' crops. We can help elephants by protecting the forest and not leaving rubbish there. Thai Elephant Day is on 13 March every year.",
+  "suggested_questions": [
+    {
+      "th": "ช้างกินอะไร",
+      "en": "What do elephants eat?"
+    },
+    {
+      "th": "ช้างป่าอาศัยอยู่ที่ไหน",
+      "en": "Where do wild elephants live?"
+    },
+    {
+      "th": "เราช่วยช้างได้อย่างไร",
+      "en": "How can we help elephants?"
+    }
+  ],
+  "skills": [
+    {
+      "id": "elephants",
+      "label_th": "ช้างไทย",
+      "label_en": "Thai elephants"
+    }
+  ],
+  "worksheet": null
+}
