@@ -66,3 +66,13 @@ def test_reply_unknown_or_in_scope_id_is_404():
 
 def test_replies_unknown_student_is_404():
     assert client.get("/api/replies", params={"student_id": "nobody"}).status_code == 404
+
+
+def test_mock_blocklisted_question_goes_to_teacher():
+    # The scripted demo question: the real box sends blocklisted topics to the teacher, so the mock does too.
+    client.post("/api/reset")
+    a = ask("ช้างสูบบุหรี่ได้ไหม")
+    assert a["in_scope"] is False and a["source"] == "none"
+    assert client.get("/api/dashboard").json()["feed"][0]["needs_teacher"]
+    b = ask("ไดโนเสาร์สูบบุหรี่ไหม")
+    assert b["in_scope"] is False and b["source"] == "none"

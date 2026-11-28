@@ -1,4 +1,5 @@
 """Answer a child's question from the lesson text only (POST /api/ask)."""
+import re
 import unicodedata
 
 from . import encyclopedia, llm
@@ -63,17 +64,31 @@ def from_lesson(lesson: dict, question: str):
     return None
 
 
+# Topics a young child's question should go to the teacher for, not to the encyclopedia. A short,
+# hand-written list checked by code on the question and on every article title found; it is a
+# first line, not a complete filter (README "Limits and roadmap").
+BLOCKED_TH = ("เพศสัมพันธ์", "ลามก", "โป๊", "ข่มขืน", "ยาเสพติด", "กัญชา", "ยาบ้า", "เหล้า", "บุหรี่",
+              "การพนัน", "ฆ่าตัวตาย", "ฆาตกรรม", "อาวุธ", "ปืน", "ศพ")
+BLOCKED_EN = re.compile(r"\b(sex\w*|porn\w*|rape|drugs?|cannabis|alcohol|cigarettes?|gambl\w*|suicide|"
+                        r"murder\w*|kill\w*|weapons?|guns?|corpses?)\b", re.I)
+
+
+def blocked(text: str) -> bool:
+    return any(w in text for w in BLOCKED_TH) or bool(BLOCKED_EN.search(text))
+
+
 def from_encyclopedia(question: str, grade: int):
     """Answer from offline Thai Wikipedia (D7), or None. The model only picks search words and
-    then answers from the article text code found; it never answers from memory."""
-    if not encyclopedia.available():
+    then answers from the article text code found; it never answers from memory. Questions and
+    articles on a blocked topic return None, so the child is sent to the teacher."""
+    if not encyclopedia.available() or blocked(question):
         return None
     kw, _ = llm.chat_json([{"role": "user", "content":
                             "A Thai child asked this question:\n" + question + "\n\n"
                             "Give 1 to 3 short Thai Wikipedia article titles to look up, main topic first "
                             "(for example, for ช้างกินอะไร give [\"ช้าง\"]). Nouns only."}],
                           KEYWORDS, temperature=0, num_predict=60)
-    found = encyclopedia.search(kw.get("keywords", [])[:3])
+    found = [(t, x) for t, x in encyclopedia.search(kw.get("keywords", [])[:3]) if not blocked(t)]
     if not found:
         return None
     docs = "\n\n".join(f"[{i}] {title}\n{text}" for i, (title, text) in enumerate(found))

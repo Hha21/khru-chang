@@ -9,7 +9,7 @@ This file is the boundary between the two halves of the project. If something he
 | Backend: API, AI pipeline (vision, marking, LLM, TTS), OLED displays, storage, Jetson setup | **Harry** | `backend/`, `tools/` |
 | Kids' app (mobile web) | **Patrick** | `frontend/kid/` |
 | Teacher dashboard | **Patrick** | `frontend/teacher/` |
-| Lesson packs + class roster (content, written with GPT) | **Patrick** writes, Harry's backend reads | `content/` |
+| Lesson packs + class roster (content, written with Claude Code) | **Patrick** writes, Harry's backend reads | `content/` |
 | Paper worksheets (design, print or handwrite) | **Patrick**, following the rules in §6 | – |
 | This contract, and the mock that follows it | **Both** agree on changes; **Harry** keeps the mock in sync | `API.md`, `backend/mock.py` |
 
@@ -29,14 +29,14 @@ This file is the boundary between the two halves of the project. If something he
 - **JSON** is UTF-8, and Thai text is sent as-is. IDs are strings. Times are ISO 8601 with a timezone, e.g. `2026-11-28T13:05:12+00:00`.
 - **Grades** are integers 1–9: 1–6 mean ป.1–ป.6 (Prathom 1–6), 7–9 mean ม.1–ม.3 (Mattayom 1–3, taught at small "ขยายโอกาส" opportunity-expansion schools). See decision D1 in §9.
 - **Every text the box writes comes in Thai and English** (`*_th`, `*_en`). Children see Thai. English is for the demo subtitles on the dashboard.
-- **It's slow on purpose.** `/api/ask` takes about 2–5 s and `/api/worksheet` about 5–20 s on the Jetson. The mock waits for a similar time. Show a "thinking" state, ideally the elephant thinking, and use a **60 s** timeout.
+- **It's slow on purpose.** Design estimates for UI timeouts, not measurements: `/api/ask` about 2–5 s and `/api/worksheet` about 5–20 s on the Jetson (the only speed measurements: the morning one in the plan §5, and one synthetic-photo run of the box reader at 3.3 s per sheet, f4ba629). The mock waits for a similar time. Show a "thinking" state, ideally the elephant thinking, and use a **60 s** timeout.
 - **Errors** use an HTTP 4xx/5xx status with this body:
   ```json
   {"detail": {"code": "student_not_found", "message_en": "Unknown student", "message_th": "ไม่พบชื่อนักเรียน"}}
   ```
   Requests that don't match the schema return FastAPI's standard 422 (`{"detail": [ ... ]}`).
 - **Hardening (D12), env vars, both off by default so the demo is unchanged:**
-  - `KC_TEACHER_KEY`: when set, `POST /api/teacher/reply` and `POST /api/reset` need header `X-Teacher-Key: <key>`, else 401 `teacher_key_required`.
+  - `KC_TEACHER_KEY`: when set, `POST /api/teacher/reply` and `POST /api/reset` need header `X-Teacher-Key: <key>`, else 401 `teacher_key_required`. These two are the only key-protected endpoints. `GET /api/dashboard` and `GET /api/briefing` (children's names, questions, scores) are readable by any device on the box's WiFi; the key is off by default. Protecting them too is a known gap (README, "Limits and roadmap").
   - `KC_KEEP_PHOTOS=1`: keep worksheet photos in `runtime/photos/` (benchmark data). Off: photos are marked in memory and never written, since worksheets carry the child's name.
   - Always on: photos must be JPEG/PNG (else 415 `not_an_image`) and ≤ 10 MB (413); `question`, `answer_th`, `answer_en` ≤ 300 chars and practice `answer` ≤ 20 (422); model errors return a generic message.
 - **`mood`** is always one of `idle | listening | thinking | happy | encouraging | celebrate` (`celebrate` added by D11). The box shows it on OLED A, and the frontend can show the same elephant.
@@ -60,8 +60,9 @@ This file is the boundary between the two halves of the project. If something he
 
 ### `GET /api/health`
 ```json
-{"ok": true, "mock": true, "model": "gemma4:e2b-it-qat", "tts": true, "version": "0.1.0"}
+{"ok": true, "mock": true, "model": "gemma4:e2b-it-qat", "tts": true, "wiki": false, "version": "0.1.0"}
 ```
+`wiki` is whether the offline Thai Wikipedia (D7) is usable: `libzim` installed and the ZIM file at `KC_WIKI` present. When it is `false`, every question the lesson doesn't cover goes to the teacher.
 
 ### `GET /api/students`
 ```json
@@ -215,7 +216,7 @@ All additive: existing fields keep their meaning, so current frontends keep work
 - New response fields: `source` (`"lesson"`, `"encyclopedia"` or `"none"`) and `source_title` (the Wikipedia article title for `"encyclopedia"`, otherwise `null`).
 - Order: the lesson first (`in_scope: true`, `source: "lesson"`). If the lesson doesn't cover it, the box looks it up in Thai Wikipedia (an offline copy on the box). If it finds it: `in_scope: false`, `source: "encyclopedia"`, the answer is grounded in the article, and the teacher feed gets a normal `ask` entry ("Answered from Wikipedia: …", `needs_teacher: false`). If neither has it: `source: "none"`, "ask your teacher", and a `flagged` feed entry, exactly as before (D5).
 - The kid app can show a small "📖 วิกิพีเดีย: ช้างเอเชีย" chip under encyclopedia answers.
-- Mock: a question containing "ไดโนเสาร์" or "dinosaur" is answered from the encyclopedia (title "ไดโนเสาร์"). "ช้าง"/"elephant" stays out of scope, as before.
+- Mock: a question containing "ไดโนเสาร์" or "dinosaur" is answered from the encyclopedia (title "ไดโนเสาร์"). Blocklisted questions (e.g. "บุหรี่") go to the teacher, as on the real box; "ช้าง"/"elephant" also stays out of scope in the mock only.
 
 #### D8 Home language
 - `content/students.json` entries may have `home_lang`: `"th"` (default), `"ms"` (Malay, for Patani-Malay-speaking children in the Deep South), `"my"` (Burmese, for migrant children) or `"en"`. `GET /api/students` returns it (default `"th"`).
@@ -252,7 +253,7 @@ A short note for the multi-grade teacher, written by the small model from the bo
              "suggestion_th": "…", "suggestion_en": "A 10-minute group with bundles of ten sticks."}],
  "questions_waiting": 1, "source": "llm", "generated_at": "2026-11-28T14:40:00+00:00"}
 ```
-`source` is `"llm"` or `"template"`. It takes about 3–6 s on the box, so show a spinner. The mock returns a canned briefing from the current dashboard data.
+`source` is `"llm"` or `"template"`. It takes a few seconds on the box (a design estimate, not measured), so show a spinner. The mock returns a canned briefing from the current dashboard data.
 
 #### D11 Celebrate
 `mood` gains `"celebrate"`: 5/5 on a worksheet, or `mastered` in practice. The box raises the elephant's trunk with stars. The kid app may play a cheer. Unknown moods should fall back to `idle`, as the kid app already does.
@@ -268,7 +269,7 @@ One file per lesson. The backend loads every file at startup.
   "title_th": "การบวกเลขสองหลักที่มีการทด",
   "title_en": "Adding two-digit numbers with carrying",
   "text_th": "The lesson text the tutor answers from: 300–800 Thai characters, written for the grade.",
-  "text_en": "English version (for subtitles and the GPT judge).",
+  "text_en": "English version (for subtitles and English-speaking judges).",
   "suggested_questions": [{"th": "ทำไมต้องทด", "en": "Why do we carry?"}],
   "skills": [{"id": "carrying", "label_th": "การทด", "label_en": "carrying in addition"}],
   "worksheet": {
@@ -314,6 +315,7 @@ Optional `home_lang`: `"th"` (default), `"ms"`, `"my"` or `"en"` (D8, **parked**
 - At most 6 questions, a clear box for each answer, black on white, Arabic digits.
 - Leave margins so a slightly crooked phone photo still contains the whole page.
 - Multiple choice (D6): the question, then its options printed as `ก)` `ข)` `ค)` `ง)`, each with an empty circle in front. The child colours in (or marks) the circle of one option. `content/worksheets/build.py` prints both kinds.
+- Why the boxes matter: on maths sheets `backend/boxes.py` (OpenCV) finds the same-size answer boxes in reading order and decides blank vs written by measuring ink, so code, not the model, decides a box is empty. `reader.py` sends the model only a strip of the cut-out written boxes with their question numbers (no question text), and falls back to whole-page reading if the box count doesn't match. Keep the boxes the same size and clear of other marks (f4ba629).
 
 ## 7. Milestones
 
@@ -339,25 +341,25 @@ Then open:
 - `http://localhost:8000/dev/`: a bare reference client that calls every endpoint. Copy the photo-resize and audio-unlock code from it.
 
 The mock follows this contract exactly. It waits about 2 s for `/api/ask` and 4 s for `/api/worksheet` (set `KC_MOCK_DELAY=0.1` to speed it up), and the audio is a chime standing in for Thai speech. To exercise every path:
-- **Out-of-scope question:** include "ช้าง" or "elephant" in the question.
+- **Out-of-scope question:** ask about a blocklisted topic, e.g. the demo question ช้างสูบบุหรี่ได้ไหม ("can elephants smoke?"). The mock uses the real box's own blocklist (`tutor.blocked`), so this reaches the teacher on the mock and on a real box alike. The mock also still flags any question with "ช้าง" or "elephant" (older tests use it), but that part is a mock rule only: since D7, a real box with the Wikipedia ZIM answers "ช้าง" questions from the encyclopedia.
 - **Unclear photo:** upload any JPEG or PNG under 10 KB.
 - **Normal worksheet:** any larger photo. Question 1 comes back as a carrying (or borrowing) mistake (on a multiple-choice worksheet: the wrong option) and the rest correct. Submit twice for the same student and "stuck on" appears on the dashboard.
 
-Run the tests with `pytest` (they cover the marking rules and the lesson-pack checks).
+Run the tests with `pytest` (they cover the marking rules, the lesson-pack checks, and the code guards around the model in `tests/test_guards.py`).
 
 ## 9. Decision log
 
 | # | Date | Decided by | Decision | Status |
 |---|---|---|---|---|
-| D1 | 2026-11-28 | Patrick | Grades run 1–9 (ป.1–ม.3), not 1–6. Many small schools are opportunity-expansion schools that teach up to ม.3; pre-calculus is out of scope because these schools don't teach upper secondary. Content: at least 10 lessons over about 5 topics, maths from ป.1 adding up to ม.3 linear equations. | **Needs Harry's OK** (type unchanged, range widened) |
-| D2 | 2026-11-28 | Patrick | Worksheet marking grows from `a ± b` to `×`, `÷` and linear equations in `x` (§4). New `error_type` values `times_table` (wrong product or quotient) and `sign_error` (sign slip when moving a term, or a negative result). Patrick's side opens the `backend/marking.py` + tests PR for Harry to review; until it merges, higher-grade worksheets keep to `a ± b`. | **Needs Harry's OK**; PR to follow |
+| D1 | 2026-11-28 | Patrick | Grades run 1–9 (ป.1–ม.3), not 1–6. Many small schools are opportunity-expansion schools that teach up to ม.3; pre-calculus is out of scope because these schools don't teach upper secondary. Content: at least 10 lessons over about 5 topics, maths from ป.1 adding up to ม.3 linear equations. | Decided; merged (PR #1, integrated in PR #7) |
+| D2 | 2026-11-28 | Patrick | Worksheet marking grows from `a ± b` to `×`, `÷` and linear equations in `x` (§4). New `error_type` values `times_table` (wrong product or quotient) and `sign_error` (sign slip when moving a term, or a negative result). Patrick's side opens the `backend/marking.py` + tests PR for Harry to review; until it merges, higher-grade worksheets keep to `a ± b`. | Decided; merged (PR #2, integrated in PR #7) |
 | D3 | 2026-11-28 | Patrick | Frontend visual direction: "Picture book" (cream paper, indigo ink outlines, turmeric / terracotta / leaf green, a hand-drawn elephant). Reference: `design/mockups/a-picture-book.html`. Frontends ship with no external URLs (offline box): fonts self-hosted or from the system. | Decided |
 | D4 | 2026-11-28 | Patrick | Patrick's work lands through PRs. After testing and Patrick's QC, either side may merge. | Decided |
-| D5 | 2026-11-28 | Patrick | Teacher replies to flagged questions: the dashboard sends `POST /api/teacher/reply`, the kid app polls `GET /api/replies` and shows the answer under the question with ▶ audio (no autoplay). Additive only: two new endpoints and optional feed fields `answered`, `reply_th`, `reply_en`; nothing renamed or removed. Lives in `app.py`/`store.py` so mock and real mode share it. | Decided by Patrick; **Harry to review** (PR) |
-| D6 | 2026-11-28 | Patrick | Marked worksheets for science, Thai and English through **multiple choice**, keeping "code marks, never the LLM": the reader reports which option key the child marked, `marking.py` compares it with `answer`, and a wrong choice's explanation names the right option and quotes the item's `evidence_*` sentence from the lesson. Additive only: optional item fields `type`, `question_th`, `question_en`, `options` (§3, §4), new `error_type` `wrong_choice`, paper rule in §6. | Decided by Patrick; **Harry to review** (PR) |
-| D7 | 2026-11-28 | Harry | Ask anything: `/api/ask` falls back to an offline Thai Wikipedia (Kiwix `wikipedia_th_all_mini`, 599 MB, on the box) when the lesson doesn't cover a question; `lesson_id` may be `null`; new fields `source`, `source_title`. | Decided by Harry; Patrick to build the UI |
+| D5 | 2026-11-28 | Patrick | Teacher replies to flagged questions: the dashboard sends `POST /api/teacher/reply`, the kid app polls `GET /api/replies` and shows the answer under the question with ▶ audio (no autoplay). Additive only: two new endpoints and optional feed fields `answered`, `reply_th`, `reply_en`; nothing renamed or removed. Lives in `app.py`/`store.py` so mock and real mode share it. | Decided; merged (PR #18) |
+| D6 | 2026-11-28 | Patrick | Marked worksheets for science, Thai and English through **multiple choice**, keeping "code marks, never the LLM": the reader reports which option key the child marked, `marking.py` compares it with `answer`, and a wrong choice's explanation names the right option and quotes the item's `evidence_*` sentence from the lesson. Additive only: optional item fields `type`, `question_th`, `question_en`, `options` (§3, §4), new `error_type` `wrong_choice`, paper rule in §6. | Decided; merged (PR #18) |
+| D7 | 2026-11-28 | Harry | Ask anything: `/api/ask` falls back to an offline Thai Wikipedia (Kiwix `wikipedia_th_all_mini`, 599 MB, on the box) when the lesson doesn't cover a question; `lesson_id` may be `null`; new fields `source`, `source_title`. | Decided; UI merged (PR #21 kids' app, #20 dashboard) |
 | D8 | 2026-11-28 | Harry | Home language: optional `home_lang` (`th`/`ms`/`my`/`en`) on students; responses add `*_home` copies of child-facing text, number-checked by code; audio stays Thai. | **Parked** (team decision, 13:55): the code stays and is tested, but no children in the roster use it, so the demo never translates; frontends don't need to build it. To bring it back, give a child `home_lang`. |
-| D9 | 2026-11-28 | Harry | Practice to mastery: `POST /api/practice`, `POST /api/practice/{id}/answer`; 3 code-generated questions aimed at the child's latest mistake; mastered at 3 in a row; dashboard `mastered`. | Decided by Harry; Patrick to build the UI |
-| D10 | 2026-11-28 | Harry | Teacher's briefing: `GET /api/briefing`, LLM-written, names and numbers checked by code, template fallback. | Decided by Harry; Patrick to build the UI |
-| D11 | 2026-11-28 | Harry | `mood: "celebrate"` for 5/5 and mastery. | Decided by Harry |
-| D12 | 2026-11-28 | Patrick | Hardening: teacher key, upload limits, photo retention (`KC_TEACHER_KEY`, `KC_KEEP_PHOTOS`, §2). | Decided by Patrick; **Harry to review** (PR) |
+| D9 | 2026-11-28 | Harry | Practice to mastery: `POST /api/practice`, `POST /api/practice/{id}/answer`; 3 code-generated questions aimed at the child's latest mistake; mastered at 3 in a row; dashboard `mastered`. | Decided; UI merged (PR #20 dashboard, #21 kids' app) |
+| D10 | 2026-11-28 | Harry | Teacher's briefing: `GET /api/briefing`, LLM-written, names and numbers checked by code, template fallback. | Decided; UI merged (PR #20 dashboard) |
+| D11 | 2026-11-28 | Harry | `mood: "celebrate"` for 5/5 and mastery. | Decided; UI merged (PR #20 dashboard, #21 kids' app, #22 celebration) |
+| D12 | 2026-11-28 | Patrick | Hardening: teacher key, upload limits, photo retention (`KC_TEACHER_KEY`, `KC_KEEP_PHOTOS`, §2). | Decided; merged (PR #18) |
