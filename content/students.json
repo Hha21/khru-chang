@@ -1,21 +1,151 @@
 [
-  {"id": "s01", "name": "ฟ้า", "name_en": "Fah", "grade": 2, "avatar": "🐘"},
-  {"id": "s02", "name": "ต้น", "name_en": "Ton", "grade": 2, "avatar": "🐯"},
-  {"id": "s03", "name": "มิว", "name_en": "Mew", "grade": 2, "avatar": "🐰"},
-  {"id": "s04", "name": "บีม", "name_en": "Beam", "grade": 4, "avatar": "🐢"},
-  {"id": "s05", "name": "แพรว", "name_en": "Praew", "grade": 4, "avatar": "🦋"},
-  {"id": "s06", "name": "โอ๊ต", "name_en": "Oat", "grade": 5, "avatar": "🐟"},
-  {"id": "s07", "name": "น้ำ", "name_en": "Nam", "grade": 1, "avatar": "🐣"},
-  {"id": "s08", "name": "ภูมิ", "name_en": "Phum", "grade": 1, "avatar": "🐶"},
-  {"id": "s09", "name": "ใบเตย", "name_en": "Baitoey", "grade": 3, "avatar": "🐸"},
-  {"id": "s10", "name": "กล้า", "name_en": "Kla", "grade": 3, "avatar": "🦁"},
-  {"id": "s11", "name": "ข้าวหอม", "name_en": "Khaohom", "grade": 5, "avatar": "🐼"},
-  {"id": "s12", "name": "มะปราง", "name_en": "Maprang", "grade": 6, "avatar": "🐞"},
-  {"id": "s13", "name": "ธันวา", "name_en": "Thanwa", "grade": 6, "avatar": "🐬"},
-  {"id": "s14", "name": "ใบข้าว", "name_en": "Baikhao", "grade": 7, "avatar": "🦉"},
-  {"id": "s15", "name": "ก้อง", "name_en": "Kong", "grade": 7, "avatar": "🐻"},
-  {"id": "s16", "name": "ชมพู่", "name_en": "Chompoo", "grade": 8, "avatar": "🐨"},
-  {"id": "s17", "name": "เต้ย", "name_en": "Toey", "grade": 8, "avatar": "🐧"},
-  {"id": "s18", "name": "แพม", "name_en": "Pam", "grade": 9, "avatar": "🦊"},
-  {"id": "s19", "name": "เก่ง", "name_en": "Keng", "grade": 9, "avatar": "🐳"}
+  {
+    "id": "s01",
+    "name": "ฟ้า",
+    "name_en": "Fah",
+    "grade": 2,
+    "avatar": "🐘"
+  },
+  {
+    "id": "s02",
+    "name": "ต้น",
+    "name_en": "Ton",
+    "grade": 2,
+    "avatar": "🐯"
+  },
+  {
+    "id": "s03",
+    "name": "มิว",
+    "name_en": "Mew",
+    "grade": 2,
+    "avatar": "🐰"
+  },
+  {
+    "id": "s04",
+    "name": "บีม",
+    "name_en": "Beam",
+    "grade": 4,
+    "avatar": "🐢"
+  },
+  {
+    "id": "s05",
+    "name": "แพรว",
+    "name_en": "Praew",
+    "grade": 4,
+    "avatar": "🦋"
+  },
+  {
+    "id": "s06",
+    "name": "โอ๊ต",
+    "name_en": "Oat",
+    "grade": 5,
+    "avatar": "🐟"
+  },
+  {
+    "id": "s07",
+    "name": "น้ำ",
+    "name_en": "Nam",
+    "grade": 1,
+    "avatar": "🐣"
+  },
+  {
+    "id": "s08",
+    "name": "ภูมิ",
+    "name_en": "Phum",
+    "grade": 1,
+    "avatar": "🐶"
+  },
+  {
+    "id": "s09",
+    "name": "ใบเตย",
+    "name_en": "Baitoey",
+    "grade": 3,
+    "avatar": "🐸"
+  },
+  {
+    "id": "s10",
+    "name": "กล้า",
+    "name_en": "Kla",
+    "grade": 3,
+    "avatar": "🦁"
+  },
+  {
+    "id": "s11",
+    "name": "ข้าวหอม",
+    "name_en": "Khaohom",
+    "grade": 5,
+    "avatar": "🐼"
+  },
+  {
+    "id": "s12",
+    "name": "มะปราง",
+    "name_en": "Maprang",
+    "grade": 6,
+    "avatar": "🐞"
+  },
+  {
+    "id": "s13",
+    "name": "ธันวา",
+    "name_en": "Thanwa",
+    "grade": 6,
+    "avatar": "🐬"
+  },
+  {
+    "id": "s14",
+    "name": "ใบข้าว",
+    "name_en": "Baikhao",
+    "grade": 7,
+    "avatar": "🦉"
+  },
+  {
+    "id": "s15",
+    "name": "ก้อง",
+    "name_en": "Kong",
+    "grade": 7,
+    "avatar": "🐻"
+  },
+  {
+    "id": "s16",
+    "name": "ชมพู่",
+    "name_en": "Chompoo",
+    "grade": 8,
+    "avatar": "🐨"
+  },
+  {
+    "id": "s17",
+    "name": "เต้ย",
+    "name_en": "Toey",
+    "grade": 8,
+    "avatar": "🐧"
+  },
+  {
+    "id": "s18",
+    "name": "แพม",
+    "name_en": "Pam",
+    "grade": 9,
+    "avatar": "🦊"
+  },
+  {
+    "id": "s19",
+    "name": "เก่ง",
+    "name_en": "Keng",
+    "grade": 9,
+    "avatar": "🐳"
+  },
+  {
+    "id": "s20",
+    "name": "อาอีชะห์",
+    "name_en": "Aisah",
+    "grade": 4,
+    "avatar": "🦜",
+    "home_lang": "ms"
+  },
+  {
+    "id": "s21",
+    "name": "มินตู",
+    "name_en": "Min Thu",
+    "grade": 2,
+    "avatar": "🐿️",
+    "home_lang": "my"
+  }
 ]

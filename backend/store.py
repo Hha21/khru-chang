@@ -61,7 +61,9 @@ class Store:
                 "updated_at": datetime.fromtimestamp(b["updated"], timezone.utc).isoformat(timespec="seconds")}
 
     @staticmethod
-    def lesson_line(lesson: dict) -> str:
+    def lesson_line(lesson) -> str:
+        if lesson is None:
+            return "ถามได้ทุกเรื่อง"  # D7: ask anything
         return f"{grade_th(lesson['grade'])} {SUBJECT_TH.get(lesson['subject'], lesson['subject'])}"
 
     # ---- recording activity ----------------------------------------------------------
@@ -69,20 +71,23 @@ class Store:
         self.feed.insert(0, entry)
         del self.feed[50:]
 
-    def record_ask(self, rid, student, lesson, question, in_scope):
+    def record_ask(self, rid, student, lesson, question, in_scope, source=None, source_title=None):
+        about = lesson["title_en"] if lesson else "anything"
         with self.lock:
             self.last_active[student["id"]] = now_iso()
-            if in_scope:
+            if in_scope or source == "encyclopedia":
+                via_th = f" (ตอบจากวิกิพีเดีย: {source_title})" if source == "encyclopedia" else ""
+                via_en = f", answered from Wikipedia: {source_title}" if source == "encyclopedia" else ""
                 self._add_feed({"id": rid, "time": now_iso(), "student_id": student["id"],
                                 "student_name": student["name"], "kind": "ask",
-                                "summary_th": f"ถาม: {question}",
-                                "summary_en": f"Asked about {lesson['title_en']}: “{question}”",
+                                "summary_th": f"ถาม: {question}{via_th}",
+                                "summary_en": f"Asked about {about}: “{question}”{via_en}",
                                 "needs_teacher": False})
             else:
                 self._add_feed({"id": rid, "time": now_iso(), "student_id": student["id"],
                                 "student_name": student["name"], "kind": "flagged",
                                 "summary_th": f"คำถามสำหรับครู: {question}",
-                                "summary_en": f"Needs you: “{question}” (not in today's lesson)",
+                                "summary_en": f"Needs you: “{question}” (not in today's lesson or the encyclopedia)",
                                 "needs_teacher": True})
                 self.flagged[rid] = {"student_id": student["id"], "lesson": lesson, "question": question,
                                      "reply": None}

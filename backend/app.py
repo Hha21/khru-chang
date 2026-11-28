@@ -17,7 +17,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import content, display, llm, marking, mock, reader, tts, tutor
+from . import content, display, encyclopedia, llm, marking, mock, reader, translate, tts, tutor
 from .schemas import (AskRequest, AskResponse, BoxState, Dashboard, Health, Lesson, LessonSummary,
                       Ok, Reply, Student, TeacherReplyRequest, WorksheetResponse)
 from .store import Store
@@ -107,9 +107,15 @@ def lesson(lesson_id: str):
     return content.public_lesson(get_lesson(lesson_id))
 
 
+def home_copies(student: dict, texts_en: list) -> list:
+    """D8: home-language copies of child-facing texts (None for Thai-speaking children)."""
+    return translate.to_home(texts_en, student.get("home_lang", "th"), mock=MOCK)
+
+
 @app.post("/api/ask", response_model=AskResponse)
 async def ask(req: AskRequest):
-    student, lesson = get_student(req.student_id), get_lesson(req.lesson_id)
+    student = get_student(req.student_id)
+    lesson = get_lesson(req.lesson_id) if req.lesson_id else None  # D7: no lesson = ask anything
     if not req.question.strip():
         fail(400, "empty_question", "The question is empty", "ยังไม่ได้พิมพ์คำถาม")
     t0, rid = time.time(), "a_" + secrets.token_hex(3)
@@ -119,14 +125,16 @@ async def ask(req: AskRequest):
         out = mock.ask(lesson, req.question)
     else:
         try:
-            out = await run_in_threadpool(tutor.answer, lesson, req.question)
+            out = await run_in_threadpool(tutor.answer, lesson, req.question, student["grade"])
         except Exception as e:
             store.set_box("idle")
             fail(503, "model_error", f"The model failed: {e}", "ขอโทษนะ ครูช้างคิดไม่ออก ลองใหม่อีกครั้งนะ")
-    store.record_ask(rid, student, lesson, req.question, out["in_scope"])
-    store.set_box(out["mood"], store.lesson_line(lesson), "ถามครูนะ" if not out["in_scope"] else "ตอบแล้ว!")
-    return {"id": rid, **out, "audio_url": speak(out["answer_th"], rid),
-            "seconds": round(time.time() - t0, 2)}
+    store.record_ask(rid, student, lesson, req.question, out["in_scope"], out.get("source"), out.get("source_title"))
+    line2 = {"lesson": "ตอบแล้ว!", "encyclopedia": "จากวิกิพีเดีย"}.get(out.get("source"), "ถามครูนะ")
+    store.set_box(out["mood"], store.lesson_line(lesson), line2)
+    answer_home = (await run_in_threadpool(home_copies, student, [out["answer_en"]]))[0]
+    return {"id": rid, **out, "audio_url": speak(out["answer_th"], rid), "seconds": round(time.time() - t0, 2),
+            "home_lang": student.get("home_lang", "th"), "answer_home": answer_home}
 
 
 @app.post("/api/worksheet", response_model=WorksheetResponse)
@@ -169,7 +177,13 @@ async def worksheet(student_id: str = Form(...), lesson_id: str = Form(...), pho
         store.record_worksheet(rid, student, lesson, result)
         store.set_box(mood, store.lesson_line(lesson), f"⭐ {score}/{len(items)}")
         speech = marking.speech_segments(score, len(items), items)
-    return {"id": rid, **result, "audio_url": speak(speech, rid), "seconds": round(time.time() - t0, 2)}
+    # D8: home-language copies of the feedback and each explanation, in one model call
+    wrong = [i for i in result["items"] if i.get("explanation_en")]
+    homes = await run_in_threadpool(home_copies, student, [result["feedback_en"]] + [i["explanation_en"] for i in wrong])
+    for i, h in zip(wrong, homes[1:]):
+        i["explanation_home"] = h
+    return {"id": rid, **result, "audio_url": speak(speech, rid), "seconds": round(time.time() - t0, 2),
+            "home_lang": student.get("home_lang", "th"), "feedback_home": homes[0]}
 
 
 @app.get("/api/dashboard", response_model=Dashboard)
