@@ -105,7 +105,7 @@ def test_practice_flow_to_mastery():
     client.post("/api/reset")
     # mock worksheet: question 1 comes back as a carrying mistake
     r = client.post("/api/worksheet", data={"student_id": "s01", "lesson_id": "p2-math-add-carry"},
-                    files={"photo": ("ws.jpg", b"x" * 20000, "image/jpeg")})
+                    files={"photo": ("ws.jpg", b"\xff\xd8\xff" + b"x" * 20000, "image/jpeg")})
     assert r.status_code == 200 and r.json()["items"][0]["error_type"] == "forgot_carry"
 
     p = client.post("/api/practice", json={"student_id": "s01", "lesson_id": "p2-math-add-carry"}).json()

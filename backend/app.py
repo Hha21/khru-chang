@@ -3,6 +3,8 @@
 Run (mock):  KC_MOCK=1 uvicorn backend.app:app --reload --port 8000
 """
 import asyncio
+import hmac
+import logging
 import os
 import re
 import secrets
@@ -11,10 +13,10 @@ import time
 from pathlib import Path
 from typing import List, Optional
 
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, Request, UploadFile
 from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from . import (briefing, content, display, encyclopedia, llm, marking, mock, practice, reader, translate,
@@ -29,6 +31,8 @@ MOCK = os.environ.get("KC_MOCK", "1") == "1"
 MOCK_DELAY = float(os.environ.get("KC_MOCK_DELAY", "1"))
 MODEL = llm.MODEL
 MAX_PHOTO_BYTES = 10 * 1024 * 1024
+KEEP_PHOTOS = os.environ.get("KC_KEEP_PHOTOS", "0") == "1"  # D12: off = photos never touch disk
+log = logging.getLogger("khru_chang")
 
 ROOT = Path(__file__).resolve().parent.parent
 RUNTIME = ROOT / "runtime"
@@ -45,6 +49,14 @@ if os.environ.get("KC_DISPLAY", "1") == "1":
 app = FastAPI(title="Khru Chang API", version=VERSION,
               description="Contract: API.md. Every response model here mirrors it.")
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
+TOO_LARGE = {"code": "photo_too_large", "message_en": "The photo is larger than 10 MB", "message_th": "รูปภาพใหญ่เกินไป"}
+
+
+@app.middleware("http")
+async def cap_upload(request: Request, call_next):  # D12: refuse before the body is read
+    if request.url.path == "/api/worksheet" and int(request.headers.get("content-length") or 0) > MAX_PHOTO_BYTES + 65536:
+        return JSONResponse({"detail": TOO_LARGE}, status_code=413)
+    return await call_next(request)
 
 
 def fail(status: int, code: str, en: str, th: str):
@@ -55,6 +67,13 @@ def get_student(sid: str) -> dict:
     if sid not in STUDENTS:
         fail(404, "student_not_found", "Unknown student", "ไม่พบชื่อนักเรียน")
     return STUDENTS[sid]
+
+
+def teacher_key(x_teacher_key: str = Header("")):
+    """D12: when KC_TEACHER_KEY is set, teacher-only endpoints need the X-Teacher-Key header."""
+    key = os.environ.get("KC_TEACHER_KEY", "")
+    if key and not hmac.compare_digest(x_teacher_key.encode(), key.encode()):
+        fail(401, "teacher_key_required", "Teacher key required", "ต้องใช้รหัสครู")
 
 
 def get_lesson(lid: str) -> dict:
@@ -128,9 +147,10 @@ async def ask(req: AskRequest):
     else:
         try:
             out = await run_in_threadpool(tutor.answer, lesson, req.question, student["grade"])
-        except Exception as e:
+        except Exception:
+            log.exception("ask failed")
             store.set_box("idle")
-            fail(503, "model_error", f"The model failed: {e}", "ขอโทษนะ ครูช้างคิดไม่ออก ลองใหม่อีกครั้งนะ")
+            fail(503, "model_error", "The model failed", "ขอโทษนะ ครูช้างคิดไม่ออก ลองใหม่อีกครั้งนะ")
     store.record_ask(rid, student, lesson, req.question, out["in_scope"], out.get("source"), out.get("source_title"))
     line2 = {"lesson": "ตอบแล้ว!", "encyclopedia": "จากวิกิพีเดีย"}.get(out.get("source"), "ถามครูนะ")
     store.set_box(out["mood"], store.lesson_line(lesson), line2)
@@ -144,13 +164,18 @@ async def worksheet(student_id: str = Form(...), lesson_id: str = Form(...), pho
     student, lesson = get_student(student_id), get_lesson(lesson_id)
     if not lesson.get("worksheet"):
         fail(400, "no_worksheet", "This lesson has no worksheet", "บทเรียนนี้ไม่มีใบงาน")
-    data = await photo.read()
+    data = b""
+    while chunk := await photo.read(1 << 20):  # D12: read in 1 MB chunks with a running cap
+        data += chunk
+        if len(data) > MAX_PHOTO_BYTES:
+            fail(413, *TOO_LARGE.values())
     if not data:
         fail(400, "empty_photo", "The photo is empty", "ไม่มีรูปภาพ")
-    if len(data) > MAX_PHOTO_BYTES:
-        fail(413, "photo_too_large", "The photo is larger than 10 MB", "รูปภาพใหญ่เกินไป")
+    if not data.startswith((b"\xff\xd8\xff", b"\x89PNG\r\n\x1a\n")):
+        fail(415, "not_an_image", "The photo must be a JPEG or PNG", "ต้องเป็นรูป JPEG หรือ PNG")
     t0, rid = time.time(), "w_" + secrets.token_hex(3)
-    (PHOTO_DIR / f"{rid}.jpg").write_bytes(data)  # stays on the box; becomes benchmark data
+    if KEEP_PHOTOS:  # D12: off by default; worksheets carry the child's written name
+        (PHOTO_DIR / f"{rid}.jpg").write_bytes(data)
     store.set_box("thinking", store.lesson_line(lesson), "กำลังตรวจ...")
 
     if MOCK:
@@ -159,9 +184,10 @@ async def worksheet(student_id: str = Form(...), lesson_id: str = Form(...), pho
     else:
         try:
             status, read_items, _ = await run_in_threadpool(reader.read_worksheet, data, lesson["worksheet"])
-        except Exception as e:
+        except Exception:
+            log.exception("worksheet failed")
             store.set_box("idle")
-            fail(503, "model_error", f"The model failed: {e}", "ขอโทษนะ ครูช้างอ่านไม่ได้ ลองใหม่อีกครั้งนะ")
+            fail(503, "model_error", "The model failed", "ขอโทษนะ ครูช้างอ่านไม่ได้ ลองใหม่อีกครั้งนะ")
 
     if status == "unclear":
         result = {"status": "unclear", "items": [], "score": 0, "total": 0,
@@ -193,7 +219,7 @@ def dashboard():
     return store.dashboard()
 
 
-@app.post("/api/teacher/reply", response_model=Ok)
+@app.post("/api/teacher/reply", response_model=Ok, dependencies=[Depends(teacher_key)])
 def teacher_reply(req: TeacherReplyRequest):
     q = store.flagged_question(req.question_id)
     if q is None:
@@ -278,7 +304,7 @@ def box():
     return store.box()
 
 
-@app.post("/api/reset", response_model=Ok)
+@app.post("/api/reset", response_model=Ok, dependencies=[Depends(teacher_key)])
 def reset():
     store.reset()
     return {"ok": True}

@@ -41,7 +41,7 @@ def test_home_language_copies_for_a_malay_speaking_child():
     students = {s["id"]: s for s in client.get("/api/students").json()}
     assert students["s20"]["home_lang"] == "ms" and students["s01"]["home_lang"] == "th"
     r = client.post("/api/worksheet", data={"student_id": "s20", "lesson_id": "p2-math-add-carry"},
-                    files={"photo": ("w.jpg", b"x" * 20000, "image/jpeg")}).json()
+                    files={"photo": ("w.jpg", b"\xff\xd8\xff" + b"x" * 20000, "image/jpeg")}).json()
     assert r["home_lang"] == "ms" and r["feedback_home"]
     wrong = [i for i in r["items"] if not i["correct"]]
     assert wrong and all(i["explanation_home"] for i in wrong)

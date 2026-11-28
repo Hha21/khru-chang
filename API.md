@@ -35,6 +35,10 @@ This file is the boundary between the two halves of the project. If something he
   {"detail": {"code": "student_not_found", "message_en": "Unknown student", "message_th": "ไม่พบชื่อนักเรียน"}}
   ```
   Requests that don't match the schema return FastAPI's standard 422 (`{"detail": [ ... ]}`).
+- **Hardening (D12), env vars, both off by default so the demo is unchanged:**
+  - `KC_TEACHER_KEY`: when set, `POST /api/teacher/reply` and `POST /api/reset` need header `X-Teacher-Key: <key>`, else 401 `teacher_key_required`.
+  - `KC_KEEP_PHOTOS=1`: keep worksheet photos in `runtime/photos/` (benchmark data). Off: photos are marked in memory and never written, since worksheets carry the child's name.
+  - Always on: photos must be JPEG/PNG (else 415 `not_an_image`) and ≤ 10 MB (413); `question`, `answer_th`, `answer_en` ≤ 300 chars and practice `answer` ≤ 20 (422); model errors return a generic message.
 - **`mood`** is always one of `idle | listening | thinking | happy | encouraging | celebrate` (`celebrate` added by D11). The box shows it on OLED A, and the frontend can show the same elephant.
 
 ## 3. Endpoints
@@ -335,7 +339,7 @@ Then open:
 
 The mock follows this contract exactly. It waits about 2 s for `/api/ask` and 4 s for `/api/worksheet` (set `KC_MOCK_DELAY=0.1` to speed it up), and the audio is a chime standing in for Thai speech. To exercise every path:
 - **Out-of-scope question:** include "ช้าง" or "elephant" in the question.
-- **Unclear photo:** upload any file under 10 KB.
+- **Unclear photo:** upload any JPEG or PNG under 10 KB.
 - **Normal worksheet:** any larger photo. Question 1 comes back as a carrying (or borrowing) mistake (on a multiple-choice worksheet: the wrong option) and the rest correct. Submit twice for the same student and "stuck on" appears on the dashboard.
 
 Run the tests with `pytest` (they cover the marking rules and the lesson-pack checks).
@@ -355,3 +359,4 @@ Run the tests with `pytest` (they cover the marking rules and the lesson-pack ch
 | D9 | 2026-11-28 | Harry | Practice to mastery: `POST /api/practice`, `POST /api/practice/{id}/answer`; 3 code-generated questions aimed at the child's latest mistake; mastered at 3 in a row; dashboard `mastered`. | Decided by Harry; Patrick to build the UI |
 | D10 | 2026-11-28 | Harry | Teacher's briefing: `GET /api/briefing`, LLM-written, names and numbers checked by code, template fallback. | Decided by Harry; Patrick to build the UI |
 | D11 | 2026-11-28 | Harry | `mood: "celebrate"` for 5/5 and mastery. | Decided by Harry |
+| D12 | 2026-11-28 | Patrick | Hardening: teacher key, upload limits, photo retention (`KC_TEACHER_KEY`, `KC_KEEP_PHOTOS`, §2). | Decided by Patrick; **Harry to review** (PR) |
