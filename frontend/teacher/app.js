@@ -222,12 +222,21 @@
   }
 
   // ---------- feed ----------
+  // D5: a flagged question gets a reply box; once answered it unpins and shows the reply.
+  const drafts = new Map(); // feed id -> unsent reply text, survives re-renders
+  const replyForm = (f) => `<form class="reply-form" data-reply="${esc(f.id)}">
+      <input name="answer_th" type="text" lang="th" autocomplete="off" required placeholder="พิมพ์คำตอบให้นักเรียน" aria-label="คำตอบของครู (teacher's reply)">
+      <button class="send" type="submit">ส่ง<span class="en-inline">Send</span></button>
+      <span class="err" role="alert" hidden>ส่งไม่สำเร็จ<span class="en-inline">not sent, try again</span></span></form>`;
+  const replyShown = (f) => `<div class="reply-done">ครูตอบแล้ว: ${esc(f.reply_th)}${f.reply_en ? `<span class="en">${esc(f.reply_en)}</span>` : ""}</div>`;
+
   function feedItem(f, avatar, pinned) {
     const k = KINDS[f.kind] || [f.kind, f.kind];
+    const open = f.kind === "flagged" && !f.answered;
     const body = pinned
       ? `<div class="flagbox"><div class="qt">${esc(f.summary_th)}</div><span class="en">${esc(f.summary_en)}</span>
-         <button class="seen" type="button" data-seen="${esc(f.id)}">รับทราบ<span class="en-inline">got it</span></button></div>`
-      : `<div class="sum">${esc(f.summary_th)}<span class="en">${esc(f.summary_en)}</span></div>`;
+         ${open ? replyForm(f) : ""}<button class="seen" type="button" data-seen="${esc(f.id)}">รับทราบ<span class="en-inline">got it</span></button></div>`
+      : `<div class="sum">${esc(f.summary_th)}<span class="en">${esc(f.summary_en)}</span></div>${f.answered ? replyShown(f) : open ? replyForm(f) : ""}`;
     return `<time datetime="${esc(f.time)}">${hhmm(f.time)}</time><span class="av" aria-hidden="true">${esc(avatar || "🙂")}</span>
 <div><span class="who">${esc(f.student_name)}</span> <span class="kind">${k[0]}<span class="en-inline">${k[1]}</span></span>${body}</div>`;
   }
@@ -264,7 +273,10 @@
       }
       li.classList.toggle("flag", isPinned);
       if (ol.children[i] !== li) ol.insertBefore(li, ol.children[i] || null);
-      setHtml(li, "f" + f.id, feedItem(f, avatars.get(f.student_id), isPinned));
+      if (setHtml(li, "f" + f.id, feedItem(f, avatars.get(f.student_id), isPinned))) {
+        const inp = li.querySelector(".reply-form input");
+        if (inp && drafts.has(f.id)) inp.value = drafts.get(f.id);
+      }
     });
     knownFeed = new Set(feed.map((f) => f.id));
   }
@@ -275,6 +287,26 @@
     seen.add(b.dataset.seen);
     store.set("kc.seenFlags", [...seen].slice(-200));
     if (last.dash) render();
+  });
+
+  $("feed").addEventListener("input", (e) => {
+    const form = e.target.closest("[data-reply]");
+    if (form) drafts.set(form.dataset.reply, e.target.value);
+  });
+  $("feed").addEventListener("submit", async (e) => {
+    const form = e.target.closest("[data-reply]");
+    if (!form) return;
+    e.preventDefault();
+    const text = form.elements.answer_th.value.trim(), btn = form.querySelector(".send"), err = form.querySelector(".err");
+    if (!text) return;
+    btn.disabled = true; err.hidden = true;
+    try {
+      const r = await fetch("/api/teacher/reply", { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ question_id: form.dataset.reply, answer_th: text }), signal: AbortSignal.timeout(10000) });
+      if (!r.ok) throw new Error(r.status);
+      drafts.delete(form.dataset.reply);
+      poll();
+    } catch { err.hidden = false; btn.disabled = false; }
   });
 
   // ---------- box mirror ----------
@@ -311,6 +343,7 @@
       id: str(f.id), time: f.time || new Date().toISOString(), student_id: str(f.student_id),
       student_name: str(f.student_name), kind: str(f.kind), summary_th: str(f.summary_th),
       summary_en: str(f.summary_en), needs_teacher: !!f.needs_teacher,
+      answered: !!f.answered, reply_th: str(f.reply_th), reply_en: str(f.reply_en),
     }));
     return { students, feed };
   }
