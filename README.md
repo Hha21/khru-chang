@@ -4,6 +4,8 @@
 
 **An offline AI teaching assistant for Thailand's small schools, built on a $249 Jetson Orin Nano Super dev kit (plus storage and one or two small OLEDs). It runs offline once lesson packs are loaded.**
 
+<img src="docs/renders/hero-elephant-1920x1080.jpg" width="900" alt="Concept render (Blender) of the Khru Chang device: a pale-blue elephant-shaped shell with a small OLED face, on a classroom desk next to a phone running the kids' app and a marked maths worksheet">
+
 A Jetson box at the school runs its own WiFi. Children use any cheap phone to ask about today's lesson and to photograph their paper worksheets; the box marks the work and explains mistakes in simple spoken Thai, and the teacher sees who is stuck on what. Nothing leaves the school.
 
 TSIN x OpenAI Codex Hackathon, 28 Nov 2026 · Track: Smart Cities and Global Connectivity (Smart Urban Services sub-challenge) · Team: Harry + Patrick
@@ -87,6 +89,14 @@ flowchart LR
 | OLED driver | SSD1306 driver from `~/jetson-lab/oledkit` (not in this repo) | `KC_OLEDKIT`; skipped quietly if no screens |
 | Frontends | Plain HTML/CSS/JS, no build step, no external URLs, system fonts | served by the backend at `/` and `/teacher/`; the dashboard's 3D box uses three.js r179 (MIT), vendored under `frontend/teacher/vendor/three/`, no CDN |
 | Tests | pytest (+ httpx for the FastAPI test client) | `requirements-dev.txt`; over 200 tests |
+
+## Hardware
+
+| Elephant shell | Exploded view | What actually runs today |
+|---|---|---|
+| <img src="docs/renders/elephant-device.jpg" width="280" alt="Concept render: the elephant shell with an OLED in its side and the Jetson's fan visible through the top opening"> | <img src="docs/renders/elephant-exploded.jpg" width="280" alt="Concept render: exploded view with the elephant shell lifted off a Jetson Orin Nano dev kit on a round base"> | <img src="docs/renders/jetson-board.jpg" width="280" alt="Render of a Jetson Orin Nano Super dev kit wired to two small SSD1306 OLEDs showing the WiFi name, a 4/5 score and an elephant face"> |
+
+Concept renders (Blender). The shell design is a concept; the prototype runs on a bare Jetson Orin Nano Super dev kit with two 0.96-inch SSD1306 OLEDs at true scale.
 
 ## Screenshots
 
