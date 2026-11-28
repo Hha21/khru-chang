@@ -7,10 +7,223 @@
   "text_th": "พืชมีส่วนประกอบสำคัญ คือ ราก ลำต้น ใบ ดอก ผล และเมล็ด รากช่วยยึดลำต้นไว้กับดิน และดูดน้ำกับแร่ธาตุจากดิน ลำต้นช่วยลำเลียงน้ำจากรากขึ้นไปที่ใบ ใบสีเขียวมีคลอโรฟิลล์ ใช้แสงแดด น้ำ และแก๊สคาร์บอนไดออกไซด์สร้างอาหาร เรียกว่า การสังเคราะห์ด้วยแสง และปล่อยแก๊สออกซิเจนออกมา ดอกช่วยในการสืบพันธุ์ เมื่อได้รับการผสมเกสรจะเจริญเป็นผล และภายในผลมีเมล็ดที่งอกเป็นต้นใหม่ได้",
   "text_en": "A plant's main parts are roots, stem, leaves, flowers, fruits and seeds. Roots hold the plant in the soil and take up water and minerals. The stem carries water from the roots to the leaves. Green leaves contain chlorophyll and use sunlight, water and carbon dioxide to make food; this is called photosynthesis, and it releases oxygen. Flowers help the plant reproduce: after pollination they grow into fruits, and the seeds inside the fruits can grow into new plants.",
   "suggested_questions": [
-    {"th": "ทำไมใบไม้เป็นสีเขียว", "en": "Why are leaves green?"},
-    {"th": "รากมีหน้าที่อะไร", "en": "What do roots do?"},
-    {"th": "การสังเคราะห์ด้วยแสงคืออะไร", "en": "What is photosynthesis?"}
+    {
+      "th": "ทำไมใบไม้เป็นสีเขียว",
+      "en": "Why are leaves green?"
+    },
+    {
+      "th": "รากมีหน้าที่อะไร",
+      "en": "What do roots do?"
+    },
+    {
+      "th": "การสังเคราะห์ด้วยแสงคืออะไร",
+      "en": "What is photosynthesis?"
+    }
   ],
-  "skills": [{"id": "plant-parts", "label_th": "ส่วนประกอบของพืช", "label_en": "parts of a plant"}],
-  "worksheet": null
+  "skills": [
+    {
+      "id": "plant-parts",
+      "label_th": "ส่วนประกอบของพืช",
+      "label_en": "parts of a plant"
+    }
+  ],
+  "worksheet": {
+    "id": "ws-p4-sci-1",
+    "title_th": "ใบงานที่ 1 ส่วนประกอบของพืช",
+    "title_en": "Worksheet 1: parts of a plant",
+    "items": [
+      {
+        "n": 1,
+        "type": "choice",
+        "question_th": "ส่วนใดของพืชดูดน้ำและแร่ธาตุจากดิน",
+        "question_en": "Which part of a plant takes up water and minerals from the soil?",
+        "options": [
+          {
+            "key": "ก",
+            "th": "ใบ",
+            "en": "leaves"
+          },
+          {
+            "key": "ข",
+            "th": "ดอก",
+            "en": "flowers"
+          },
+          {
+            "key": "ค",
+            "th": "ราก",
+            "en": "roots"
+          },
+          {
+            "key": "ง",
+            "th": "ผล",
+            "en": "fruits"
+          }
+        ],
+        "answer": "ค",
+        "skill": "plant-parts",
+        "evidence_th": "รากช่วยยึดลำต้นไว้กับดิน และดูดน้ำกับแร่ธาตุจากดิน",
+        "evidence_en": "Roots hold the plant in the soil and take up water and minerals."
+      },
+      {
+        "n": 2,
+        "type": "choice",
+        "question_th": "ลำต้นมีหน้าที่อะไร",
+        "question_en": "What does the stem do?",
+        "options": [
+          {
+            "key": "ก",
+            "th": "ลำเลียงน้ำจากรากขึ้นไปที่ใบ",
+            "en": "carries water from the roots to the leaves"
+          },
+          {
+            "key": "ข",
+            "th": "สร้างเมล็ด",
+            "en": "makes seeds"
+          },
+          {
+            "key": "ค",
+            "th": "เก็บแสงแดดไว้ในดิน",
+            "en": "stores sunlight in the soil"
+          },
+          {
+            "key": "ง",
+            "th": "ปล่อยเกสร",
+            "en": "releases pollen"
+          }
+        ],
+        "answer": "ก",
+        "skill": "plant-parts",
+        "evidence_th": "ลำต้นช่วยลำเลียงน้ำจากรากขึ้นไปที่ใบ",
+        "evidence_en": "The stem carries water from the roots to the leaves."
+      },
+      {
+        "n": 3,
+        "type": "choice",
+        "question_th": "ใบใช้อะไรสร้างอาหาร",
+        "question_en": "What do leaves use to make food?",
+        "options": [
+          {
+            "key": "ก",
+            "th": "ดินและหิน",
+            "en": "soil and stones"
+          },
+          {
+            "key": "ข",
+            "th": "แสงแดด น้ำ และแก๊สคาร์บอนไดออกไซด์",
+            "en": "sunlight, water and carbon dioxide"
+          },
+          {
+            "key": "ค",
+            "th": "แก๊สออกซิเจนอย่างเดียว",
+            "en": "only oxygen"
+          },
+          {
+            "key": "ง",
+            "th": "เมล็ดและผล",
+            "en": "seeds and fruits"
+          }
+        ],
+        "answer": "ข",
+        "skill": "plant-parts",
+        "evidence_th": "ใช้แสงแดด น้ำ และแก๊สคาร์บอนไดออกไซด์สร้างอาหาร",
+        "evidence_en": "use sunlight, water and carbon dioxide to make food"
+      },
+      {
+        "n": 4,
+        "type": "choice",
+        "question_th": "การสังเคราะห์ด้วยแสงปล่อยแก๊สอะไรออกมา",
+        "question_en": "Which gas does photosynthesis release?",
+        "options": [
+          {
+            "key": "ก",
+            "th": "คาร์บอนไดออกไซด์",
+            "en": "carbon dioxide"
+          },
+          {
+            "key": "ข",
+            "th": "ไอน้ำ",
+            "en": "water vapour"
+          },
+          {
+            "key": "ค",
+            "th": "ไนโตรเจน",
+            "en": "nitrogen"
+          },
+          {
+            "key": "ง",
+            "th": "ออกซิเจน",
+            "en": "oxygen"
+          }
+        ],
+        "answer": "ง",
+        "skill": "plant-parts",
+        "evidence_th": "เรียกว่า การสังเคราะห์ด้วยแสง และปล่อยแก๊สออกซิเจนออกมา",
+        "evidence_en": "this is called photosynthesis, and it releases oxygen"
+      },
+      {
+        "n": 5,
+        "type": "choice",
+        "question_th": "ดอกที่ได้รับการผสมเกสรแล้ว จะเจริญเป็นอะไร",
+        "question_en": "After pollination, what does a flower grow into?",
+        "options": [
+          {
+            "key": "ก",
+            "th": "ราก",
+            "en": "roots"
+          },
+          {
+            "key": "ข",
+            "th": "ใบ",
+            "en": "leaves"
+          },
+          {
+            "key": "ค",
+            "th": "ผล",
+            "en": "a fruit"
+          },
+          {
+            "key": "ง",
+            "th": "ลำต้น",
+            "en": "a stem"
+          }
+        ],
+        "answer": "ค",
+        "skill": "plant-parts",
+        "evidence_th": "เมื่อได้รับการผสมเกสรจะเจริญเป็นผล",
+        "evidence_en": "after pollination they grow into fruits"
+      },
+      {
+        "n": 6,
+        "type": "choice",
+        "question_th": "ส่วนใดงอกเป็นต้นใหม่ได้",
+        "question_en": "Which part can grow into a new plant?",
+        "options": [
+          {
+            "key": "ก",
+            "th": "ดอกที่เหี่ยว",
+            "en": "a wilted flower"
+          },
+          {
+            "key": "ข",
+            "th": "เมล็ด",
+            "en": "a seed"
+          },
+          {
+            "key": "ค",
+            "th": "ใบแห้ง",
+            "en": "a dry leaf"
+          },
+          {
+            "key": "ง",
+            "th": "ก้อนดิน",
+            "en": "a lump of soil"
+          }
+        ],
+        "answer": "ข",
+        "skill": "plant-parts",
+        "evidence_th": "ภายในผลมีเมล็ดที่งอกเป็นต้นใหม่ได้",
+        "evidence_en": "the seeds inside the fruits can grow into new plants"
+      }
+    ]
+  }
 }

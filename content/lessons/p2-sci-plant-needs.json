@@ -27,5 +27,173 @@
       "label_en": "what plants need"
     }
   ],
-  "worksheet": null
+  "worksheet": {
+    "id": "ws-p2-sci-1",
+    "title_th": "ใบงานที่ 1 สิ่งที่พืชต้องการ",
+    "title_en": "Worksheet 1: what plants need",
+    "items": [
+      {
+        "n": 1,
+        "type": "choice",
+        "question_th": "พืชใช้ส่วนไหนดูดน้ำจากดิน",
+        "question_en": "Which part does a plant use to take up water from the soil?",
+        "options": [
+          {
+            "key": "ก",
+            "th": "ใบ",
+            "en": "leaves"
+          },
+          {
+            "key": "ข",
+            "th": "ราก",
+            "en": "roots"
+          },
+          {
+            "key": "ค",
+            "th": "ดอก",
+            "en": "flowers"
+          }
+        ],
+        "answer": "ข",
+        "skill": "plant-needs",
+        "evidence_th": "พืชใช้รากดูดน้ำจากดิน",
+        "evidence_en": "Plants take up water from the soil through their roots."
+      },
+      {
+        "n": 2,
+        "type": "choice",
+        "question_th": "ถ้าไม่รดน้ำ ต้นไม้จะเป็นอย่างไร",
+        "question_en": "What happens if we don't water a plant?",
+        "options": [
+          {
+            "key": "ก",
+            "th": "โตเร็วขึ้น",
+            "en": "it grows faster"
+          },
+          {
+            "key": "ข",
+            "th": "ใบเป็นสีแดง",
+            "en": "its leaves turn red"
+          },
+          {
+            "key": "ค",
+            "th": "เหี่ยวและตายได้",
+            "en": "it wilts and can die"
+          }
+        ],
+        "answer": "ค",
+        "skill": "plant-needs",
+        "evidence_th": "ถ้าไม่รดน้ำ ต้นไม้จะเหี่ยวและตายได้",
+        "evidence_en": "Without water a plant wilts and can die"
+      },
+      {
+        "n": 3,
+        "type": "choice",
+        "question_th": "พืชต้องการแสงแดดเพื่ออะไร",
+        "question_en": "Why do plants need sunlight?",
+        "options": [
+          {
+            "key": "ก",
+            "th": "สร้างอาหารที่ใบ",
+            "en": "to make food in their leaves"
+          },
+          {
+            "key": "ข",
+            "th": "ทำให้ดินแข็ง",
+            "en": "to make the soil hard"
+          },
+          {
+            "key": "ค",
+            "th": "ทำให้รากเน่า",
+            "en": "to make the roots rot"
+          }
+        ],
+        "answer": "ก",
+        "skill": "plant-needs",
+        "evidence_th": "พืชต้องการแสงแดดเพื่อสร้างอาหารที่ใบ",
+        "evidence_en": "Plants need sunlight to make food in their leaves."
+      },
+      {
+        "n": 4,
+        "type": "choice",
+        "question_th": "ต้นไม้ที่อยู่ในที่มืดนาน ๆ ใบจะเป็นสีอะไร",
+        "question_en": "A plant kept in the dark for a long time: what colour do its leaves turn?",
+        "options": [
+          {
+            "key": "ก",
+            "th": "เขียวเข้ม",
+            "en": "dark green"
+          },
+          {
+            "key": "ข",
+            "th": "เหลือง",
+            "en": "yellow"
+          },
+          {
+            "key": "ค",
+            "th": "ฟ้า",
+            "en": "blue"
+          }
+        ],
+        "answer": "ข",
+        "skill": "plant-needs",
+        "evidence_th": "ถ้าวางต้นไม้ไว้ในที่มืดนาน ๆ ใบจะเหลือง",
+        "evidence_en": "If a plant is left in the dark for a long time, its leaves turn yellow"
+      },
+      {
+        "n": 5,
+        "type": "choice",
+        "question_th": "ดินช่วยพืชอย่างไร",
+        "question_en": "How does soil help a plant?",
+        "options": [
+          {
+            "key": "ก",
+            "th": "ยึดรากไว้ และมีธาตุอาหาร",
+            "en": "it holds the roots and gives nutrients"
+          },
+          {
+            "key": "ข",
+            "th": "ให้แสงสว่าง",
+            "en": "it gives light"
+          },
+          {
+            "key": "ค",
+            "th": "ทำให้ใบร่วง",
+            "en": "it makes the leaves fall"
+          }
+        ],
+        "answer": "ก",
+        "skill": "plant-needs",
+        "evidence_th": "ดินช่วยยึดรากไว้ และมีธาตุอาหารให้พืช",
+        "evidence_en": "soil holds the roots in place and gives the plant nutrients"
+      },
+      {
+        "n": 6,
+        "type": "choice",
+        "question_th": "ถ้ารดน้ำมากเกินไป จะเกิดอะไรขึ้น",
+        "question_en": "What can happen if we give a plant too much water?",
+        "options": [
+          {
+            "key": "ก",
+            "th": "รากเน่า",
+            "en": "the roots rot"
+          },
+          {
+            "key": "ข",
+            "th": "ต้นไม้โตเร็วขึ้น",
+            "en": "it grows faster"
+          },
+          {
+            "key": "ค",
+            "th": "ใบเป็นสีขาว",
+            "en": "the leaves turn white"
+          }
+        ],
+        "answer": "ก",
+        "skill": "plant-needs",
+        "evidence_th": "ถ้ารดน้ำมากเกินไป รากก็เน่าได้",
+        "evidence_en": "too much water can make the roots rot"
+      }
+    ]
+  }
 }

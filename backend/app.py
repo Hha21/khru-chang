@@ -161,7 +161,7 @@ async def worksheet(student_id: str = Form(...), lesson_id: str = Form(...), pho
         store.set_box("encouraging", store.lesson_line(lesson), "ถ่ายใหม่นะ")
         speech = [result["feedback_th"]]
     else:
-        items = [marking.mark_item(n, q, a) for n, q, a in read_items]
+        items = [marking.mark_lesson_item(lesson["worksheet"], n, q, a) for n, q, a in read_items]
         score = sum(i["correct"] for i in items)
         fb_th, fb_en, mood = marking.feedback(score, len(items), [i["n"] for i in items if not i["correct"]])
         result = {"status": "ok", "items": items, "score": score, "total": len(items),

@@ -27,5 +27,173 @@
       "label_en": "the water cycle"
     }
   ],
-  "worksheet": null
+  "worksheet": {
+    "id": "ws-p3-sci-1",
+    "title_th": "ใบงานที่ 1 วัฏจักรของน้ำ",
+    "title_en": "Worksheet 1: the water cycle",
+    "items": [
+      {
+        "n": 1,
+        "type": "choice",
+        "question_th": "น้ำกลายเป็นไอน้ำ ลอยขึ้นไปในอากาศ เรียกว่าอะไร",
+        "question_en": "Water turning into vapour and rising into the air is called what?",
+        "options": [
+          {
+            "key": "ก",
+            "th": "การควบแน่น",
+            "en": "condensation"
+          },
+          {
+            "key": "ข",
+            "th": "การระเหย",
+            "en": "evaporation"
+          },
+          {
+            "key": "ค",
+            "th": "ฝนตก",
+            "en": "rain"
+          }
+        ],
+        "answer": "ข",
+        "skill": "water-cycle",
+        "evidence_th": "น้ำจะกลายเป็นไอน้ำ ลอยขึ้นไปในอากาศ เรียกว่า การระเหย",
+        "evidence_en": "the water turns into water vapour and rises into the air. This is called evaporation."
+      },
+      {
+        "n": 2,
+        "type": "choice",
+        "question_th": "อะไรทำให้น้ำในแม่น้ำร้อนขึ้นจนระเหย",
+        "question_en": "What warms the water in rivers so it evaporates?",
+        "options": [
+          {
+            "key": "ก",
+            "th": "แสงแดด",
+            "en": "sunlight"
+          },
+          {
+            "key": "ข",
+            "th": "ลม",
+            "en": "the wind"
+          },
+          {
+            "key": "ค",
+            "th": "ดวงจันทร์",
+            "en": "the moon"
+          }
+        ],
+        "answer": "ก",
+        "skill": "water-cycle",
+        "evidence_th": "เมื่อแสงแดดทำให้น้ำในแม่น้ำ ทะเล และบ่อน้ำร้อนขึ้น",
+        "evidence_en": "When sunlight warms the water in rivers, seas and ponds"
+      },
+      {
+        "n": 3,
+        "type": "choice",
+        "question_th": "ไอน้ำกลายเป็นหยดน้ำเล็ก ๆ รวมกันเป็นเมฆ เรียกว่าอะไร",
+        "question_en": "Vapour turning into tiny drops that gather into clouds is called what?",
+        "options": [
+          {
+            "key": "ก",
+            "th": "การระเหย",
+            "en": "evaporation"
+          },
+          {
+            "key": "ข",
+            "th": "การละลาย",
+            "en": "melting"
+          },
+          {
+            "key": "ค",
+            "th": "การควบแน่น",
+            "en": "condensation"
+          }
+        ],
+        "answer": "ค",
+        "skill": "water-cycle",
+        "evidence_th": "ไอน้ำจึงกลายเป็นหยดน้ำเล็ก ๆ รวมกันเป็นเมฆ เรียกว่า การควบแน่น",
+        "evidence_en": "the vapour turns into tiny drops of water that gather into clouds. This is called condensation."
+      },
+      {
+        "n": 4,
+        "type": "choice",
+        "question_th": "ฝนตกลงมาเมื่อไร",
+        "question_en": "When does rain fall?",
+        "options": [
+          {
+            "key": "ก",
+            "th": "เมื่อหยดน้ำในเมฆรวมกันจนหนัก",
+            "en": "when the drops in a cloud join up and get heavy"
+          },
+          {
+            "key": "ข",
+            "th": "เมื่อเมฆเป็นสีขาว",
+            "en": "when the clouds are white"
+          },
+          {
+            "key": "ค",
+            "th": "เมื่อลมหยุดพัด",
+            "en": "when the wind stops"
+          }
+        ],
+        "answer": "ก",
+        "skill": "water-cycle",
+        "evidence_th": "เมื่อหยดน้ำในเมฆรวมกันจนหนัก ก็ตกลงมาเป็นฝน",
+        "evidence_en": "When the drops in a cloud join up and get heavy, they fall as rain."
+      },
+      {
+        "n": 5,
+        "type": "choice",
+        "question_th": "เรามองเห็นไอน้ำไหม",
+        "question_en": "Can we see water vapour?",
+        "options": [
+          {
+            "key": "ก",
+            "th": "เห็นเป็นสีขาว",
+            "en": "yes, it is white"
+          },
+          {
+            "key": "ข",
+            "th": "มองไม่เห็น",
+            "en": "no, it is invisible"
+          },
+          {
+            "key": "ค",
+            "th": "เห็นตอนกลางคืน",
+            "en": "only at night"
+          }
+        ],
+        "answer": "ข",
+        "skill": "water-cycle",
+        "evidence_th": "ไอน้ำมองไม่เห็น",
+        "evidence_en": "Water vapour is invisible."
+      },
+      {
+        "n": 6,
+        "type": "choice",
+        "question_th": "ชาวนาใช้น้ำฝนทำอะไร",
+        "question_en": "What do farmers use rainwater for?",
+        "options": [
+          {
+            "key": "ก",
+            "th": "ปลูกข้าว",
+            "en": "to grow rice"
+          },
+          {
+            "key": "ข",
+            "th": "ทำเมฆ",
+            "en": "to make clouds"
+          },
+          {
+            "key": "ค",
+            "th": "ทำน้ำแข็ง",
+            "en": "to make ice"
+          }
+        ],
+        "answer": "ก",
+        "skill": "water-cycle",
+        "evidence_th": "ชาวนาใช้น้ำฝนปลูกข้าว",
+        "evidence_en": "farmers use rainwater to grow rice"
+      }
+    ]
+  }
 }

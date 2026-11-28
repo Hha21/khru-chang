@@ -293,6 +293,8 @@ def test_every_lesson_worksheet_speech_is_speakable():
         if lesson.get("worksheet"):
             for text in marking.all_speech_for(lesson["worksheet"]):
                 spoken = to_speech(text)
+                if lesson["subject"] == "english":  # D6: English words in quotes; the voice skips them
+                    spoken = re.sub(r"[A-Za-z]+", " ", spoken)
                 assert re.fullmatch(r"[\u0E00-\u0E7F\s]+", spoken), (lesson["id"], text, spoken)
 
 

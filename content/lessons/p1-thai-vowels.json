@@ -1,0 +1,172 @@
+{
+  "id": "p1-thai-vowels",
+  "grade": 1,
+  "subject": "thai",
+  "title_th": "สระอา สระอี สระอู",
+  "title_en": "The vowels sara aa, sara ii and sara uu",
+  "text_th": "สระ คือ เสียงที่อยู่คู่กับพยัญชนะ ทำให้เราอ่านเป็นคำได้ วันนี้เราจะเรียนสระสามตัว คือ สระอา สระอี และสระอู สระอาเขียนไว้หลังพยัญชนะ เช่น ตา มา กา ปลา สระอีเขียนไว้บนพยัญชนะ เช่น ดี ปี มี สี สระอูเขียนไว้ใต้พยัญชนะ เช่น ดู หู งู ปู เวลาอ่าน ให้อ่านเสียงพยัญชนะก่อน แล้วตามด้วยเสียงสระ เช่น ตอ อา อ่านว่า ตา และ งอ อู อ่านว่า งู คำว่า ตา คือ ส่วนที่ใช้มองเห็น คำว่า หู คือ ส่วนที่ใช้ฟังเสียง คำว่า ปู คือ สัตว์ที่มีขาหลายขาและเดินข้าง ๆ ลองหาคำที่มีสระอา สระอี และสระอู ในห้องเรียนของเรานะ",
+  "text_en": "A vowel is a sound that goes with a consonant so that we can read a word. Today we learn three vowels: sara aa (า), sara ii (ี) and sara uu (ู). Sara aa is written after the consonant, as in ตา, มา, กา and ปลา. Sara ii is written above the consonant, as in ดี, ปี, มี and สี. Sara uu is written below the consonant, as in ดู, หู, งู and ปู. When we read, we say the consonant first and then the vowel: ตอ, อา makes ตา (eye), and งอ, อู makes งู (snake). The word ตา means the part we see with. The word หู means the part we hear sounds with. The word ปู is a crab, an animal with many legs that walks sideways. Look for words with sara aa, sara ii and sara uu in our classroom.",
+  "suggested_questions": [
+    {
+      "th": "สระอีเขียนไว้ตรงไหน",
+      "en": "Where do we write sara ii?"
+    },
+    {
+      "th": "คำว่า งู อ่านอย่างไร",
+      "en": "How do we read the word งู?"
+    },
+    {
+      "th": "มีคำไหนบ้างที่ใช้สระอู",
+      "en": "Which words use sara uu?"
+    }
+  ],
+  "skills": [
+    {
+      "id": "thai-vowels",
+      "label_th": "สระอา อี อู",
+      "label_en": "the vowels sara aa, ii and uu"
+    }
+  ],
+  "worksheet": {
+    "id": "ws-p1-thai-1",
+    "title_th": "ใบงานที่ 1 สระอา สระอี สระอู",
+    "title_en": "Worksheet 1: sara aa, ii and uu",
+    "items": [
+      {
+        "n": 1,
+        "type": "choice",
+        "question_th": "คำว่า ตา ใช้สระอะไร",
+        "question_en": "Which vowel is in the word ตา (eye)?",
+        "options": [
+          {
+            "key": "ก",
+            "th": "สระอา",
+            "en": "sara aa"
+          },
+          {
+            "key": "ข",
+            "th": "สระอี",
+            "en": "sara ii"
+          },
+          {
+            "key": "ค",
+            "th": "สระอู",
+            "en": "sara uu"
+          }
+        ],
+        "answer": "ก",
+        "skill": "thai-vowels",
+        "evidence_th": "สระอาเขียนไว้หลังพยัญชนะ เช่น ตา มา กา ปลา",
+        "evidence_en": "Sara aa is written after the consonant, as in ตา, มา, กา and ปลา."
+      },
+      {
+        "n": 2,
+        "type": "choice",
+        "question_th": "สระอูเขียนไว้ตรงไหน",
+        "question_en": "Where is sara uu written?",
+        "options": [
+          {
+            "key": "ก",
+            "th": "หลังพยัญชนะ",
+            "en": "after the consonant"
+          },
+          {
+            "key": "ข",
+            "th": "บนพยัญชนะ",
+            "en": "above the consonant"
+          },
+          {
+            "key": "ค",
+            "th": "ใต้พยัญชนะ",
+            "en": "below the consonant"
+          }
+        ],
+        "answer": "ค",
+        "skill": "thai-vowels",
+        "evidence_th": "สระอูเขียนไว้ใต้พยัญชนะ เช่น ดู หู งู ปู",
+        "evidence_en": "Sara uu is written below the consonant, as in ดู, หู, งู and ปู."
+      },
+      {
+        "n": 3,
+        "type": "choice",
+        "question_th": "คำใดใช้สระอี",
+        "question_en": "Which word uses sara ii?",
+        "options": [
+          {
+            "key": "ก",
+            "th": "ปู",
+            "en": "ปู (crab)"
+          },
+          {
+            "key": "ข",
+            "th": "ดี",
+            "en": "ดี (good)"
+          },
+          {
+            "key": "ค",
+            "th": "มา",
+            "en": "มา (come)"
+          }
+        ],
+        "answer": "ข",
+        "skill": "thai-vowels",
+        "evidence_th": "สระอีเขียนไว้บนพยัญชนะ เช่น ดี ปี มี สี",
+        "evidence_en": "Sara ii is written above the consonant, as in ดี, ปี, มี and สี."
+      },
+      {
+        "n": 4,
+        "type": "choice",
+        "question_th": "งอ อู อ่านว่าอะไร",
+        "question_en": "How do we read งอ + อู?",
+        "options": [
+          {
+            "key": "ก",
+            "th": "งา",
+            "en": "งา"
+          },
+          {
+            "key": "ข",
+            "th": "งี",
+            "en": "งี"
+          },
+          {
+            "key": "ค",
+            "th": "งู",
+            "en": "งู (snake)"
+          }
+        ],
+        "answer": "ค",
+        "skill": "thai-vowels",
+        "evidence_th": "งอ อู อ่านว่า งู",
+        "evidence_en": "งอ, อู makes งู (snake)"
+      },
+      {
+        "n": 5,
+        "type": "choice",
+        "question_th": "หู คือส่วนที่ใช้ทำอะไร",
+        "question_en": "What do we use our หู (ears) for?",
+        "options": [
+          {
+            "key": "ก",
+            "th": "ใช้ฟังเสียง",
+            "en": "hearing sounds"
+          },
+          {
+            "key": "ข",
+            "th": "ใช้มองเห็น",
+            "en": "seeing"
+          },
+          {
+            "key": "ค",
+            "th": "ใช้เดิน",
+            "en": "walking"
+          }
+        ],
+        "answer": "ก",
+        "skill": "thai-vowels",
+        "evidence_th": "คำว่า หู คือ ส่วนที่ใช้ฟังเสียง",
+        "evidence_en": "The word หู means the part we hear sounds with."
+      }
+    ]
+  }
+}

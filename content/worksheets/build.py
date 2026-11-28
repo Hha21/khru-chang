@@ -58,6 +58,15 @@ li .x{font-size:22pt;flex:none}
 li.story{font-size:24pt}
 li .tale{display:block;white-space:normal;font-size:12.5pt;font-weight:500;line-height:1.35;margin-bottom:1.5mm}
 li .tale .en{font-size:.8em}
+li.choice{flex-direction:column;align-items:stretch;gap:1.5mm;font-size:15pt;line-height:1.25}
+li.choice .q{white-space:normal;display:flex;gap:2mm}
+li.choice .q .n{width:10mm}
+li.choice .q .en{display:inline;margin-left:2mm}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:1mm 6mm;padding-left:12mm;font-size:13pt;font-weight:500;line-height:1.3}
+.opts .o{display:flex;align-items:flex-start;gap:2.5mm}
+.opts i{width:6mm;height:6mm;flex:none;margin-top:.5mm;border:2.5px solid #000;border-radius:50%}
+.opts b{font-weight:700}
+.opts .en{display:inline;font-size:.68em;margin-left:1mm}
 li .box{width:52mm;height:21mm;flex:none;border:3px solid #000;border-radius:14px 18px 13px 17px}
 footer{display:flex;justify-content:space-between;align-items:flex-end;font-size:10pt;border-top:2px solid #000;padding-top:2.5mm;margin-top:3mm}
 footer .en{display:inline;font-size:.9em}
@@ -73,10 +82,17 @@ def pretty(question: str) -> str:
 def page(lesson: dict) -> str:
     ws, g = lesson["worksheet"], lesson["grade"]
     subj_th, subj_en = SUBJECT[lesson["subject"]]
-    is_eq = any("=" in i["question"] for i in ws["items"])
+    is_eq = any("=" in i.get("question", "") for i in ws["items"])
     rows = []
+    is_choice = any(i.get("type") == "choice" for i in ws["items"])
     for item in ws["items"]:
-        if "=" in item["question"]:
+        if item.get("type") == "choice":  # D6: ก) ข) ค) ง) each with a circle to colour in
+            opts = "".join(f'<span class="o"><i></i><span><b>{o["key"]})</b> {html.escape(o["th"])}'
+                           f'<span class="en">{html.escape(o["en"])}</span></span></span>' for o in item["options"])
+            rows.append(f'<li class="choice"><span class="q"><span class="n">{item["n"]})</span><span>'
+                        f'{html.escape(item["question_th"])}<span class="en">{html.escape(item["question_en"])}</span>'
+                        f'</span></span><span class="opts">{opts}</span></li>')
+        elif "=" in item["question"]:
             rows.append(f'<li><span class="n">{item["n"]})</span><span class="q">{pretty(item["question"])}</span>'
                         f'<span class="x">x =</span><span class="box"></span></li>')
         elif item.get("story_th"):  # word problem: the story, then the sum to work out
@@ -89,6 +105,9 @@ def page(lesson: dict) -> str:
                         f'<span class="box"></span></li>')
     howto_th = "หาค่า x แล้วเขียนตัวเลขลงในกรอบ" if is_eq else "เขียนคำตอบลงในกรอบ ตัวเลขใหญ่ ๆ ชัด ๆ"
     howto_en = "Find x and write the number in the box." if is_eq else "Write each answer in its box, big and clear."
+    if is_choice:
+        howto_th = "ระบายวงกลมหน้าคำตอบที่ถูก ข้อละ 1 คำตอบ"
+        howto_en = "Colour in the circle next to the right answer, one per question."
     return f"""<!doctype html>
 <html lang="th">
 <head>

@@ -410,6 +410,12 @@ def all_speech_for(worksheet: dict) -> list:
     child subtracted), not on the exact wrong answer, so this list is small."""
     out = [speech_summary(k, len(worksheet["items"])) for k in range(len(worksheet["items"]) + 1)]
     for item in worksheet["items"]:
+        if item.get("type") == "choice":  # D6: one wrong-choice and one blank explanation each
+            out.append(f"ข้อ {item['n']}")
+            keys = [o["key"] for o in item["options"]]
+            wrong = next(k for k in keys if k != item["answer"])
+            out += [mark_choice(item, wrong)["explanation_th"], mark_choice(item, None)["explanation_th"]]
+            continue
         p = parse_question(item["question"])
         if p is None:
             continue
@@ -418,3 +424,48 @@ def all_speech_for(worksheet: dict) -> list:
         if isinstance(p, Problem) and p.op == "÷":
             out.append(explain(p, "wrong_operation", p.a - p.b)[0])
     return [t for t in out if t]
+
+
+# ---- multiple choice (D6) ----------------------------------------------------------------
+CHOICE_KEYS = ["ก", "ข", "ค", "ง"]
+_LATIN_KEYS = {"a": "ก", "b": "ข", "c": "ค", "d": "ง"}
+
+
+def parse_choice(s: Optional[str], keys: list) -> Optional[str]:
+    """'ข', 'ข)', '(ข)', ' ข. ', 'b' -> 'ข' if it is one of `keys`. Blank, two keys or anything
+    else -> None (marked blank / unreadable: never guess which circle the child meant)."""
+    if s is None:
+        return None
+    s = re.sub(r"[\s()\[\].]", "", s).lower()
+    s = _LATIN_KEYS.get(s, s)
+    return s if s in keys else None
+
+
+def mark_choice(item: dict, child_answer: Optional[str]) -> dict:
+    """Mark one multiple-choice item (content.py has checked it). Returns a dict matching
+    schemas.MarkedItem. The explanation names the right option and quotes the lesson sentence
+    stored with the item (`evidence_th` / `evidence_en`), so nothing in it is made up."""
+    keys = [o["key"] for o in item["options"]]
+    child = parse_choice(child_answer, keys)
+    right = next(o for o in item["options"] if o["key"] == item["answer"])
+    err = "blank" if child is None else "none" if child == item["answer"] else "wrong_choice"
+    if err == "none":
+        th = en = None
+    elif err == "blank":
+        th = f"ข้อนี้ยังไม่ได้เลือกคำตอบ คำตอบที่ถูกคือ {right['key']}) {right['th']} ลองอ่านบทเรียนดูนะ"
+        en = (f"No answer was chosen. The right answer is {right['key']}) {right['en']}. "
+              f"Have a look at the lesson.")
+    else:
+        th = f"คำตอบที่ถูกคือ {right['key']}) {right['th']} บทเรียนบอกว่า “{item['evidence_th']}” จ้ะ"
+        en = f"The right answer is {right['key']}) {right['en']}. The lesson says: “{item['evidence_en']}”"
+    return {"n": item["n"], "type": "choice", "question": item["question_th"],
+            "question_en": item["question_en"], "child_answer": child, "correct_answer": item["answer"],
+            "correct": err == "none", "error_type": err, "explanation_th": th, "explanation_en": en}
+
+
+def mark_lesson_item(worksheet: dict, n: int, question: str, child_answer: Optional[str]) -> dict:
+    """Mark item n of a worksheet: maths (mark_item) or multiple choice (mark_choice)."""
+    item = next((i for i in worksheet["items"] if i["n"] == n), None)
+    if item is not None and item.get("type") == "choice":
+        return mark_choice(item, child_answer)
+    return mark_item(n, question, child_answer)

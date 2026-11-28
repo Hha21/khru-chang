@@ -18,6 +18,9 @@ SCHEMA = {
 
 def printed_line(item: dict) -> str:
     """The item as it appears on the printed worksheet (content/worksheets/build.py)."""
+    if item.get("type") == "choice":  # D6: ก) ข) ค) ง), each with a circle
+        opts = "   ".join(f"( ) {o['key']}) {o['th']}" for o in item["options"])
+        return f"{item['n']})  {item['question_th']}\n      {opts}"
     q = item["question"].replace("-", "−")
     if "=" in item["question"]:
         return f"{item['n']})  {q}      x = [ box ]"
@@ -26,8 +29,21 @@ def printed_line(item: dict) -> str:
     return f"{item['n']})  {q} = [ box ]"
 
 
+CHOICE_PROMPT = (
+    "For each question, look at the circles in front of its options and find the ONE circle the child "
+    "coloured in, ticked or crossed. answer is the Thai letter of that option exactly: ก, ข, ค or ง. "
+    "Never pick the answer yourself: report only what the child marked, even if it is wrong.\n"
+    "box_has_handwriting is whether any circle of that question is marked. If none is marked, or "
+    "more than one is, answer is null.\n"
+    "If this is not that worksheet, or the photo is too blurry to read, set readable to false."
+)
+
+
 def prompt_for(worksheet: dict) -> str:
     lines = "\n".join(printed_line(i) for i in worksheet["items"])
+    if any(i.get("type") == "choice" for i in worksheet["items"]):
+        return (f"This is a photo of a child's multiple-choice worksheet ({worksheet['id']}). "
+                f"Its printed questions are:\n{lines}\n\n" + CHOICE_PROMPT)
     return (
         f"This is a photo of a child's maths worksheet ({worksheet['id']}). Its printed questions are:\n"
         f"{lines}\n\n"
@@ -56,7 +72,7 @@ def read_worksheet(photo: bytes, worksheet: dict):
         ans = a.get("answer") if a.get("box_has_handwriting", True) else None
         ans = None if ans is None or str(ans).strip() in ("", "null", "-") else str(ans).strip()
         by_n[n] = ans
-    items = [(i["n"], i["question"], by_n.get(i["n"])) for i in worksheet["items"]]
+    items = [(i["n"], i.get("question") or i["question_th"], by_n.get(i["n"])) for i in worksheet["items"]]
     if not out.get("readable", True) or all(a is None for _, _, a in items):
         return "unclear", [], secs
     return "ok", items, secs
