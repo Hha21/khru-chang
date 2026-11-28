@@ -168,6 +168,9 @@ async def worksheet(student_id: str = Form(...), lesson_id: str = Form(...), pho
     student, lesson = get_student(student_id), get_lesson(lesson_id)
     if not lesson.get("worksheet"):
         fail(400, "no_worksheet", "This lesson has no worksheet", "บทเรียนนี้ไม่มีใบงาน")
+    if all(i.get("type") == "choice" for i in lesson["worksheet"]["items"]):  # D14: circles aren't read
+        fail(400, "use_tap_answers", "Multiple-choice worksheets are answered by tapping, not from a photo",
+             "ใบงานนี้ให้แตะเลือกคำตอบในแอปนะ ไม่ต้องถ่ายรูป")
     data = b""
     while chunk := await photo.read(1 << 20):  # D12: read in 1 MB chunks with a running cap
         data += chunk

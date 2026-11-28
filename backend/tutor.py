@@ -122,7 +122,10 @@ def from_encyclopedia(question: str, grade: int):
 
 
 def answer(lesson, question: str, grade: int = 4) -> dict:
-    """Lesson first, then offline Wikipedia, then "ask your teacher" (D7). lesson may be None."""
+    """Lesson first, then offline Wikipedia, then "ask your teacher" (D7). lesson may be None.
+    A question on a blocked topic goes straight to the teacher, before the model sees it."""
+    if blocked(question):
+        return {"in_scope": False, **ASK_TEACHER, "mood": "encouraging", "source": "none", "source_title": None}
     if lesson is not None:
         out = from_lesson(lesson, question)
         if out:

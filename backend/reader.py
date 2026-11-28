@@ -101,7 +101,11 @@ def prompt_for(worksheet: dict) -> str:
 def read_worksheet(photo: bytes, worksheet: dict):
     """Returns (status, [(n, question, child_answer_or_None)], seconds).
 
-    status is "ok" or "unclear" (unreadable, wrong page, or nothing read at all)."""
+    status is "ok" or "unclear" (unreadable, wrong page, or nothing read at all).
+
+    Maths sheets are read only through the cut-out boxes. If the box count doesn't match the sheet
+    the photo is "unclear" (retake it): the whole-page reader was measured filling empty boxes with
+    the right answer because it could see the printed questions (f4ba629), so it is not a fallback."""
     if not any(i.get("type") == "choice" for i in worksheet["items"]):
         try:
             found = boxes.analyse(photo, len(worksheet["items"]))
@@ -110,6 +114,8 @@ def read_worksheet(photo: bytes, worksheet: dict):
         if found:
             LAST["method"] = "boxes"
             return _read_boxes(found, worksheet["items"])
+        LAST["method"] = "none"
+        return "unclear", [], 0.0
     LAST["method"] = "page"
     out, secs = llm.chat_json(
         [{"role": "user", "content": prompt_for(worksheet), "images": [llm.prepare_image(photo)]}],
