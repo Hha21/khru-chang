@@ -225,10 +225,10 @@
   // D5: a flagged question gets a reply box; once answered it unpins and shows the reply.
   const drafts = new Map(); // feed id -> unsent reply text, survives re-renders
   const replyForm = (f) => `<form class="reply-form" data-reply="${esc(f.id)}">
-      <input name="answer_th" type="text" lang="th" autocomplete="off" required placeholder="พิมพ์คำตอบให้นักเรียน" aria-label="คำตอบของครู (teacher's reply)">
+      <input name="answer" type="text" autocomplete="off" required placeholder="ตอบเป็นไทยหรืออังกฤษ / reply in Thai or English" aria-label="คำตอบของครู (teacher's reply)">
       <button class="send" type="submit">ส่ง<span class="en-inline">Send</span></button>
       <span class="err" role="alert" hidden>ส่งไม่สำเร็จ<span class="en-inline">not sent, try again</span></span></form>`;
-  const replyShown = (f) => `<div class="reply-done">ครูตอบแล้ว: ${esc(f.reply_th)}${f.reply_en ? `<span class="en">${esc(f.reply_en)}</span>` : ""}</div>`;
+  const replyShown = (f) => `<div class="reply-done">ครูตอบแล้ว: ${esc(f.reply_th)}${f.reply_en && f.reply_en !== f.reply_th ? `<span class="en">${esc(f.reply_en)}</span>` : ""}</div>`;
 
   function feedItem(f, avatar, pinned) {
     const k = KINDS[f.kind] || [f.kind, f.kind];
@@ -297,12 +297,16 @@
     const form = e.target.closest("[data-reply]");
     if (!form) return;
     e.preventDefault();
-    const text = form.elements.answer_th.value.trim(), btn = form.querySelector(".send"), err = form.querySelector(".err");
+    const text = form.elements.answer.value.trim(), btn = form.querySelector(".send"), err = form.querySelector(".err");
     if (!text) return;
+    // D5: Thai or English, no translation. Thai goes as answer_th (spoken on the phone); English-only
+    // text goes as both, so the child sees it as typed (and the box makes no audio for it).
+    const body = /[฀-๿]/.test(text) ? { question_id: form.dataset.reply, answer_th: text }
+      : { question_id: form.dataset.reply, answer_th: text, answer_en: text };
     btn.disabled = true; err.hidden = true;
     try {
       const r = await fetch("/api/teacher/reply", { method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ question_id: form.dataset.reply, answer_th: text }), signal: AbortSignal.timeout(10000) });
+        body: JSON.stringify(body), signal: AbortSignal.timeout(10000) });
       if (!r.ok) throw new Error(r.status);
       drafts.delete(form.dataset.reply);
       poll();
