@@ -216,7 +216,7 @@ All additive: existing fields keep their meaning, so current frontends keep work
 - New response fields: `source` (`"lesson"`, `"encyclopedia"` or `"none"`) and `source_title` (the Wikipedia article title for `"encyclopedia"`, otherwise `null`).
 - Order: the lesson first (`in_scope: true`, `source: "lesson"`). If the lesson doesn't cover it, the box looks it up in Thai Wikipedia (an offline copy on the box). If it finds it: `in_scope: false`, `source: "encyclopedia"`, the answer is grounded in the article, and the teacher feed gets a normal `ask` entry ("Answered from Wikipedia: …", `needs_teacher: false`). If neither has it: `source: "none"`, "ask your teacher", and a `flagged` feed entry, exactly as before (D5).
 - The kid app can show a small "📖 วิกิพีเดีย: ช้างเอเชีย" chip under encyclopedia answers.
-- Mock: a question containing "ไดโนเสาร์" or "dinosaur" is answered from the encyclopedia (title "ไดโนเสาร์"). "ช้าง"/"elephant" stays out of scope, as before.
+- Mock: a question containing "ไดโนเสาร์" or "dinosaur" is answered from the encyclopedia (title "ไดโนเสาร์"). Blocklisted questions (e.g. "บุหรี่") go to the teacher, as on the real box; "ช้าง"/"elephant" also stays out of scope in the mock only.
 
 #### D8 Home language
 - `content/students.json` entries may have `home_lang`: `"th"` (default), `"ms"` (Malay, for Patani-Malay-speaking children in the Deep South), `"my"` (Burmese, for migrant children) or `"en"`. `GET /api/students` returns it (default `"th"`).
@@ -341,7 +341,7 @@ Then open:
 - `http://localhost:8000/dev/`: a bare reference client that calls every endpoint. Copy the photo-resize and audio-unlock code from it.
 
 The mock follows this contract exactly. It waits about 2 s for `/api/ask` and 4 s for `/api/worksheet` (set `KC_MOCK_DELAY=0.1` to speed it up), and the audio is a chime standing in for Thai speech. To exercise every path:
-- **Out-of-scope question:** include "ช้าง" or "elephant" in the question. This is a mock rule only: since D7, a real box with the Wikipedia ZIM installed answers "ช้าง" questions from the encyclopedia, so to reach the teacher on a real box ask about the class itself (homework, tomorrow's lesson).
+- **Out-of-scope question:** ask about a blocklisted topic, e.g. the demo question ช้างสูบบุหรี่ได้ไหม ("can elephants smoke?"). The mock uses the real box's own blocklist (`tutor.blocked`), so this reaches the teacher on the mock and on a real box alike. The mock also still flags any question with "ช้าง" or "elephant" (older tests use it), but that part is a mock rule only: since D7, a real box with the Wikipedia ZIM answers "ช้าง" questions from the encyclopedia.
 - **Unclear photo:** upload any JPEG or PNG under 10 KB.
 - **Normal worksheet:** any larger photo. Question 1 comes back as a carrying (or borrowing) mistake (on a multiple-choice worksheet: the wrong option) and the rest correct. Submit twice for the same student and "stuck on" appears on the dashboard.
 
