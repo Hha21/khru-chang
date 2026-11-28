@@ -65,7 +65,7 @@ The satellite brings the lesson. Khru Chang lets the children ask it questions. 
 Not in the deck. The same list is in the close slide's speaker notes. Keep each answer to one or two sentences.
 
 1. **What if it misreads handwriting?**
-   Worksheets have clear answer boxes. If the photo can't be read (the answer boxes aren't found and the whole-page read gets nothing), it asks the child to retake the photo instead of guessing, and the teacher sees every mark and every child's question on the dashboard.
+   Worksheets have clear answer boxes. If the photo can't be read (the answer boxes aren't found, or nothing is read), it asks the child to retake the photo instead of guessing, and the teacher sees every mark and every child's question on the dashboard.
 2. **Could the AI tell a child something wrong or harmful?**
    Marking and mistake explanations are plain code: Thai templates filled only with code-checked values, so no free-text AI output reaches a child for marking. Answers to questions are model text, constrained to the lesson first, then to an offline Thai encyclopedia with the source shown to the child and the teacher; anything else goes to the teacher, and there is no open web. A short keyword blocklist sends unsafe topics to the teacher; it is a first line, not a full age filter.
 3. **Neither of you reads Thai. How do you know the Thai is good?**

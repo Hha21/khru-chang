@@ -358,7 +358,7 @@ Optional `home_lang`: `"th"` (default), `"ms"`, `"my"` or `"en"` (D8, **parked**
 - At most 6 questions, a clear box for each answer, black on white, Arabic digits.
 - Leave margins so a slightly crooked phone photo still contains the whole page.
 - Multiple choice (D6): the question, then its options printed as `ก)` `ข)` `ค)` `ง)`, each with an empty circle in front. The child colours in (or marks) the circle of one option. `content/worksheets/build.py` prints both kinds. Since D14 the child answers these in the app by tapping; the box does not mark multiple-choice photos in the kids' app.
-- Why the boxes matter: on maths sheets `backend/boxes.py` (OpenCV) finds the same-size answer boxes in reading order and decides blank vs written by measuring ink, so code, not the model, decides a box is empty. `reader.py` sends the model only a strip of the cut-out written boxes with their question numbers (no question text), and falls back to whole-page reading if the box count doesn't match. Keep the boxes the same size and clear of other marks (f4ba629).
+- Why the boxes matter: on maths sheets `backend/boxes.py` (OpenCV) finds the same-size answer boxes in reading order and decides blank vs written by measuring ink, so code, not the model, decides a box is empty. `reader.py` sends the model only a strip of the cut-out written boxes with their question numbers (no question text). If the box count doesn't match, the photo is returned as `unclear` (retake); there is no whole-page fallback for maths, since that reader filled empty boxes. Keep the boxes the same size and clear of other marks (f4ba629).
 
 ## 7. Milestones
 
