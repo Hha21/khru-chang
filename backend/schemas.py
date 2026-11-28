@@ -1,7 +1,7 @@
 """Request/response models. These mirror API.md exactly: change API.md first."""
 from typing import List, Literal, Optional
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 Mood = Literal["idle", "listening", "thinking", "happy", "encouraging", "celebrate"]  # celebrate: D11
 HomeLang = Literal["th", "ms", "my", "en"]  # D8
@@ -79,7 +79,7 @@ class Lesson(BaseModel):
 class AskRequest(BaseModel):
     student_id: str
     lesson_id: Optional[str] = None  # D7: null = ask anything (no lesson)
-    question: str
+    question: str = Field(max_length=300)  # D12
 
 
 class AskResponse(BaseModel):
@@ -174,8 +174,8 @@ class BoxState(BaseModel):
 
 class TeacherReplyRequest(BaseModel):
     question_id: str
-    answer_th: str
-    answer_en: Optional[str] = None
+    answer_th: str = Field(max_length=300)  # D12
+    answer_en: Optional[str] = Field(None, max_length=300)
 
 
 class Reply(BaseModel):
@@ -216,7 +216,7 @@ class PracticeStart(BaseModel):
 
 class PracticeAnswerRequest(BaseModel):
     n: int
-    answer: str
+    answer: str = Field(max_length=20)  # D12
 
 
 class PracticeAnswer(BaseModel):
