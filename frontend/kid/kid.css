@@ -174,6 +174,8 @@ input{caret-color:var(--terracotta)}
 .item.choice .qt{flex:1;min-width:0;font-size:17px;font-weight:700;line-height:1.4}
 .item.choice .pick{padding-left:26px;font-size:17px;line-height:1.5}
 .item.choice .arrow{color:var(--ink-3)}
+.item.choice .opts{display:flex;flex-direction:column;gap:8px;padding-left:26px}
+.chip.picked{background:var(--leaf-soft);border-color:var(--leaf-deep);box-shadow:inset 0 0 0 2px var(--leaf-deep)}
 .explain{background:#fff;border-radius:12px;padding:10px 12px;font-size:16px;line-height:1.65;border:1.5px dashed var(--terracotta)}
 .cheer{display:flex;align-items:flex-end;gap:6px;margin-top:16px}
 .cheer .bub{margin-bottom:18px}

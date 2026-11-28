@@ -188,6 +188,7 @@ async function route() {
     if (state.result && state.result.key === key(s.id, parts[3])) return renderResult(s, parts[3]);
     return go(lessonHash(s.id, parts[3]));
   }
+  if (parts[4] === "answer") return renderAnswer(s, parts[3]);
   if (parts[4] === "practice") {
     if (state.practice && state.practice.key === key(s.id, parts[3])) return renderPractice(s, parts[3]);
     return go(lessonHash(s.id, parts[3]));
@@ -359,8 +360,9 @@ async function renderLesson(s, id) {
     </div>
     <div class="chat">${chat.map(chatTurn).join("")}</div>
     ${askBar(s, busy)}
-    ${l.worksheet ? `<div class="dock">
-      <button class="bigbtn" data-act="photo">${icon("camera", 28)} ${L("ถ่ายรูปใบงาน", "Photo of my worksheet")}</button>
+    ${l.worksheet ? `<div class="dock">${isChoiceSheet(l)
+      ? `<button class="bigbtn" data-act="answer">${L("ตอบใบงาน", "Answer the worksheet")}</button>`
+      : `<button class="bigbtn" data-act="photo">${icon("camera", 28)} ${L("ถ่ายรูปใบงาน", "Photo of my worksheet")}</button>`}
     </div>` : ""}`);
   startReplyPoll(s.id, id);
 }
@@ -485,6 +487,47 @@ async function submitWorksheet(s, lessonId, file) {
   if (d && d.status !== "unclear" && d.total > 0 && d.score === d.total) celebrate(L(`ได้ ${d.score} เต็ม ${d.total}`, `${d.score} out of ${d.total}`));
 }
 
+// ---------- 4b. multiple choice: tap to answer (D14) ----------
+// Photo reading of coloured-in circles was no better than chance (API.md D14), so multiple-choice
+// sheets are answered by tapping; code marks the taps exactly as it marks a photo.
+const isChoiceSheet = (l) => !!(l && l.worksheet && l.worksheet.items.length && l.worksheet.items.every((i) => i.type === "choice"));
+const answerHash = (sid, lid) => `${lessonHash(sid, lid)}/answer`;
+
+function renderAnswer(s, lessonId) {
+  const l = state.lesson[lessonId];
+  if (!isChoiceSheet(l)) return go(lessonHash(s.id, lessonId));
+  const k = key(s.id, lessonId);
+  if (!state.picks || state.picks.key !== k) state.picks = { key: k, answers: {} };
+  const a = state.picks.answers, items = l.worksheet.items;
+  const done = items.filter((i) => a[i.n]).length;
+  show(`${topbar(s, esc(lessonHash(s.id, lessonId)), tx(l.worksheet, "title"))}
+    <div class="items">${items.map((it) => `<div class="item choice"><div class="row"><span class="n">${it.n}</span>
+      <span class="qt">${esc(EN() && it.question_en ? it.question_en : it.question)}</span></div>
+      <div class="opts">${(it.options || []).map((o) => `<button class="chip ${a[it.n] === o.key ? "picked" : ""}" data-n="${it.n}" data-key="${esc(o.key)}" aria-pressed="${a[it.n] === o.key}">${esc(o.key)}) ${esc(EN() && o.en ? o.en : o.th)}</button>`).join("")}</div></div>`).join("")}
+    </div>
+    <div class="dock"><button class="bigbtn go" data-act="send-answers" ${done ? "" : "disabled"}>${L(`ส่งคำตอบ (${done}/${items.length})`, `Send my answers (${done}/${items.length})`)}</button></div>`);
+}
+
+async function submitAnswers(s, lessonId) {
+  if (state.result && state.result.pending) return;
+  const answers = { ...(state.picks && state.picks.answers) };
+  const res = state.result = { key: key(s.id, lessonId), lessonId, pending: true, tapped: true };
+  const resultHash = `${lessonHash(s.id, lessonId)}/result`;
+  go(resultHash);
+  try {
+    res.data = await api("/api/worksheet/answers", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ student_id: s.id, lesson_id: lessonId, answers }) });
+  } catch (e) {
+    res.err = thaiError(e);
+  }
+  res.pending = false;
+  if (res.data) freshUrl = res.data.audio_url;
+  if (state.result !== res || location.hash !== resultHash) return;
+  renderResult(s, lessonId);
+  const d = res.data;
+  if (d && d.total > 0 && d.score === d.total) celebrate(L(`ได้ ${d.score} เต็ม ${d.total}`, `${d.score} out of ${d.total}`));
+}
+
 // Pop-up-book celebration over the result (popup.js). Shown once, when the result arrives,
 // never on a re-render; any tap returns to the result underneath. No sound.
 function celebrate(sub, title) {
@@ -498,7 +541,7 @@ function renderResult(s, lessonId) {
   const head = topbar(s, esc(lessonHash(s.id, lessonId)), ws ? tx(ws, "title") : L("ใบงาน", "Worksheet"));
   if (res.pending) {
     return show(`${head}<div class="center">
-      <img class="snap" src="${res.photoUrl}" alt="${L("รูปใบงานที่ถ่าย", "Your worksheet photo")}">
+      ${res.photoUrl ? `<img class="snap" src="${res.photoUrl}" alt="${L("รูปใบงานที่ถ่าย", "Your worksheet photo")}">` : ""}
       ${ele("thinking", 110, "bob")}
       <h1>${L("ครูช้างกำลังตรวจใบงาน", "Khru Chang is marking it")}<span class="thinking-dots"><i></i><i></i><i></i></span></h1>
       <p>${L("รอแป๊บนึงนะ", "Just a moment.")}</p></div>`);
@@ -506,7 +549,8 @@ function renderResult(s, lessonId) {
   if (res.err) {
     return show(`${head}<div class="center">${ele("encouraging", 110)}
       <h1>${L("ตรวจไม่สำเร็จ", "Couldn't mark it")}</h1><p>${esc(res.err)}</p></div>
-      <div class="dock"><button class="bigbtn" data-act="photo">${icon("camera", 28)} ${L("ลองส่งรูปอีกครั้ง", "Send the photo again")}</button></div>`);
+      <div class="dock">${res.tapped ? `<button class="bigbtn" data-act="send-answers">${L("ส่งคำตอบอีกครั้ง", "Send the answers again")}</button>`
+        : `<button class="bigbtn" data-act="photo">${icon("camera", 28)} ${L("ลองส่งรูปอีกครั้ง", "Send the photo again")}</button>`}</div>`);
   }
   const d = res.data;
   if (d.status === "unclear") {
@@ -534,7 +578,7 @@ function renderResult(s, lessonId) {
       ${canPractise(l) ? `<button class="bigbtn go" data-act="practice">${L("ฝึกอีก 3 ข้อ", "Practise 3 more")}</button>` : ""}
       <div class="row-btns">
         <a class="ghost link" href="${esc(lessonHash(s.id, lessonId))}">${L("กลับไปบทเรียน", "Back to the lesson")}</a>
-        <button class="ghost warm" data-act="photo">${L("ส่งใบงานใหม่", "Send another")}</button>
+        <button class="ghost warm" data-act="${isChoiceSheet(l) ? "answer" : "photo"}">${isChoiceSheet(l) ? L("แก้คำตอบ", "Change my answers") : L("ส่งใบงานใหม่", "Send another")}</button>
       </div>
     </div>`);
 }
@@ -712,6 +756,12 @@ app.addEventListener("click", (ev) => {
     try { localStorage.setItem(LANG_KEY, lang); } catch { /* not remembered: fine */ }
     route();
   }
+  else if (t.dataset.key && t.dataset.n) {
+    if (state.picks) state.picks.answers[t.dataset.n] = t.dataset.key;
+    renderAnswer(s, lessonId);
+  }
+  else if (t.dataset.act === "answer") go(answerHash(s.id, lessonId));
+  else if (t.dataset.act === "send-answers") submitAnswers(s, lessonId);
   else if (t.dataset.act === "photo") { photoInput.value = ""; photoInput.click(); }
   else if (t.dataset.act === "practice" || t.dataset.act === "practice-again") { KCPopup.askMotion(); startPractice(s, lessonId); }
   else if (t.dataset.act === "minus") {
