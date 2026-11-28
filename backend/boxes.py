@@ -75,6 +75,51 @@ def find_boxes(img) -> List[dict]:
     return sorted(boxes, key=lambda b: b["cy"])
 
 
+def find_drawn_boxes(img):
+    """Hand-drawn boxes, where corners often don't meet and side bars are short: find long
+    horizontal strokes and pair each with the nearest one below it that overlaps it; the space
+    between a pair is the box. Returns (boxes, cleaned image with the long strokes painted out)."""
+    cv2 = _cv2()
+    H, W = img.shape[:2]
+    gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+    ink = cv2.adaptiveThreshold(gray, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY_INV, 35, 10)
+    thick = cv2.dilate(ink, np.ones((3, 3), np.uint8))
+    rect = cv2.getStructuringElement
+    horiz = cv2.morphologyEx(thick, cv2.MORPH_OPEN, rect(cv2.MORPH_RECT, (max(20, W // 22), 1)))
+    vert = cv2.morphologyEx(thick, cv2.MORPH_OPEN, rect(cv2.MORPH_RECT, (1, max(20, int(H * 0.042)))))
+    n, _, stats, cents = cv2.connectedComponentsWithStats(horiz, 8)
+    segs = sorted(((stats[i][0], stats[i][0] + stats[i][2], cents[i][1]) for i in range(1, n)
+                   if stats[i][2] >= W // 22), key=lambda s: s[2])
+    used, found = set(), []
+    for i, (x0, x1, y) in enumerate(segs):
+        if i in used:
+            continue
+        for j in range(i + 1, len(segs)):
+            if j in used:
+                continue
+            u0, u1, v = segs[j]
+            gap, overlap = v - y, min(x1, u1) - max(x0, u0)
+            if gap < 0.025 * H:
+                continue
+            if gap > 0.14 * H:
+                break
+            if overlap >= 0.6 * min(x1 - x0, u1 - u0):
+                used |= {i, j}
+                bx0, bx1 = max(x0, u0), min(x1, u1)
+                w, h = bx1 - bx0, v - y
+                if 0.6 <= w / h <= 6.0:  # hand-drawn boxes can be nearly square
+                    pts = np.array([[bx0, y], [bx1, y], [bx1, v], [bx0, v]], dtype=np.float32)
+                    found.append({"pts": pts, "w": float(w), "h": float(h), "cx": (bx0 + bx1) / 2,
+                                  "cy": (y + v) / 2, "area": float(w * h)})
+                break
+    if found:
+        med = float(np.median([b["area"] for b in found]))
+        found = [b for b in found if 0.45 * med <= b["area"] <= 2.2 * med]
+    cleaned = img.copy()
+    cleaned[cv2.dilate(cv2.bitwise_or(horiz, vert), np.ones((5, 5), np.uint8)) > 0] = 255  # strokes out
+    return sorted(found, key=lambda b: b["cy"]), cleaned
+
+
 def crop(img, box, margin: float = 0.10, out_h: int = 120):
     """The inside of a box, straightened, with the border trimmed off."""
     cv2 = _cv2()
@@ -102,11 +147,15 @@ def analyse(photo: bytes, n_items: int) -> Optional[dict]:
     img = decode(photo)
     if img is None:
         return None
-    boxes = find_boxes(img)
+    boxes, kind = find_boxes(img), "printed"
     if len(boxes) != n_items:
-        return None
-    ink = [ink_fraction(crop(img, b)) for b in boxes]
-    return {"img": img, "boxes": boxes, "ink": ink, "inked": [f >= INK_FRACTION for f in ink]}
+        boxes, img = find_drawn_boxes(img)  # hand-drawn sheet: open corners, wobbly lines
+        kind = "drawn"
+        if len(boxes) != n_items:
+            return None
+    margin = 0.10 if kind == "printed" else 0.12
+    ink = [ink_fraction(crop(img, b, margin=margin)) for b in boxes]
+    return {"img": img, "boxes": boxes, "ink": ink, "inked": [f >= INK_FRACTION for f in ink], "kind": kind}
 
 
 def strip(img, boxes, labels, row_h: int = 110):

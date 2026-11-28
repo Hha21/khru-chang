@@ -36,3 +36,12 @@ def test_strip_is_an_image():
     found = boxes.analyse(page(["42", None]), 2)
     jpg = boxes.strip(found["img"], found["boxes"][:1], [1])
     assert jpg[:3] == b"\xff\xd8\xff"
+
+
+def test_real_hand_drawn_sheet_with_open_boxes():
+    """A real phone photo of a hand-drawn ws-p2-add-1 (open corners, short side bars), Q2 left blank."""
+    from pathlib import Path
+    photo = (Path(__file__).parent / "fixtures" / "handdrawn-ws-p2-add-1.jpg").read_bytes()
+    found = boxes.analyse(photo, 5)
+    assert found is not None and found["kind"] == "drawn"
+    assert found["inked"] == [True, False, True, True, True]
