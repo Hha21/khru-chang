@@ -275,8 +275,11 @@ def test_to_speech_new_question_types(text, spoken):
 def test_reader_prompt_matches_printed_layout():
     from backend import content, reader
     lessons = content.load_lessons()
-    eq = reader.prompt_for(lessons["m3-math-linear-equations"]["worksheet"])
-    assert "x = [ box ]" in eq and "2x + 3 = 11" in eq
+    eq_lesson = next(l for l in lessons.values()
+                     if l.get("worksheet") and any("=" in i["question"] for i in l["worksheet"]["items"]))
+    eq = reader.prompt_for(eq_lesson["worksheet"])
+    first = eq_lesson["worksheet"]["items"][0]["question"].replace("-", "−")
+    assert "x = [ box ]" in eq and first in eq
     story = reader.prompt_for(lessons["p6-math-word-problems"]["worksheet"])
     assert "ซื้อสมุด" in story
 
