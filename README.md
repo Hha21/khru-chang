@@ -10,7 +10,8 @@
 
 ### Video
 
-[![Khru Chang in 93 seconds: click to watch](docs/video/poster-play.jpg)](docs/video/khru-chang.mp4)
+
+https://github.com/user-attachments/assets/f8ea2b47-d6cb-436e-a543-e052384d538e
 
 **[Watch the video (MP4, 93 s)](docs/video/khru-chang.mp4).** Everything in it comes from the project: the box's real OLED frames, the Blender assembly, real photos of the prototype, a real hand-drawn worksheet marked on the Jetson with the box's own Thai voice, the coding game, offline Wikipedia, the teacher dashboard and the family view. Built with [Remotion](https://www.remotion.dev/) in [`video/`](video/).
 
