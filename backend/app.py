@@ -27,6 +27,8 @@ from .schemas import (AskRequest, AskResponse, BoxState, Briefing, Dashboard, He
 from .store import Store
 from . import coding  # D13
 from .schemas import CodingPuzzle, CodingRun, CodingRunRequest  # D13
+from . import family  # D15
+from .schemas import FamilyCode, FamilyView  # D15
 
 VERSION = "0.1.0"
 MOCK = os.environ.get("KC_MOCK", "1") == "1"
@@ -352,6 +354,35 @@ async def get_briefing():
     return await run_in_threadpool(briefing.build, store.dashboard(), not MOCK)
 
 
+# ---- D15 family view -----------------------------------------------------------------------
+@app.get("/api/family/codes", response_model=List[FamilyCode], dependencies=[Depends(teacher_key)])
+def family_codes():
+    base = display.APP_URL.rstrip("/")
+    out = []
+    for sid, s in STUDENTS.items():
+        code = family.code_for(sid)
+        url = f"{base}/family/#/{sid}/{code}"
+        out.append({"student_id": sid, "name": s["name"], "name_en": s["name_en"], "grade": s["grade"],
+                    "code": code, "url": url, "qr_svg": family.qr_svg(url)})
+    return out
+
+
+@app.get("/api/family/{student_id}", response_model=FamilyView)
+def family_view(student_id: str, code: str = ""):
+    student = get_student(student_id)
+    verdict = family.check_code(student_id, code)
+    if verdict == "locked":
+        fail(429, "too_many_tries", "Too many wrong codes; try again in 10 minutes", "ใส่รหัสผิดหลายครั้ง ลองใหม่ใน 10 นาทีนะ")
+    if verdict != "ok":
+        fail(403, "wrong_code", "Wrong family code", "รหัสครอบครัวไม่ถูกต้อง")
+    dash = store.dashboard()
+    me = next(x for x in dash["students"] if x["id"] == student_id)
+    view = family.build(student, me, dash["feed"])
+    view["audio_url"] = speak([view["summary_th"], view["home_activities"][0]["th"]], "f_" + secrets.token_hex(3))
+    view["generated_at"] = time.strftime("%Y-%m-%dT%H:%M:%S+00:00", time.gmtime())
+    return view
+
+
 @app.get("/api/box", response_model=BoxState)
 def box():
     return store.box()
@@ -365,7 +396,7 @@ def reset():
 
 @app.get("/audio/{rid}.wav", include_in_schema=False)
 async def audio(rid: str):
-    if not re.fullmatch(r"[awpk]_[0-9a-f]{6}", rid):
+    if not re.fullmatch(r"[awpkf]_[0-9a-f]{6}", rid):
         fail(404, "audio_not_found", "No such audio", "ไม่พบเสียง")
     job = tts.jobs.get(rid)
     if job is not None:

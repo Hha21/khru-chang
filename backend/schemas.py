@@ -307,3 +307,63 @@ class Briefing(BaseModel):
     questions_waiting: int
     source: Literal["llm", "template"]
     generated_at: str
+
+
+# ---- D15 family view ---------------------------------------------------------------------
+class FamilyCode(BaseModel):
+    student_id: str
+    name: str
+    name_en: str
+    grade: int
+    code: str
+    url: str
+    qr_svg: str
+
+
+class FamilyStudent(BaseModel):
+    id: str
+    name: str
+    name_en: str
+    grade: int
+    avatar: str
+
+
+class FamilyStats(BaseModel):
+    worksheets: int
+    questions: int
+    coding_solved: int
+    mastered: int
+
+
+class Score(BaseModel):
+    score: int
+    total: int
+
+
+class HomeActivity(BaseModel):
+    skill: Optional[str]
+    th: str
+    en: str
+
+
+class Highlight(BaseModel):
+    time: str
+    kind: str
+    summary_th: str
+    summary_en: str
+
+
+class FamilyView(BaseModel):
+    student: FamilyStudent
+    summary_th: str
+    summary_en: str
+    stats: FamilyStats
+    latest_score: Optional[Score]
+    mastered: List[Skill]
+    stuck_on: List[Skill]
+    home_activities: List[HomeActivity]
+    highlights: List[Highlight]
+    line_message_th: str
+    line_message_en: str
+    audio_url: Optional[str]
+    generated_at: str
