@@ -27,7 +27,7 @@ This file is the boundary between the two halves of the project. If something he
   - Jetson, from phones on the box's WiFi "KhruChang": `http://10.42.0.1:8000`
 - **CORS** is open (`*`), so a frontend dev server on another port also works.
 - **JSON** is UTF-8, and Thai text is sent as-is. IDs are strings. Times are ISO 8601 with a timezone, e.g. `2026-11-28T13:05:12+00:00`.
-- **Grades** are integers 1–6, meaning ป.1–ป.6 (Prathom 1–6).
+- **Grades** are integers 1–9: 1–6 mean ป.1–ป.6 (Prathom 1–6), 7–9 mean ม.1–ม.3 (Mattayom 1–3, taught at small "ขยายโอกาส" opportunity-expansion schools). See decision D1 in §9.
 - **Every text the box writes comes in Thai and English** (`*_th`, `*_en`). Children see Thai. English is for the demo subtitles on the dashboard.
 - **It's slow on purpose.** `/api/ask` takes about 2–5 s and `/api/worksheet` about 5–20 s on the Jetson. The mock waits for a similar time. Show a "thinking" state, ideally the elephant thinking, and use a **60 s** timeout.
 - **Errors** use an HTTP 4xx/5xx status with this body:
@@ -134,7 +134,7 @@ Response:
 ```
 - `status` is `ok` or `unclear`. When it's `unclear` (blurry photo, wrong page), `items` may be empty, `score`/`total` are `0`, and `feedback_*` asks the child to take the photo again.
 - `child_answer` is `null` if the box was left blank or can't be read.
-- `error_type` is one of `none | forgot_carry | forgot_borrow | off_by_one | swapped_digits | wrong_operation | blank | other`.
+- `error_type` is one of `none | forgot_carry | forgot_borrow | off_by_one | swapped_digits | wrong_operation | times_table | sign_error | blank | other` (`times_table` and `sign_error` added by D2).
 - `explanation_*` is `null` for correct items.
 
 ### `GET /api/dashboard`
@@ -197,7 +197,11 @@ One file per lesson. The backend loads every file at startup.
 ```
 - `id` must be unique and match the file name (`p2-math-add-carry.json`).
 - Each worksheet `skill` must be one of the lesson's `skills[].id`.
-- Maths questions use the form `a + b` or `a - b` with Arabic digits. The backend recomputes the answers and refuses to start if an `answer` is wrong.
+- Maths questions use Arabic digits in one of these forms (D2). The backend recomputes the answers and refuses to start if an `answer` is wrong.
+  - `a + b`, `a - b` (the result may be negative from ม.1 up)
+  - `a × b` (also accept `a x b` and `a * b`)
+  - `a ÷ b` (also accept `a / b`), exact division only, so `answer` is a whole number
+  - a linear equation in `x` with whole-number coefficients, e.g. `2x + 3 = 11` or `5x - 7 = 3x + 1`; `answer` is the value of `x` (here `"4"`), and the child may write `4` or `x = 4`
 
 ## 5. Class roster (`content/students.json`, written by Patrick)
 ```json
@@ -241,3 +245,12 @@ The mock follows this contract exactly. It waits about 2 s for `/api/ask` and 4 
 - **Normal worksheet:** any larger photo. Question 1 comes back as a carrying (or borrowing) mistake and the rest correct. Submit twice for the same student and "stuck on" appears on the dashboard.
 
 Run the tests with `pytest` (they cover the marking rules and the lesson-pack checks).
+
+## 9. Decision log
+
+| # | Date | Decided by | Decision | Status |
+|---|---|---|---|---|
+| D1 | 2026-11-28 | Patrick | Grades run 1–9 (ป.1–ม.3), not 1–6. Many small schools are opportunity-expansion schools that teach up to ม.3; pre-calculus is out of scope because these schools don't teach upper secondary. Content: at least 10 lessons over about 5 topics, maths from ป.1 adding up to ม.3 linear equations. | **Needs Harry's OK** (type unchanged, range widened) |
+| D2 | 2026-11-28 | Patrick | Worksheet marking grows from `a ± b` to `×`, `÷` and linear equations in `x` (§4). New `error_type` values `times_table` (wrong product or quotient) and `sign_error` (sign slip when moving a term, or a negative result). Patrick's side opens the `backend/marking.py` + tests PR for Harry to review; until it merges, higher-grade worksheets keep to `a ± b`. | **Needs Harry's OK**; PR to follow |
+| D3 | 2026-11-28 | Patrick | Frontend visual direction: "Picture book" (cream paper, indigo ink outlines, turmeric / terracotta / leaf green, a hand-drawn elephant). Reference: `design/mockups/a-picture-book.html`. Frontends ship with no external URLs (offline box): fonts self-hosted or from the system. | Decided |
+| D4 | 2026-11-28 | Patrick | Patrick's work lands through PRs. After testing and Patrick's QC, either side may merge. | Decided |

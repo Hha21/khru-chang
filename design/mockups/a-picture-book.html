@@ -1,0 +1,500 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Khru Chang — Picture book</title>
+<style>
+:root{
+  --paper:#F7EFDD;
+  --paper-2:#FBF6EA;
+  --paper-3:#F1E5CB;
+  --ink:#27335C;          /* indigo ink */
+  --ink-2:#4A5482;
+  --ink-3:#5C6186;
+  --line:#D9C9A6;
+  --turmeric:#E2A22B;
+  --turmeric-soft:#F6DFA6;
+  --terracotta:#B9573A;
+  --terracotta-soft:#F2D2C2;
+  --leaf:#4F8545;
+  --leaf-soft:#D7E6C6;
+  --ele:#AEB8CC;
+  --ele-ear:#E9B9A1;
+  --shadow:0 2px 0 rgba(39,51,92,.06), 0 10px 24px -12px rgba(77,56,20,.28);
+  --thai:"Noto Sans Thai","Sukhumvit Set","Thonburi","Leelawadee UI","Tahoma",system-ui,sans-serif;
+  --thai-round:"Noto Sans Thai Looped","Sukhumvit Set","Thonburi","Noto Sans Thai",system-ui,sans-serif;
+  --mono:ui-monospace,"SF Mono",Menlo,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+::selection{background:var(--turmeric-soft);color:var(--ink)}
+html{background:var(--paper)}
+body{
+  font-family:var(--thai);color:var(--ink);background:var(--paper);
+  background-image:
+    radial-gradient(circle at 12% 8%, rgba(226,162,43,.10), transparent 40%),
+    radial-gradient(circle at 90% 60%, rgba(79,133,69,.08), transparent 45%);
+  padding:48px 40px 80px;min-width:1360px;line-height:1.5;
+}
+.en{display:block;font-family:system-ui,sans-serif;font-size:.78em;color:var(--ink-3);font-style:italic;line-height:1.35;letter-spacing:.005em}
+
+/* ---------- canvas header ---------- */
+.canvas-head{max-width:1280px;margin:0 auto 40px;display:flex;align-items:flex-end;justify-content:space-between;gap:32px;border-bottom:2px dashed var(--line);padding-bottom:20px}
+.canvas-head h1{font-size:34px;font-weight:700;letter-spacing:-.01em;line-height:1.15}
+.canvas-head p{color:var(--ink-2);max-width:56ch;margin-top:6px;font-size:15px}
+.swatches{display:flex;gap:10px}
+.sw{width:58px;font-size:11px;color:var(--ink-2);text-align:center}
+.sw i{display:block;height:40px;border-radius:14px 16px 12px 15px;border:2px solid var(--ink);margin-bottom:4px}
+
+.section-label{max-width:1280px;margin:0 auto 16px;font-size:15px;font-weight:600;color:var(--ink-2)}
+.section-label span{font-weight:400;color:var(--ink-3);margin-left:8px;font-family:system-ui;font-size:13px}
+
+/* ---------- phones ---------- */
+.phones{max-width:1280px;margin:0 auto 72px;display:flex;justify-content:space-between;gap:28px}
+.phone{width:375px;height:780px;border-radius:44px;background:#2A2B33;padding:10px;box-shadow:0 30px 50px -30px rgba(60,40,10,.55),0 2px 0 rgba(0,0,0,.2);flex:none}
+.screen{width:100%;height:100%;border-radius:35px;background:var(--paper-2);overflow:hidden;position:relative;display:flex;flex-direction:column}
+.statusbar{height:40px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 26px;font-size:13px;font-weight:600;font-family:system-ui}
+.statusbar .notch{width:110px;height:26px;background:#2A2B33;border-radius:0 0 16px 16px;position:absolute;left:50%;top:0;transform:translateX(-50%)}
+.caption{width:375px;text-align:center;margin-top:14px;font-size:13px;color:var(--ink-2)}
+.phone-col{display:flex;flex-direction:column;align-items:center}
+
+.pad{padding:8px 20px 20px;flex:1;display:flex;flex-direction:column;min-height:0}
+
+/* picker */
+.hello{display:flex;gap:12px;align-items:center;margin:6px 0 16px}
+.hello h2{font-size:24px;line-height:1.25;font-weight:700}
+.grade-tabs{display:flex;gap:8px;margin-bottom:14px}
+.tab{padding:6px 14px;border-radius:999px;border:2px solid var(--ink);font-size:14px;font-weight:600;background:var(--paper-2)}
+.tab.on{background:var(--ink);color:var(--paper-2)}
+.kids{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.kid{border:2px solid var(--ink);border-radius:22px 26px 20px 24px;padding:12px 10px 10px;text-align:center;background:#fff8ea;box-shadow:var(--shadow);position:relative}
+.kid .av{width:62px;height:62px;border-radius:50%;margin:0 auto 6px;display:grid;place-items:center;font-size:34px;border:2px solid var(--ink)}
+.kid b{font-size:20px;display:block;line-height:1.2}
+.kid small{font-size:12px;color:var(--ink-3);font-family:system-ui}
+.kid.sel{background:var(--turmeric-soft);outline:3px solid var(--turmeric);outline-offset:3px}
+.kid.sel::after{content:"";position:absolute;right:10px;top:10px;width:22px;height:22px;border-radius:50%;background:var(--leaf) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.5l4 4 8-9' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/16px no-repeat}
+.foot-note{margin-top:auto;display:flex;align-items:center;gap:8px;font-size:12px;color:var(--ink-2);justify-content:center;padding-top:10px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--leaf);display:inline-block}
+
+.bigbtn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;border:2.5px solid var(--ink);border-radius:22px 24px 20px 26px;font:inherit;font-size:19px;font-weight:700;padding:14px;color:#fff;background:var(--terracotta);box-shadow:0 4px 0 #7f3722,0 12px 20px -10px rgba(120,50,20,.5)}
+.bigbtn.go{background:var(--leaf);box-shadow:0 4px 0 #2f5a28,0 12px 20px -10px rgba(40,80,30,.5)}
+.bigbtn .en{color:rgba(255,255,255,.85);font-size:11px;font-weight:400}
+
+/* lesson */
+.topbar{display:flex;align-items:center;gap:10px;padding:2px 20px 10px}
+.mini-av{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-size:19px;border:2px solid var(--ink);background:var(--turmeric-soft)}
+.topbar .who{font-size:14px;font-weight:600;line-height:1.2}
+.topbar .who small{display:block;font-weight:400;color:var(--ink-3);font-size:12px}
+.back{width:34px;height:34px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center}
+.lesson{background:#fff8ea;border:2px solid var(--ink);border-radius:24px 20px 26px 22px;padding:14px 16px;box-shadow:var(--shadow)}
+.lesson .tag{font-size:12px;color:var(--leaf);font-weight:700}
+.lesson h3{font-size:19px;line-height:1.3;margin:2px 0 8px}
+.sum{display:flex;gap:14px;align-items:center}
+.col-add{font-family:var(--mono);font-size:24px;line-height:1.15;text-align:right;font-weight:600;letter-spacing:.12em;padding:2px 10px 4px;border-radius:12px;background:var(--paper-3);flex:none}
+.col-add .carry{color:var(--terracotta);font-size:15px;display:block;margin-right:1.35em}
+.col-add .rule{border-top:2.5px solid var(--ink);margin-top:3px;padding-top:2px}
+.sum p{font-size:13.5px;line-height:1.5;color:var(--ink-2)}
+.ask-h{font-size:14px;font-weight:700;margin:14px 0 8px;display:flex;justify-content:space-between;align-items:baseline}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{border:2px solid var(--ink);border-radius:999px;padding:5px 12px;font-size:14px;font-weight:600;background:var(--paper-2)}
+.chip.used{background:var(--turmeric-soft)}
+.chat{margin-top:12px;display:flex;flex-direction:column;gap:8px}
+.q{align-self:flex-end;background:var(--ink);color:var(--paper-2);padding:7px 14px;border-radius:18px 18px 4px 18px;font-size:15px}
+.a{display:flex;gap:8px;align-items:flex-end}
+.a .bub{background:#fff;border:2px solid var(--ink);border-radius:20px 20px 20px 6px;padding:10px 12px;font-size:15.5px;line-height:1.55}
+.play-row{display:flex;align-items:center;gap:10px;margin-top:8px}
+.play{width:52px;height:52px;border-radius:50%;background:var(--turmeric);border:2.5px solid var(--ink);display:grid;place-items:center;flex:none;box-shadow:0 3px 0 #9c6c12}
+.wave{display:flex;gap:3px;align-items:center;height:26px}
+.wave i{width:4px;border-radius:2px;background:var(--ink-3)}
+.wave i.on{background:var(--turmeric)}
+
+/* result */
+.score{background:var(--turmeric-soft);border:2px solid var(--ink);border-radius:26px 22px 24px 28px;padding:14px 16px 12px;display:flex;gap:10px;align-items:center;box-shadow:var(--shadow)}
+.score .big{font-size:42px;font-weight:800;line-height:1;letter-spacing:-.02em}
+.score .big small{font-size:20px;color:var(--ink-2);font-weight:600}
+.stars{display:flex;gap:2px;margin:4px 0 2px}
+.score p{font-size:15px;font-weight:600;line-height:1.35}
+.items{margin-top:12px;display:flex;flex-direction:column;gap:7px}
+.item{display:flex;align-items:center;gap:10px;padding:7px 12px;border:2px solid var(--line);border-radius:16px;background:#fff8ea;font-size:17px}
+.item .n{font-size:12px;color:var(--ink-3);width:14px;font-family:system-ui}
+.item .eq{font-family:var(--mono);font-weight:600;flex:1;letter-spacing:.02em}
+.mark{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;flex:none}
+.mark.ok{background:var(--leaf)}
+.mark.no{background:var(--terracotta)}
+.item.wrong{border-color:var(--terracotta);background:#fdf0e8;flex-direction:column;align-items:stretch;gap:8px}
+.wrong .row{display:flex;align-items:center;gap:10px}
+.strike{text-decoration:line-through;text-decoration-color:var(--terracotta);text-decoration-thickness:2.5px;color:var(--ink-3)}
+.fix{color:var(--leaf);font-weight:800}
+.explain{display:flex;gap:10px;background:#fff;border-radius:12px;padding:8px 10px;font-size:14px;line-height:1.55;border:1.5px dashed var(--terracotta)}
+.explain .col-add{font-size:17px;padding:2px 6px;background:var(--paper-3)}
+.explain .col-add .carry{font-size:12px}
+.cheer{display:flex;align-items:flex-end;gap:6px;margin-top:auto;padding-top:10px}
+.cheer .bub{background:#fff;border:2px solid var(--ink);border-radius:18px 18px 18px 4px;padding:8px 12px;font-size:14.5px;line-height:1.45;margin-bottom:22px}
+.row-btns{display:flex;gap:10px;margin-top:6px}
+.ghost{flex:1;border:2.5px solid var(--ink);border-radius:20px;padding:10px;text-align:center;font-weight:700;font-size:15px;background:var(--paper-2)}
+
+/* ---------- laptop / dashboard ---------- */
+.laptop{max-width:1280px;margin:0 auto}
+.lid{background:#2A2B33;border-radius:22px 22px 6px 6px;padding:14px 14px 18px}
+.base{height:18px;background:linear-gradient(#c9c2b4,#a8a091);border-radius:0 0 22px 22px;margin:0 -26px;box-shadow:0 20px 30px -18px rgba(60,40,10,.6)}
+.dash{background:var(--paper-2);border-radius:10px;overflow:hidden;height:780px;display:flex;flex-direction:column;font-size:14px}
+.d-top{display:flex;align-items:center;gap:14px;padding:12px 22px;border-bottom:2px solid var(--line);background:var(--paper)}
+.d-top h2{font-size:19px;line-height:1.2}
+.d-top .meta{margin-left:auto;display:flex;gap:22px;align-items:center;font-size:13px;color:var(--ink-2)}
+.d-top .meta b{color:var(--ink);font-size:15px}
+.pill{border:1.5px solid var(--ink);border-radius:999px;padding:3px 10px;font-size:12.5px;font-weight:600;display:inline-flex;gap:6px;align-items:center;background:var(--paper-2)}
+.d-body{display:grid;grid-template-columns:1fr 380px;gap:0;flex:1;min-height:0}
+.d-main{padding:16px 22px;overflow:hidden;border-right:2px solid var(--line)}
+.d-side{padding:16px 18px;display:flex;flex-direction:column;gap:14px;background:var(--paper)}
+.insight{display:flex;gap:14px;align-items:center;background:var(--turmeric-soft);border:2px solid var(--ink);border-radius:18px;padding:10px 14px;margin-bottom:14px}
+.insight p{font-size:15px;font-weight:600;line-height:1.35;flex:1}
+.insight .act{border:2px solid var(--ink);border-radius:14px;padding:6px 12px;background:var(--ink);color:var(--paper-2);font-weight:700;font-size:13px;text-align:center;line-height:1.3}
+.insight .act .en{color:#c9cde3;font-size:11px}
+.grade{margin-bottom:12px}
+.grade-h{display:flex;align-items:baseline;gap:10px;margin-bottom:6px}
+.grade-h h4{font-size:16px}
+.grade-h .en{display:inline;font-size:12px}
+.grade-h .cnt{margin-left:auto;font-size:12px;color:var(--ink-3);font-family:system-ui}
+table{width:100%;border-collapse:separate;border-spacing:0;background:#fff8ea;border:2px solid var(--ink);border-radius:16px;overflow:hidden}
+th{font-size:11.5px;font-weight:600;color:var(--ink-3);text-align:left;padding:6px 12px;background:var(--paper-3);font-family:system-ui;letter-spacing:.02em}
+td{padding:7px 12px;border-top:1.5px solid var(--line);vertical-align:middle;font-size:14px;line-height:1.35}
+td .en{font-size:11.5px}
+.nm{display:flex;align-items:center;gap:9px;font-weight:700;font-size:15px}
+.nm .mini-av{width:30px;height:30px;font-size:17px}
+.sc{font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap}
+.bar{display:inline-block;width:60px;height:8px;border-radius:4px;background:var(--paper-3);margin-left:8px;vertical-align:middle;overflow:hidden;border:1px solid var(--line)}
+.bar i{display:block;height:100%;background:var(--leaf)}
+.bar i.lo{background:var(--terracotta)}
+.stuck{display:inline-flex;flex-direction:column;border:1.5px solid var(--terracotta);background:var(--terracotta-soft);border-radius:10px;padding:2px 9px;font-size:12.5px;font-weight:600;color:#7d3520;line-height:1.3}
+.stuck .en{color:#9a5a45;font-size:10.5px;font-weight:400}
+.ok-chip{font-size:12.5px;color:var(--leaf);font-weight:600}
+.live{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--leaf);font-weight:600}
+.live .dot{animation:pulse 2s ease-out infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(79,133,69,.5)}100%{box-shadow:0 0 0 8px rgba(79,133,69,0)}}
+@media (prefers-reduced-motion:reduce){.live .dot{animation:none}}
+
+.panel-h{font-size:14px;font-weight:700;display:flex;align-items:baseline;gap:8px;margin-bottom:8px}
+.panel-h .en{display:inline;font-size:11.5px}
+/* box mirror */
+.box{background:#C9925E;border:2.5px solid var(--ink);border-radius:20px 22px 18px 24px;padding:12px;display:flex;gap:12px;align-items:center;box-shadow:inset 0 -6px 0 rgba(0,0,0,.12),var(--shadow);
+  background-image:repeating-linear-gradient(92deg,rgba(255,255,255,.06) 0 3px,transparent 3px 11px)}
+.oled{width:192px;height:96px;background:#07080c;border-radius:8px;border:3px solid #1a1b22;display:flex;align-items:center;gap:6px;padding:4px 8px;flex:none;box-shadow:inset 0 0 12px rgba(120,180,255,.08)}
+.oled-txt{font-family:var(--mono);color:#dfe9ff;font-size:11.5px;line-height:1.5;text-shadow:0 0 4px rgba(170,200,255,.5)}
+.box-side{font-size:12px;color:#3d2410;line-height:1.45}
+.box-side b{display:block;font-size:13px}
+.leds{display:flex;gap:6px;margin-top:6px}
+.leds i{width:9px;height:9px;border-radius:50%;background:#7ee07a;border:1.5px solid #2d4a2a}
+.leds i.y{background:#ffd25e}
+
+.feed{list-style:none;display:flex;flex-direction:column;gap:0;border:2px solid var(--ink);border-radius:16px;background:#fff8ea;overflow:hidden}
+.feed li{display:grid;grid-template-columns:44px 30px 1fr;gap:8px;padding:8px 12px;border-top:1.5px solid var(--line);align-items:start;font-size:13.5px;line-height:1.4}
+.feed li:first-child{border-top:0}
+.feed time{font-family:system-ui;font-size:11.5px;color:var(--ink-3);font-variant-numeric:tabular-nums;padding-top:3px}
+.feed .mini-av{width:28px;height:28px;font-size:15px}
+.feed li.flag{background:#fdeee5}
+.flagbox{border:2px solid var(--terracotta);border-radius:12px;background:#fff;padding:8px 10px;margin-top:6px}
+.flagbox q{font-size:16px;font-weight:700;quotes:"“" "”"}
+.flag-acts{display:flex;gap:6px;margin-top:8px}
+.flag-acts > span{flex:1;text-align:center;border:1.5px solid var(--ink);border-radius:10px;padding:4px 6px;font-size:12.5px;font-weight:700;line-height:1.25}
+.flag-acts > span.pri{background:var(--terracotta);color:#fff;border-color:#7f3722}
+.flag-acts .en{font-size:10.5px}
+.flag-acts .pri .en{color:#fbe0d4}
+.badge{font-size:11px;font-weight:700;color:#fff;background:var(--terracotta);border-radius:6px;padding:1px 6px;margin-left:4px;font-family:system-ui}
+
+.notes{max-width:1280px;margin:40px auto 0;display:grid;grid-template-columns:repeat(3,1fr);gap:28px;font-size:14px;color:var(--ink-2)}
+.notes b{color:var(--ink);display:block;font-size:15px;margin-bottom:2px}
+</style>
+</head>
+<body>
+
+<!-- ======= Elephant library (inline SVG symbols) ======= -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <filter id="wobble" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="4"/>
+      <feDisplacementMap in="SourceGraphic" scale="2.2"/>
+    </filter>
+    <!-- shared body: ears, head, trunk -->
+    <g id="ele-base">
+      <path d="M30 34c-16-6-28 6-26 24 2 16 14 26 28 22" fill="var(--ele)" stroke="var(--ink)" stroke-width="3.2" stroke-linejoin="round"/>
+      <path d="M26 42c-9-2-15 6-13 16 1 8 8 13 15 12" fill="var(--ele-ear)"/>
+      <path d="M90 34c16-6 28 6 26 24-2 16-14 26-28 22" fill="var(--ele)" stroke="var(--ink)" stroke-width="3.2" stroke-linejoin="round"/>
+      <path d="M94 42c9-2 15 6 13 16-1 8-8 13-15 12" fill="var(--ele-ear)"/>
+      <path d="M60 14c-20 0-33 14-33 33 0 15 8 26 19 30" fill="var(--ele)" stroke="var(--ink)" stroke-width="3.2" stroke-linecap="round"/>
+      <path d="M60 14c20 0 33 14 33 33 0 15-8 26-19 30" fill="var(--ele)" stroke="var(--ink)" stroke-width="3.2" stroke-linecap="round"/>
+      <path d="M46 72c2 0 6 2 8 2h12c3 0 6-2 8-2" fill="var(--ele)" stroke="none"/>
+      <path d="M40 22c4-4 10-6 15-6" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="3" stroke-linecap="round"/>
+    </g>
+    <!-- mood: happy (picker) -->
+    <symbol id="ele-happy" viewBox="0 0 120 112">
+      <g filter="url(#wobble)">
+        <use href="#ele-base"/>
+        <path d="M52 62c0 12 0 22 4 30 3 7 12 10 16 4 3-5-2-9-6-6" fill="var(--ele)" stroke="var(--ink)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M68 62c0 10 1 18 4 26" fill="none" stroke="var(--ink)" stroke-width="3.2" stroke-linecap="round"/>
+        <circle cx="47" cy="47" r="4" fill="var(--ink)"/><circle cx="73" cy="47" r="4" fill="var(--ink)"/>
+        <circle cx="48.5" cy="45.5" r="1.3" fill="#fff"/><circle cx="74.5" cy="45.5" r="1.3" fill="#fff"/>
+        <ellipse cx="40" cy="58" rx="5" ry="3" fill="var(--ele-ear)" opacity=".9"/><ellipse cx="80" cy="58" rx="5" ry="3" fill="var(--ele-ear)" opacity=".9"/>
+        <path d="M54 82c-6 2-9 0-11-3" fill="none" stroke="var(--ink)" stroke-width="2.6" stroke-linecap="round"/>
+      </g>
+    </symbol>
+    <!-- mood: thinking (answering) -->
+    <symbol id="ele-think" viewBox="0 0 120 112">
+      <g filter="url(#wobble)">
+        <use href="#ele-base"/>
+        <!-- trunk curled up to chin -->
+        <path d="M52 62c0 10 2 18 8 22 7 4 16 0 18-8 2-6-3-10-7-7" fill="var(--ele)" stroke="var(--ink)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M68 62c0 4 0 8 1 11" fill="none" stroke="var(--ink)" stroke-width="3.2" stroke-linecap="round"/>
+        <circle cx="48" cy="45" r="4" fill="var(--ink)"/><circle cx="74" cy="45" r="4" fill="var(--ink)"/>
+        <circle cx="49.5" cy="43" r="1.3" fill="#fff"/><circle cx="75.5" cy="43" r="1.3" fill="#fff"/>
+        <path d="M42 36c3-3 8-4 11-3" fill="none" stroke="var(--ink)" stroke-width="2.6" stroke-linecap="round"/>
+        <path d="M69 34c4-1 8 0 10 2" fill="none" stroke="var(--ink)" stroke-width="2.6" stroke-linecap="round"/>
+      </g>
+      <circle cx="100" cy="14" r="3" fill="var(--turmeric)" stroke="var(--ink)" stroke-width="1.8"/>
+      <circle cx="108" cy="6" r="4.5" fill="var(--turmeric)" stroke="var(--ink)" stroke-width="1.8"/>
+    </symbol>
+    <!-- mood: encouraging (result) -->
+    <symbol id="ele-cheer" viewBox="0 0 120 112">
+      <g filter="url(#wobble)">
+        <use href="#ele-base"/>
+        <!-- trunk raised holding a star -->
+        <path d="M52 62c-2 10 2 16 10 16 8 0 14-8 16-20 1-8 6-12 10-12" fill="none" stroke="var(--ink)" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M52 62c-2 10 2 16 10 16 8 0 14-8 16-20 1-8 6-12 10-12" fill="none" stroke="var(--ele)" stroke-width="6.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M43 47c2-4 7-4 9 0" fill="none" stroke="var(--ink)" stroke-width="3" stroke-linecap="round"/>
+        <path d="M66 47c2-4 7-4 9 0" fill="none" stroke="var(--ink)" stroke-width="3" stroke-linecap="round"/>
+        <ellipse cx="40" cy="57" rx="6" ry="3.5" fill="var(--terracotta)" opacity=".45"/><ellipse cx="78" cy="57" rx="6" ry="3.5" fill="var(--terracotta)" opacity=".45"/>
+        <path d="M46 84c4 5 12 6 18 2" fill="none" stroke="var(--ink)" stroke-width="2.6" stroke-linecap="round"/>
+      </g>
+      <path d="M100 26l3.6 7.4 8.1 1.2-5.9 5.7 1.4 8.1-7.2-3.8-7.2 3.8 1.4-8.1-5.9-5.7 8.1-1.2z" fill="var(--turmeric)" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round"/>
+    </symbol>
+    <!-- OLED line-art face -->
+    <symbol id="ele-oled" viewBox="0 0 120 112">
+      <g fill="none" stroke="#dfe9ff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M30 34c-16-6-28 6-26 24 2 16 14 26 28 22"/>
+        <path d="M90 34c16-6 28 6 26 24-2 16-14 26-28 22"/>
+        <path d="M46 77c-11-4-19-15-19-30 0-19 13-33 33-33s33 14 33 33c0 15-8 26-19 30"/>
+        <path d="M52 62c0 12 0 22 4 30 3 7 12 10 16 4 3-5-2-9-6-6"/>
+        <path d="M68 62c0 10 1 18 4 26"/>
+        <path d="M43 47c2-4 7-4 9 0"/><path d="M68 47c2-4 7-4 9 0"/>
+      </g>
+    </symbol>
+    <symbol id="star" viewBox="0 0 24 24"><path d="M12 2.5l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.3l-5.8 3.1 1.1-6.5L2.6 9.3l6.5-.9z" stroke="var(--ink)" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+    <symbol id="tick" viewBox="0 0 24 24"><path d="M6 12.5l4 4 8-9" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/></symbol>
+    <symbol id="camera" viewBox="0 0 28 28"><path d="M4 9.5c0-1.4 1.1-2.5 2.5-2.5h3l1.8-2.6h5.4L18.5 7h3c1.4 0 2.5 1.1 2.5 2.5v11c0 1.4-1.1 2.5-2.5 2.5h-15C5.1 23 4 21.9 4 20.5z" fill="none" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"/><circle cx="14" cy="14.5" r="4.4" fill="none" stroke="#fff" stroke-width="2.4"/></symbol>
+  </defs>
+</svg>
+
+<header class="canvas-head">
+  <div>
+    <h1>Direction A — Picture book</h1>
+    <p>ครูช้าง (Khru Chang) · Cream paper, ink outlines, a soft-spoken elephant. Kids' phone app on top; the teacher's laptop dashboard below, same palette but denser.</p>
+  </div>
+  <div class="swatches" aria-label="Palette">
+    <div class="sw"><i style="background:var(--paper)"></i>paper</div>
+    <div class="sw"><i style="background:var(--turmeric)"></i>turmeric</div>
+    <div class="sw"><i style="background:var(--terracotta)"></i>terracotta</div>
+    <div class="sw"><i style="background:var(--leaf)"></i>leaf</div>
+    <div class="sw"><i style="background:var(--ink)"></i>indigo ink</div>
+  </div>
+</header>
+
+<div class="section-label">แอปของนักเรียน <span>Kids' app · phone, joined to the box's WiFi</span></div>
+<section class="phones">
+
+  <!-- (a) Name picker -->
+  <div class="phone-col">
+  <div class="phone"><div class="screen">
+    <div class="statusbar"><span>09:41</span><span class="notch"></span><span>KhruChang</span></div>
+    <div class="pad">
+      <div class="hello">
+        <svg width="84" height="78"><use href="#ele-happy"/></svg>
+        <h2>สวัสดีจ้ะ!<br>หนูชื่ออะไรเอ่ย?</h2>
+      </div>
+      <div class="grade-tabs">
+        <span class="tab on">ทุกชั้น</span><span class="tab">ป.2</span><span class="tab">ป.4</span><span class="tab">ป.5</span>
+      </div>
+      <div class="kids">
+        <div class="kid sel"><div class="av" style="background:#DCE3F0">🐘</div><b>ฟ้า</b><small>Fah · ป.2</small></div>
+        <div class="kid"><div class="av" style="background:var(--turmeric-soft)">🐯</div><b>ต้น</b><small>Ton · ป.2</small></div>
+        <div class="kid"><div class="av" style="background:var(--terracotta-soft)">🐰</div><b>มิว</b><small>Mew · ป.2</small></div>
+        <div class="kid"><div class="av" style="background:var(--leaf-soft)">🐢</div><b>บีม</b><small>Beam · ป.4</small></div>
+        <div class="kid"><div class="av" style="background:#EADCF0">🦋</div><b>แพรว</b><small>Praew · ป.4</small></div>
+        <div class="kid"><div class="av" style="background:#D6EBEE">🐟</div><b>โอ๊ต</b><small>Oat · ป.5</small></div>
+      </div>
+      <div style="margin-top:16px"><div class="bigbtn go">ฉันคือ ฟ้า · ไปเรียนกัน</div></div>
+      <div class="foot-note"><span class="dot"></span>ไม่ต้องใช้อินเทอร์เน็ต · works offline</div>
+    </div>
+  </div></div>
+  <p class="caption">ก · เลือกชื่อ — "Who are you?" picker</p>
+  </div>
+
+  <!-- (b) Lesson + ask -->
+  <div class="phone-col">
+  <div class="phone"><div class="screen">
+    <div class="statusbar"><span>09:43</span><span class="notch"></span><span>KhruChang</span></div>
+    <div class="topbar">
+      <span class="back"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M10 3L5 8l5 5" fill="none" stroke="var(--ink)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      <span class="mini-av" style="background:#DCE3F0">🐘</span>
+      <span class="who">ฟ้า<small>ป.2 · คณิตศาสตร์วันนี้</small></span>
+    </div>
+    <div class="pad" style="padding-top:0">
+      <div class="lesson">
+        <div class="tag">บทเรียนวันนี้</div>
+        <h3>การบวกเลขสองหลักที่มีการทด</h3>
+        <div class="sum">
+          <div class="col-add"><span class="carry">1</span>27<br>+15<div class="rule">42</div></div>
+          <p>บวกหลักหน่วยก่อน 7 + 5 = 12 เขียน 2 ไว้ แล้ว<b style="color:var(--terracotta)">ทด 1</b> ขึ้นไปบนหลักสิบ</p>
+        </div>
+      </div>
+      <div class="ask-h">ถามครูช้างได้เลย <span style="font-size:12px;font-weight:400;color:var(--ink-3)">กดหรือพิมพ์</span></div>
+      <div class="chips"><span class="chip used">ทำไมต้องทด</span><span class="chip">ทดคืออะไร</span><span class="chip">ขอโจทย์อีกข้อ</span></div>
+      <div class="chat">
+        <div class="q">ทำไมต้องทด</div>
+        <div class="a">
+          <svg width="46" height="43" style="flex:none"><use href="#ele-think"/></svg>
+          <div class="bub">เพราะหลักหน่วยใส่ได้แค่ 9 ถ้าบวกแล้วได้ 10 ขึ้นไป ต้องทด 1 ไปที่หลักสิบจ้ะ
+            <div class="play-row">
+              <span class="play" aria-label="ฟังเสียง"><svg width="20" height="22" viewBox="0 0 20 22"><path d="M4 2.5l13 8.5-13 8.5z" fill="var(--ink)" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round"/></svg></span>
+              <span class="wave" aria-hidden="true"><i class="on" style="height:8px"></i><i class="on" style="height:16px"></i><i class="on" style="height:22px"></i><i style="height:12px"></i><i style="height:18px"></i><i style="height:9px"></i><i style="height:20px"></i><i style="height:14px"></i><i style="height:7px"></i><i style="height:15px"></i><i style="height:10px"></i></span>
+              <span style="font-size:12px;color:var(--ink-3);font-family:system-ui">0:06</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div style="margin-top:auto;padding-top:12px">
+        <div class="bigbtn"><svg width="28" height="28"><use href="#camera"/></svg> ถ่ายรูปใบงาน</div>
+      </div>
+    </div>
+  </div></div>
+  <p class="caption">ข · บทเรียน + ถามครูช้าง — lesson, ask, listen</p>
+  </div>
+
+  <!-- (c) Worksheet result -->
+  <div class="phone-col">
+  <div class="phone"><div class="screen">
+    <div class="statusbar"><span>09:51</span><span class="notch"></span><span>KhruChang</span></div>
+    <div class="topbar">
+      <span class="back"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M10 3L5 8l5 5" fill="none" stroke="var(--ink)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      <span class="who">ใบงานของฟ้า<small>การบวกมีทด · ตรวจแล้ว</small></span>
+    </div>
+    <div class="pad" style="padding-top:0">
+      <div class="score">
+        <div>
+          <div class="big">4<small>/5</small></div>
+          <div class="stars">
+            <svg width="20" height="20" fill="var(--turmeric)"><use href="#star"/></svg><svg width="20" height="20" fill="var(--turmeric)"><use href="#star"/></svg><svg width="20" height="20" fill="var(--turmeric)"><use href="#star"/></svg><svg width="20" height="20" fill="var(--turmeric)"><use href="#star"/></svg><svg width="20" height="20" fill="#fff8ea"><use href="#star"/></svg>
+          </div>
+        </div>
+        <p style="margin-left:6px">ถูก 4 ข้อจาก 5 ข้อ<br><span style="font-weight:400;font-size:13.5px;color:var(--ink-2)">ข้อที่ผิดมาดูด้วยกันนะ</span></p>
+      </div>
+      <div class="items">
+        <div class="item wrong">
+          <div class="row"><span class="n">1</span><span class="eq">27 + 15 = <span class="strike">32</span> → <span class="fix">42</span></span><span class="mark no"><svg width="16" height="16"><use href="#cross"/></svg></span></div>
+          <div class="explain">
+            <div class="col-add"><span class="carry">1</span>27<br>+15<div class="rule">42</div></div>
+            <span>7 บวก 5 ได้ 12 เขียน 2 แล้วทด 1 ไปหลักสิบ หลักสิบเป็น 2 + 1 + 1 = 4 คำตอบคือ 42 จ้ะ</span>
+          </div>
+        </div>
+        <div class="item"><span class="n">2</span><span class="eq">34 + 28 = 62</span><span class="mark ok"><svg width="16" height="16"><use href="#tick"/></svg></span></div>
+        <div class="item"><span class="n">3</span><span class="eq">46 + 17 = 63</span><span class="mark ok"><svg width="16" height="16"><use href="#tick"/></svg></span></div>
+        <div class="item"><span class="n">4</span><span class="eq">19 + 25 = 44</span><span class="mark ok"><svg width="16" height="16"><use href="#tick"/></svg></span></div>
+        <div class="item"><span class="n">5</span><span class="eq">58 + 36 = 94</span><span class="mark ok"><svg width="16" height="16"><use href="#tick"/></svg></span></div>
+      </div>
+      <div class="cheer">
+        <svg width="86" height="80" style="flex:none"><use href="#ele-cheer"/></svg>
+        <div class="bub">เก่งมากเลยจ้ะ ฟ้า!<br>อย่าลืมทด 1 นะ ครั้งหน้าถูกหมดแน่</div>
+      </div>
+      <div class="row-btns"><span class="ghost">ฟังคำอธิบาย</span><span class="ghost" style="background:var(--turmeric-soft)">ลองอีกใบ</span></div>
+    </div>
+  </div></div>
+  <p class="caption">ค · ผลตรวจใบงาน — marked worksheet, kind explanation</p>
+  </div>
+</section>
+
+<div class="section-label">หน้าจอครู <span>Teacher dashboard · laptop, 1280px</span></div>
+<section class="laptop">
+  <div class="lid"><div class="dash">
+    <div class="d-top">
+      <svg width="40" height="37"><use href="#ele-happy"/></svg>
+      <h2>ครูช้าง · ห้องเรียนรวม<span class="en">Khru Chang · combined classroom, Ban Huai Sai school</span></h2>
+      <div class="meta">
+        <span><b>วันพฤหัสบดี 28 พ.ย.</b><span class="en">Thursday 28 Nov · 09:52</span></span>
+        <span><b>6 / 6</b> คนออนไลน์<span class="en">children connected</span></span>
+        <span class="live"><span class="dot"></span>สด · live</span>
+      </div>
+    </div>
+    <div class="d-body">
+      <div class="d-main">
+        <div class="insight">
+          <svg width="52" height="48" style="flex:none"><use href="#ele-think"/></svg>
+          <p>ป.2 สองในสามคนยังติดเรื่อง "การทด"<span class="en">2 of 3 Grade 2 children are stuck on carrying in addition.</span></p>
+          <span class="act">สอนกลุ่มย่อย ป.2<span class="en">Plan a small-group review</span></span>
+        </div>
+
+        <div class="grade">
+          <div class="grade-h"><h4>ป.2 คณิตศาสตร์</h4><span class="en">Grade 2 · two-digit addition with carrying</span><span class="cnt">3 children</span></div>
+          <table>
+            <tr><th style="width:170px">นักเรียน · Student</th><th>กำลังทำ · Now doing</th><th style="width:150px">คะแนน · Score</th><th style="width:230px">ติดเรื่อง · Stuck on</th></tr>
+            <tr><td><span class="nm"><span class="mini-av" style="background:#DCE3F0">🐘</span>ฟ้า Fah</span></td><td>ส่งใบงานแล้ว<span class="en">Worksheet marked</span></td><td class="sc">⭐ 4/5<span class="bar"><i style="width:80%"></i></span></td><td><span class="stuck">การทด<span class="en">carrying in addition</span></span></td></tr>
+            <tr><td><span class="nm"><span class="mini-av" style="background:var(--turmeric-soft)">🐯</span>ต้น Ton</span></td><td>ถาม "ทดคืออะไร"<span class="en">Asked: "what is carrying?"</span></td><td class="sc">⭐ 3/5<span class="bar"><i class="lo" style="width:60%"></i></span></td><td><span class="stuck">การทด<span class="en">carrying in addition</span></span></td></tr>
+            <tr><td><span class="nm"><span class="mini-av" style="background:var(--terracotta-soft)">🐰</span>มิว Mew</span></td><td>อ่านบทเรียน<span class="en">Reading the lesson</span></td><td class="sc" style="color:var(--ink-3)">ยังไม่ส่ง<span class="en">not yet</span></td><td><span class="ok-chip">—</span></td></tr>
+          </table>
+        </div>
+        <div class="grade">
+          <div class="grade-h"><h4>ป.4 คณิตศาสตร์</h4><span class="en">Grade 4 · multiplication &amp; fractions</span><span class="cnt">2 children</span></div>
+          <table>
+            <tr><th style="width:170px">นักเรียน · Student</th><th>กำลังทำ · Now doing</th><th style="width:150px">คะแนน · Score</th><th style="width:230px">ติดเรื่อง · Stuck on</th></tr>
+            <tr><td><span class="nm"><span class="mini-av" style="background:var(--leaf-soft)">🐢</span>บีม Beam</span></td><td>การคูณสองหลัก<span class="en">Two-digit multiplication</span></td><td class="sc">⭐ 5/5<span class="bar"><i style="width:100%"></i></span></td><td><span class="ok-chip">ไม่มี · none</span></td></tr>
+            <tr><td><span class="nm"><span class="mini-av" style="background:#EADCF0">🦋</span>แพรว Praew</span></td><td>เศษส่วน<span class="en">Fractions worksheet</span></td><td class="sc">⭐ 2/5<span class="bar"><i class="lo" style="width:40%"></i></span></td><td><span class="stuck">เศษส่วนที่เท่ากัน<span class="en">equivalent fractions</span></span></td></tr>
+          </table>
+        </div>
+        <div class="grade">
+          <div class="grade-h"><h4>ป.5 คณิตศาสตร์</h4><span class="en">Grade 5 · decimals</span><span class="cnt">1 child</span></div>
+          <table>
+            <tr><th style="width:170px">นักเรียน · Student</th><th>กำลังทำ · Now doing</th><th style="width:150px">คะแนน · Score</th><th style="width:230px">ติดเรื่อง · Stuck on</th></tr>
+            <tr><td><span class="nm"><span class="mini-av" style="background:#D6EBEE">🐟</span>โอ๊ต Oat</span></td><td>บวกทศนิยม<span class="en">Adding decimals</span></td><td class="sc">⭐ 4/5<span class="bar"><i style="width:80%"></i></span></td><td><span class="ok-chip">ไม่มี · none</span></td></tr>
+          </table>
+        </div>
+      </div>
+
+      <aside class="d-side">
+        <div>
+          <div class="panel-h">หน้าจอกล่องครูช้าง<span class="en">The box, mirrored</span></div>
+          <div class="box">
+            <div class="oled">
+              <svg width="64" height="60" style="flex:none"><use href="#ele-oled"/></svg>
+              <div class="oled-txt">ป.2 คณิต<br>⭐ 4/5<br>WiFi: KhruChang</div>
+            </div>
+            <div class="box-side"><b>ออนไลน์ในห้อง</b>ไม่ใช้อินเทอร์เน็ต<span class="en" style="color:#5a3a1e">local only · 6 phones</span>
+              <div class="leds"><i></i><i></i><i class="y"></i></div>
+            </div>
+          </div>
+        </div>
+        <div style="min-height:0">
+          <div class="panel-h">ความเคลื่อนไหว<span class="en">Activity feed</span><span class="badge">1 รอครู</span></div>
+          <ul class="feed">
+            <li class="flag"><time>09:51</time><span class="mini-av" style="background:var(--terracotta-soft)">🐰</span>
+              <div><b>มิว</b> ถามนอกบทเรียน<span class="en">Mew asked something outside today's lesson</span>
+                <div class="flagbox"><q>ช้างกินอะไร</q><span class="en">"What do elephants eat?" — needs the teacher</span>
+                  <div class="flag-acts"><span class="pri">ตอบเอง<span class="en">I'll answer</span></span><span>ให้ครูช้างตอบ<span class="en">Let Khru Chang</span></span></div>
+                </div>
+              </div></li>
+            <li><time>09:50</time><span class="mini-av" style="background:#DCE3F0">🐘</span><div><b>ฟ้า</b> ส่งใบงาน ได้ ⭐ 4/5<span class="en">Fah's worksheet marked 4/5 — missed a carry on 27 + 15</span></div></li>
+            <li><time>09:47</time><span class="mini-av" style="background:var(--turmeric-soft)">🐯</span><div><b>ต้น</b> ถาม "ทดคืออะไร" · ตอบแล้ว<span class="en">Ton asked "what is carrying?" — answered with audio</span></div></li>
+            <li><time>09:44</time><span class="mini-av" style="background:#DCE3F0">🐘</span><div><b>ฟ้า</b> ถาม "ทำไมต้องทด" · ตอบแล้ว<span class="en">Fah asked "why do we carry?" — answered</span></div></li>
+            <li><time>09:40</time><span class="mini-av" style="background:var(--leaf-soft)">🐢</span><div><b>บีม</b> ส่งใบงาน ได้ ⭐ 5/5<span class="en">Beam's multiplication sheet marked 5/5</span></div></li>
+          </ul>
+        </div>
+      </aside>
+    </div>
+  </div></div>
+  <div class="base"></div>
+</section>
+
+<section class="notes">
+  <div><b>Paper, ink, and a slight wobble</b>Every outline is indigo ink on cream; the elephant runs through a gentle displacement filter so it reads hand-drawn, never vector-slick. No glows, no confetti.</div>
+  <div><b>One elephant, three moods</b>Happy on the picker, thinking (trunk to chin) while answering, encouraging (trunk raising a star) on results. The box OLED shows the same face as line art.</div>
+  <div><b>Kids get big targets; the teacher gets rows</b>Phone screens use 50px+ controls and one action per screen. The dashboard swaps cards for compact tables grouped by grade, with Thai first and an English subtitle line under everything for judges.</div>
+</section>
+</body>
+</html>
