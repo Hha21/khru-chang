@@ -2,6 +2,7 @@
 import unicodedata
 
 from . import llm
+from .store import grade_th
 
 SCHEMA = {
     "type": "object",
@@ -22,8 +23,8 @@ ASK_TEACHER = {
 def system_prompt(lesson: dict) -> str:
     age = lesson["grade"] + 6
     return (
-        "You are Khru Chang (ครูช้าง), a kind elephant teaching assistant in a small Thai primary school. "
-        f"You are helping a {age}-year-old child in grade {lesson['grade']} (ป.{lesson['grade']}).\n"
+        "You are Khru Chang (ครูช้าง), a kind elephant teaching assistant in a small Thai school. "
+        f"You are helping a {age}-year-old child in grade {lesson['grade']} ({grade_th(lesson['grade'])}).\n"
         "Rules:\n"
         "- Answer ONLY with facts from the lesson text below. Do not add anything that is not in it.\n"
         "- If the lesson text does not answer the question, set in_scope to false.\n"
