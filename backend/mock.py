@@ -1,0 +1,63 @@
+"""Mock AI: canned but contract-exact behaviour so the frontend can be built without the Jetson.
+
+Mock rules (documented in API.md §8):
+- /api/ask: a question containing "ช้าง" or "elephant" is treated as out of scope.
+- /api/worksheet: a photo under 10 KB comes back "unclear"; otherwise question 1 is read as a
+  carrying/borrowing mistake and the rest as correct.
+"""
+import math
+import struct
+import wave
+from pathlib import Path
+
+from . import marking
+
+UNCLEAR_BELOW_BYTES = 10_000
+
+
+def write_chime(path: Path, seconds: float = 0.7, rate: int = 16000):
+    """A two-note chime standing in for Thai speech."""
+    frames = bytearray()
+    n = int(seconds * rate)
+    for i in range(n):
+        t = i / rate
+        f = 660 if t < seconds / 2 else 880
+        env = math.exp(-6 * (t % (seconds / 2)))
+        frames += struct.pack("<h", int(12000 * env * math.sin(2 * math.pi * f * t)))
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with wave.open(str(path), "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(rate)
+        w.writeframes(bytes(frames))
+
+
+def ask(lesson: dict, question: str) -> dict:
+    q = question.lower()
+    if "ช้าง" in q or "elephant" in q:
+        return {"in_scope": False,
+                "answer_th": "คำถามนี้ดีมาก แต่ไม่ได้อยู่ในบทเรียนวันนี้ ลองถามครูนะ",
+                "answer_en": "That's a great question, but it isn't in today's lesson. Try asking your teacher!",
+                "mood": "encouraging"}
+    first_th = lesson["text_th"].split(" ")[0]
+    return {"in_scope": True,
+            "answer_th": f"(คำตอบตัวอย่าง) {first_th}",
+            "answer_en": f"(Mock answer) This is where Khru Chang answers “{question}” from the lesson "
+                         f"“{lesson['title_en']}”.",
+            "mood": "happy"}
+
+
+def read_worksheet(lesson: dict, photo: bytes):
+    """Pretend to read the photo. Returns (status, [(n, question, child_answer)])."""
+    if len(photo) < UNCLEAR_BELOW_BYTES:
+        return "unclear", []
+    items = []
+    for item in lesson["worksheet"]["items"]:
+        p = marking.parse_question(item["question"])
+        child = p.answer
+        if item["n"] == 1:
+            ones_carry = p.op == "+" and p.a % 10 + p.b % 10 >= 10
+            ones_borrow = p.op == "-" and p.a % 10 < p.b % 10
+            child = p.answer - 10 if ones_carry else p.answer + 10 if ones_borrow else p.answer + 1
+        items.append((item["n"], item["question"], str(child)))
+    return "ok", items

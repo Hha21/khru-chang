@@ -1,0 +1,16 @@
+{
+  "id": "p4-sci-plant-parts",
+  "grade": 4,
+  "subject": "science",
+  "title_th": "ส่วนประกอบของพืชและหน้าที่",
+  "title_en": "Parts of a plant and what they do",
+  "text_th": "พืชมีส่วนประกอบสำคัญ คือ ราก ลำต้น ใบ ดอก ผล และเมล็ด รากช่วยยึดลำต้นไว้กับดิน และดูดน้ำกับแร่ธาตุจากดิน ลำต้นช่วยลำเลียงน้ำจากรากขึ้นไปที่ใบ ใบสีเขียวมีคลอโรฟิลล์ ใช้แสงแดด น้ำ และแก๊สคาร์บอนไดออกไซด์สร้างอาหาร เรียกว่า การสังเคราะห์ด้วยแสง และปล่อยแก๊สออกซิเจนออกมา ดอกช่วยในการสืบพันธุ์ เมื่อได้รับการผสมเกสรจะเจริญเป็นผล และภายในผลมีเมล็ดที่งอกเป็นต้นใหม่ได้",
+  "text_en": "A plant's main parts are roots, stem, leaves, flowers, fruits and seeds. Roots hold the plant in the soil and take up water and minerals. The stem carries water from the roots to the leaves. Green leaves contain chlorophyll and use sunlight, water and carbon dioxide to make food; this is called photosynthesis, and it releases oxygen. Flowers help the plant reproduce: after pollination they grow into fruits, and the seeds inside the fruits can grow into new plants.",
+  "suggested_questions": [
+    {"th": "ทำไมใบไม้เป็นสีเขียว", "en": "Why are leaves green?"},
+    {"th": "รากมีหน้าที่อะไร", "en": "What do roots do?"},
+    {"th": "การสังเคราะห์ด้วยแสงคืออะไร", "en": "What is photosynthesis?"}
+  ],
+  "skills": [{"id": "plant-parts", "label_th": "ส่วนประกอบของพืช", "label_en": "parts of a plant"}],
+  "worksheet": null
+}

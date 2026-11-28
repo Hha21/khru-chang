@@ -1,0 +1,8 @@
+[
+  {"id": "s01", "name": "ฟ้า", "name_en": "Fah", "grade": 2, "avatar": "🐘"},
+  {"id": "s02", "name": "ต้น", "name_en": "Ton", "grade": 2, "avatar": "🐯"},
+  {"id": "s03", "name": "มิว", "name_en": "Mew", "grade": 2, "avatar": "🐰"},
+  {"id": "s04", "name": "บีม", "name_en": "Beam", "grade": 4, "avatar": "🐢"},
+  {"id": "s05", "name": "แพรว", "name_en": "Praew", "grade": 4, "avatar": "🦋"},
+  {"id": "s06", "name": "โอ๊ต", "name_en": "Oat", "grade": 5, "avatar": "🐟"}
+]

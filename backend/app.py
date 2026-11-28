@@ -1,0 +1,168 @@
+"""Khru Chang backend. Contract: API.md.
+
+Run (mock):  KC_MOCK=1 uvicorn backend.app:app --reload --port 8000
+"""
+import asyncio
+import os
+import secrets
+import time
+from pathlib import Path
+from typing import List, Optional
+
+from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
+
+from . import content, marking, mock
+from .schemas import (AskRequest, AskResponse, BoxState, Dashboard, Health, Lesson, LessonSummary,
+                      Ok, Student, WorksheetResponse)
+from .store import Store
+
+VERSION = "0.1.0"
+MOCK = os.environ.get("KC_MOCK", "1") == "1"
+MOCK_DELAY = float(os.environ.get("KC_MOCK_DELAY", "1"))
+MODEL = os.environ.get("KC_MODEL", "gemma4:e2b-it-qat")
+MAX_PHOTO_BYTES = 10 * 1024 * 1024
+
+ROOT = Path(__file__).resolve().parent.parent
+RUNTIME = ROOT / "runtime"
+AUDIO_DIR, PHOTO_DIR = RUNTIME / "audio", RUNTIME / "photos"
+for d in (AUDIO_DIR, PHOTO_DIR):
+    d.mkdir(parents=True, exist_ok=True)
+
+STUDENTS = content.load_students()
+LESSONS = content.load_lessons()
+store = Store(STUDENTS, LESSONS, wifi=os.environ.get("KC_WIFI", "KhruChang"))
+
+app = FastAPI(title="Khru Chang API", version=VERSION,
+              description="Contract: API.md. Every response model here mirrors it.")
+app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
+
+
+def fail(status: int, code: str, en: str, th: str):
+    raise HTTPException(status, detail={"code": code, "message_en": en, "message_th": th})
+
+
+def get_student(sid: str) -> dict:
+    if sid not in STUDENTS:
+        fail(404, "student_not_found", "Unknown student", "ไม่พบชื่อนักเรียน")
+    return STUDENTS[sid]
+
+
+def get_lesson(lid: str) -> dict:
+    if lid not in LESSONS:
+        fail(404, "lesson_not_found", "Unknown lesson", "ไม่พบบทเรียน")
+    return LESSONS[lid]
+
+
+def speak(text_th: str, rid: str) -> Optional[str]:
+    """Write /audio/{rid}.wav for text_th. Returns its URL, or None if TTS is unavailable."""
+    path = AUDIO_DIR / f"{rid}.wav"
+    if MOCK:
+        mock.write_chime(path)
+        return f"/audio/{rid}.wav"
+    return None  # real TTS: backend/tts.py (to do)
+
+
+# ---- endpoints -------------------------------------------------------------------------
+@app.get("/api/health", response_model=Health)
+def health():
+    return {"ok": True, "mock": MOCK, "model": MODEL, "tts": MOCK, "version": VERSION}
+
+
+@app.get("/api/students", response_model=List[Student])
+def students():
+    return list(STUDENTS.values())
+
+
+@app.get("/api/lessons", response_model=List[LessonSummary])
+def lessons(grade: Optional[int] = None):
+    return [{**{k: l[k] for k in ("id", "grade", "subject", "title_th", "title_en")},
+             "has_worksheet": bool(l.get("worksheet"))}
+            for l in LESSONS.values() if grade is None or l["grade"] == grade]
+
+
+@app.get("/api/lessons/{lesson_id}", response_model=Lesson)
+def lesson(lesson_id: str):
+    return content.public_lesson(get_lesson(lesson_id))
+
+
+@app.post("/api/ask", response_model=AskResponse)
+async def ask(req: AskRequest):
+    student, lesson = get_student(req.student_id), get_lesson(req.lesson_id)
+    if not req.question.strip():
+        fail(400, "empty_question", "The question is empty", "ยังไม่ได้พิมพ์คำถาม")
+    t0, rid = time.time(), "a_" + secrets.token_hex(3)
+    store.set_box("thinking", store.lesson_line(lesson), "กำลังคิด...")
+    if MOCK:
+        await asyncio.sleep(2.0 * MOCK_DELAY)
+        out = mock.ask(lesson, req.question)
+    else:
+        fail(503, "not_ready", "The real tutor isn't wired up yet", "ระบบยังไม่พร้อม")
+    store.record_ask(rid, student, lesson, req.question, out["in_scope"])
+    store.set_box(out["mood"], store.lesson_line(lesson), "ถามครูนะ" if not out["in_scope"] else "ตอบแล้ว!")
+    return {"id": rid, **out, "audio_url": speak(out["answer_th"], rid),
+            "seconds": round(time.time() - t0, 2)}
+
+
+@app.post("/api/worksheet", response_model=WorksheetResponse)
+async def worksheet(student_id: str = Form(...), lesson_id: str = Form(...), photo: UploadFile = File(...)):
+    student, lesson = get_student(student_id), get_lesson(lesson_id)
+    if not lesson.get("worksheet"):
+        fail(400, "no_worksheet", "This lesson has no worksheet", "บทเรียนนี้ไม่มีใบงาน")
+    data = await photo.read()
+    if not data:
+        fail(400, "empty_photo", "The photo is empty", "ไม่มีรูปภาพ")
+    if len(data) > MAX_PHOTO_BYTES:
+        fail(413, "photo_too_large", "The photo is larger than 10 MB", "รูปภาพใหญ่เกินไป")
+    t0, rid = time.time(), "w_" + secrets.token_hex(3)
+    (PHOTO_DIR / f"{rid}.jpg").write_bytes(data)  # stays on the box; becomes benchmark data
+    store.set_box("thinking", store.lesson_line(lesson), "กำลังตรวจ...")
+
+    if MOCK:
+        await asyncio.sleep(4.0 * MOCK_DELAY)
+        status, read_items = mock.read_worksheet(lesson, data)
+    else:
+        fail(503, "not_ready", "The real marker isn't wired up yet", "ระบบยังไม่พร้อม")
+
+    if status == "unclear":
+        result = {"status": "unclear", "items": [], "score": 0, "total": 0,
+                  "feedback_th": "รูปไม่ชัด ลองถ่ายใหม่ให้เห็นใบงานทั้งแผ่นนะ",
+                  "feedback_en": "The photo isn't clear. Try again with the whole worksheet in view.",
+                  "mood": "encouraging"}
+        store.set_box("encouraging", store.lesson_line(lesson), "ถ่ายใหม่นะ")
+        speech = result["feedback_th"]
+    else:
+        items = [marking.mark_item(n, q, a) for n, q, a in read_items]
+        score = sum(i["correct"] for i in items)
+        fb_th, fb_en, mood = marking.feedback(score, len(items), [i["n"] for i in items if not i["correct"]])
+        result = {"status": "ok", "items": items, "score": score, "total": len(items),
+                  "feedback_th": fb_th, "feedback_en": fb_en, "mood": mood}
+        store.record_worksheet(rid, student, lesson, result)
+        store.set_box(mood, store.lesson_line(lesson), f"⭐ {score}/{len(items)}")
+        first_wrong = next((i for i in items if not i["correct"]), None)
+        speech = fb_th + (" " + first_wrong["explanation_th"] if first_wrong else "")
+    return {"id": rid, **result, "audio_url": speak(speech, rid), "seconds": round(time.time() - t0, 2)}
+
+
+@app.get("/api/dashboard", response_model=Dashboard)
+def dashboard():
+    return store.dashboard()
+
+
+@app.get("/api/box", response_model=BoxState)
+def box():
+    return store.box()
+
+
+@app.post("/api/reset", response_model=Ok)
+def reset():
+    store.reset()
+    return {"ok": True}
+
+
+# ---- static files (after the API routes) ------------------------------------------------
+app.mount("/audio", StaticFiles(directory=AUDIO_DIR), name="audio")
+app.mount("/dev", StaticFiles(directory=ROOT / "frontend" / "dev", html=True), name="dev")
+app.mount("/teacher", StaticFiles(directory=ROOT / "frontend" / "teacher", html=True), name="teacher")
+app.mount("/", StaticFiles(directory=ROOT / "frontend" / "kid", html=True), name="kid")

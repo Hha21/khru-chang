@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Khru Chang: contract test client</title>
+<style>
+  body { font: 16px/1.5 system-ui, "Noto Sans Thai", sans-serif; max-width: 40rem; margin: 1rem auto; padding: 0 1rem; }
+  section { border: 1px solid #ccc; border-radius: 8px; padding: .75rem 1rem; margin: .75rem 0; }
+  pre { background: #f4f4f4; padding: .5rem; overflow-x: auto; font-size: 12px; max-height: 18rem; }
+  button, select, input { font: inherit; padding: .3rem .6rem; }
+</style>
+</head>
+<body>
+<h1>Khru Chang · contract test client</h1>
+<p>Reference only: a bare client for every endpoint in <code>API.md</code>. The real kids' app is at <a href="/">/</a>, the dashboard at <a href="/teacher/">/teacher/</a>.</p>
+<p id="health">…</p>
+
+<section>
+  <label>Student <select id="student"></select></label>
+  <label>Lesson <select id="lesson"></select></label>
+</section>
+
+<section>
+  <h3>Ask (POST /api/ask)</h3>
+  <input id="q" size="30" value="ทำไมต้องทด"> <button id="ask">Ask</button>
+  <small>(mock: a question with "ช้าง" or "elephant" is out of scope)</small>
+  <pre id="askOut"></pre>
+</section>
+
+<section>
+  <h3>Worksheet (POST /api/worksheet)</h3>
+  <input id="photo" type="file" accept="image/*" capture="environment">
+  <small>(mock: a file under 10 KB comes back "unclear")</small>
+  <pre id="wsOut"></pre>
+</section>
+
+<section>
+  <h3>Box + dashboard (polled every 2 s)</h3>
+  <button id="reset">POST /api/reset</button>
+  <pre id="boxOut"></pre>
+  <pre id="dashOut"></pre>
+</section>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const api = async (path, opts) => {
+  const r = await fetch(path, opts);
+  const body = await r.json();
+  if (!r.ok) throw body;
+  return body;
+};
+
+// Phones block audio.play() unless it follows a tap. Unlock one <audio> element on the first
+// tap, then reuse it for every answer.
+const player = new Audio();
+let unlocked = false;
+document.addEventListener("click", () => {
+  if (unlocked) return;
+  player.src = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=";
+  player.play().catch(() => {});
+  unlocked = true;
+}, { once: false });
+const say = (url) => { if (url) { player.src = url; player.play().catch(() => {}); } };
+
+// Resize to ≤1280 px, JPEG ~0.85, before upload (API.md: POST /api/worksheet).
+async function resizePhoto(file, maxSide = 1280) {
+  const img = await createImageBitmap(file);
+  const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(img.width * scale);
+  canvas.height = Math.round(img.height * scale);
+  canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+  return new Promise((res) => canvas.toBlob(res, "image/jpeg", 0.85));
+}
+
+async function init() {
+  const h = await api("/api/health");
+  $("health").textContent = `health: ok=${h.ok} mock=${h.mock} model=${h.model} tts=${h.tts}`;
+  for (const s of await api("/api/students"))
+    $("student").add(new Option(`${s.avatar} ${s.name} (${s.name_en}) ป.${s.grade}`, s.id));
+  for (const l of await api("/api/lessons"))
+    $("lesson").add(new Option(`ป.${l.grade} ${l.title_th}${l.has_worksheet ? " 📝" : ""}`, l.id));
+}
+
+$("ask").onclick = async () => {
+  $("askOut").textContent = "thinking…";
+  try {
+    const r = await api("/api/ask", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ student_id: $("student").value, lesson_id: $("lesson").value, question: $("q").value }) });
+    $("askOut").textContent = JSON.stringify(r, null, 1);
+    say(r.audio_url);
+  } catch (e) { $("askOut").textContent = JSON.stringify(e, null, 1); }
+};
+
+$("photo").onchange = async () => {
+  const file = $("photo").files[0];
+  if (!file) return;
+  $("wsOut").textContent = "marking…";
+  const fd = new FormData();
+  fd.append("student_id", $("student").value);
+  fd.append("lesson_id", $("lesson").value);
+  fd.append("photo", await resizePhoto(file), "worksheet.jpg");
+  try {
+    const r = await api("/api/worksheet", { method: "POST", body: fd });
+    $("wsOut").textContent = JSON.stringify(r, null, 1);
+    say(r.audio_url);
+  } catch (e) { $("wsOut").textContent = JSON.stringify(e, null, 1); }
+};
+
+$("reset").onclick = () => api("/api/reset", { method: "POST" });
+
+setInterval(async () => {
+  $("boxOut").textContent = JSON.stringify(await api("/api/box"), null, 1);
+  $("dashOut").textContent = JSON.stringify(await api("/api/dashboard"), null, 1);
+}, 2000);
+
+init().catch((e) => { $("health").textContent = "backend not reachable: " + e; });
+</script>
+</body>
+</html>

@@ -1,0 +1,126 @@
+"""In-memory state: attempts, feed, and what the two OLEDs show. Lost on restart (fine for a demo)."""
+import threading
+import time
+from datetime import datetime, timezone
+
+SUBJECT_TH = {"math": "คณิต", "science": "วิทย์", "thai": "ไทย", "english": "อังกฤษ"}
+ERROR_LABEL = {
+    "forgot_carry": ("ลืมทด", "forgot to carry"),
+    "forgot_borrow": ("ลืมยืม", "forgot to borrow"),
+    "off_by_one": ("คลาดไป 1", "off by one"),
+    "swapped_digits": ("สลับหลัก", "swapped digits"),
+    "wrong_operation": ("ใช้เครื่องหมายผิด", "wrong operation"),
+    "blank": ("ยังไม่ได้ตอบ", "left blank"),
+    "other": ("ผิด", "mistake"),
+}
+IDLE_AFTER_S = 30
+
+
+def now_iso() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+class Store:
+    def __init__(self, students: dict, lessons: dict, wifi: str = "KhruChang"):
+        self.students, self.lessons, self.wifi = students, lessons, wifi
+        self.lock = threading.Lock()
+        self.reset()
+
+    def reset(self):
+        with self.lock:
+            self.worksheets = {sid: [] for sid in self.students}  # sid -> [{"time", "wrong_skills", ...}]
+            self.last_active = {}
+            self.feed = []
+            self._box = {"mood": "idle", "line1": "Khru Chang", "line2": f"WiFi: {self.wifi}",
+                         "updated": time.time()}
+
+    # ---- the two displays -------------------------------------------------------------
+    def set_box(self, mood, line1=None, line2=None):
+        with self.lock:
+            self._box.update(mood=mood, updated=time.time())
+            if line1 is not None:
+                self._box["line1"] = line1
+            if line2 is not None:
+                self._box["line2"] = line2
+
+    def box(self) -> dict:
+        with self.lock:
+            b = dict(self._box)
+        if b["mood"] != "idle" and b["mood"] != "thinking" and time.time() - b["updated"] > IDLE_AFTER_S:
+            b.update(mood="idle", line1="Khru Chang", line2=f"WiFi: {self.wifi}")
+        return {"mood": b["mood"], "line1": b["line1"], "line2": b["line2"], "wifi": self.wifi,
+                "updated_at": datetime.fromtimestamp(b["updated"], timezone.utc).isoformat(timespec="seconds")}
+
+    @staticmethod
+    def lesson_line(lesson: dict) -> str:
+        return f"ป.{lesson['grade']} {SUBJECT_TH.get(lesson['subject'], lesson['subject'])}"
+
+    # ---- recording activity ----------------------------------------------------------
+    def _add_feed(self, entry):
+        self.feed.insert(0, entry)
+        del self.feed[50:]
+
+    def record_ask(self, rid, student, lesson, question, in_scope):
+        with self.lock:
+            self.last_active[student["id"]] = now_iso()
+            if in_scope:
+                self._add_feed({"id": rid, "time": now_iso(), "student_id": student["id"],
+                                "student_name": student["name"], "kind": "ask",
+                                "summary_th": f"ถาม: {question}",
+                                "summary_en": f"Asked about {lesson['title_en']}: “{question}”",
+                                "needs_teacher": False})
+            else:
+                self._add_feed({"id": rid, "time": now_iso(), "student_id": student["id"],
+                                "student_name": student["name"], "kind": "flagged",
+                                "summary_th": f"คำถามสำหรับครู: {question}",
+                                "summary_en": f"Needs you: “{question}” (not in today's lesson)",
+                                "needs_teacher": True})
+
+    def record_worksheet(self, rid, student, lesson, result):
+        ws = lesson["worksheet"]
+        skill_of = {i["n"]: i.get("skill") for i in ws["items"]}
+        wrong = [i for i in result["items"] if not i["correct"]]
+        with self.lock:
+            self.last_active[student["id"]] = now_iso()
+            self.worksheets[student["id"]].append({
+                "time": now_iso(), "score": result["score"], "total": result["total"],
+                "wrong_skills": [skill_of.get(i["n"]) for i in wrong if skill_of.get(i["n"])],
+                "lesson_id": lesson["id"]})
+            first = wrong[0] if wrong else None
+            extra_en = f", {ERROR_LABEL[first['error_type']][1]} in Q{first['n']}" if first else ""
+            extra_th = f" ข้อ {first['n']} {ERROR_LABEL[first['error_type']][0]}" if first else ""
+            self._add_feed({"id": rid, "time": now_iso(), "student_id": student["id"],
+                            "student_name": student["name"], "kind": "worksheet",
+                            "summary_th": f"{ws['title_th']}: ถูก {result['score']}/{result['total']}{extra_th}",
+                            "summary_en": f"{ws['title_en']}: {result['score']}/{result['total']}{extra_en}",
+                            "needs_teacher": False})
+
+    # ---- dashboard ---------------------------------------------------------------------
+    def dashboard(self) -> dict:
+        skill_labels = {}
+        for lesson in self.lessons.values():
+            for s in lesson.get("skills", []):
+                skill_labels[s["id"]] = s
+        with self.lock:
+            students = []
+            for sid, s in self.students.items():
+                attempts = self.worksheets[sid]
+                latest = attempts[-1] if attempts else None
+                counts = {}
+                for a in attempts:
+                    for sk in a["wrong_skills"]:
+                        counts[sk] = counts.get(sk, 0) + 1
+                stuck = {sk for sk, c in counts.items() if c >= 2}
+                if latest:
+                    stuck |= set(latest["wrong_skills"])
+                students.append({
+                    **{k: s[k] for k in ("id", "name", "name_en", "grade", "avatar")},
+                    "attempts": len(attempts),
+                    "score": latest["score"] if latest else 0,
+                    "total": latest["total"] if latest else 0,
+                    "stuck_on": [{"skill": sk, "label_th": skill_labels.get(sk, {}).get("label_th", sk),
+                                  "label_en": skill_labels.get(sk, {}).get("label_en", sk)}
+                                 for sk in sorted(stuck)],
+                    "last_active": self.last_active.get(sid),
+                })
+            return {"students": students, "feed": list(self.feed)}

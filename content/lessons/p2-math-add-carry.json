@@ -1,0 +1,27 @@
+{
+  "id": "p2-math-add-carry",
+  "grade": 2,
+  "subject": "math",
+  "title_th": "การบวกเลขสองหลักที่มีการทด",
+  "title_en": "Adding two-digit numbers with carrying",
+  "text_th": "การบวกเลขสองหลัก เราบวกทีละหลัก เริ่มจากหลักหน่วยก่อน แล้วจึงบวกหลักสิบ ถ้าผลบวกในหลักหน่วยได้ 10 หรือมากกว่า เราเขียนเฉพาะตัวเลขหลักหน่วยไว้ แล้วทด 1 ไปบวกเพิ่มในหลักสิบ เพราะ 10 หน่วย เท่ากับ 1 สิบ ตัวอย่าง 27 + 15 หลักหน่วย 7 + 5 = 12 เขียน 2 ทด 1 หลักสิบ 2 + 1 + 1 = 4 ดังนั้น 27 + 15 = 42 อย่าลืมบวกตัวที่ทดไว้ด้วยนะ",
+  "text_en": "To add two-digit numbers, add one column at a time, starting with the ones, then the tens. If the ones add up to 10 or more, write down only the ones digit and carry 1 to the tens column, because 10 ones make 1 ten. Example: 27 + 15. Ones: 7 + 5 = 12, write 2, carry 1. Tens: 2 + 1 + 1 = 4. So 27 + 15 = 42. Don't forget to add the number you carried!",
+  "suggested_questions": [
+    {"th": "ทำไมต้องทด", "en": "Why do we carry?"},
+    {"th": "ทดคืออะไร", "en": "What does carrying mean?"},
+    {"th": "ถ้าหลักหน่วยบวกกันได้ไม่ถึง 10 ต้องทดไหม", "en": "Do I carry if the ones add up to less than 10?"}
+  ],
+  "skills": [{"id": "carrying", "label_th": "การทด", "label_en": "carrying in addition"}],
+  "worksheet": {
+    "id": "ws-p2-add-1",
+    "title_th": "ใบงานที่ 1 การบวกมีทด",
+    "title_en": "Worksheet 1: adding with carrying",
+    "items": [
+      {"n": 1, "question": "27 + 15", "answer": "42", "skill": "carrying"},
+      {"n": 2, "question": "38 + 24", "answer": "62", "skill": "carrying"},
+      {"n": 3, "question": "46 + 19", "answer": "65", "skill": "carrying"},
+      {"n": 4, "question": "55 + 36", "answer": "91", "skill": "carrying"},
+      {"n": 5, "question": "18 + 43", "answer": "61", "skill": "carrying"}
+    ]
+  }
+}
