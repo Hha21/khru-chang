@@ -340,7 +340,7 @@ Then open:
 - `http://localhost:8000/dev/`: a bare reference client that calls every endpoint. Copy the photo-resize and audio-unlock code from it.
 
 The mock follows this contract exactly. It waits about 2 s for `/api/ask` and 4 s for `/api/worksheet` (set `KC_MOCK_DELAY=0.1` to speed it up), and the audio is a chime standing in for Thai speech. To exercise every path:
-- **Out-of-scope question:** include "ช้าง" or "elephant" in the question.
+- **Out-of-scope question:** include "ช้าง" or "elephant" in the question. This is a mock rule only: since D7, a real box with the Wikipedia ZIM installed answers "ช้าง" questions from the encyclopedia, so to reach the teacher on a real box ask about the class itself (homework, tomorrow's lesson).
 - **Unclear photo:** upload any JPEG or PNG under 10 KB.
 - **Normal worksheet:** any larger photo. Question 1 comes back as a carrying (or borrowing) mistake (on a multiple-choice worksheet: the wrong option) and the rest correct. Submit twice for the same student and "stuck on" appears on the dashboard.
 
@@ -356,9 +356,9 @@ Run the tests with `pytest` (they cover the marking rules, the lesson-pack check
 | D4 | 2026-11-28 | Patrick | Patrick's work lands through PRs. After testing and Patrick's QC, either side may merge. | Decided |
 | D5 | 2026-11-28 | Patrick | Teacher replies to flagged questions: the dashboard sends `POST /api/teacher/reply`, the kid app polls `GET /api/replies` and shows the answer under the question with ▶ audio (no autoplay). Additive only: two new endpoints and optional feed fields `answered`, `reply_th`, `reply_en`; nothing renamed or removed. Lives in `app.py`/`store.py` so mock and real mode share it. | Decided; merged (PR #18) |
 | D6 | 2026-11-28 | Patrick | Marked worksheets for science, Thai and English through **multiple choice**, keeping "code marks, never the LLM": the reader reports which option key the child marked, `marking.py` compares it with `answer`, and a wrong choice's explanation names the right option and quotes the item's `evidence_*` sentence from the lesson. Additive only: optional item fields `type`, `question_th`, `question_en`, `options` (§3, §4), new `error_type` `wrong_choice`, paper rule in §6. | Decided; merged (PR #18) |
-| D7 | 2026-11-28 | Harry | Ask anything: `/api/ask` falls back to an offline Thai Wikipedia (Kiwix `wikipedia_th_all_mini`, 599 MB, on the box) when the lesson doesn't cover a question; `lesson_id` may be `null`; new fields `source`, `source_title`. | Decided by Harry; Patrick to build the UI |
+| D7 | 2026-11-28 | Harry | Ask anything: `/api/ask` falls back to an offline Thai Wikipedia (Kiwix `wikipedia_th_all_mini`, 599 MB, on the box) when the lesson doesn't cover a question; `lesson_id` may be `null`; new fields `source`, `source_title`. | Decided; UI merged (PR #21 kids' app, #20 dashboard) |
 | D8 | 2026-11-28 | Harry | Home language: optional `home_lang` (`th`/`ms`/`my`/`en`) on students; responses add `*_home` copies of child-facing text, number-checked by code; audio stays Thai. | **Parked** (team decision, 13:55): the code stays and is tested, but no children in the roster use it, so the demo never translates; frontends don't need to build it. To bring it back, give a child `home_lang`. |
-| D9 | 2026-11-28 | Harry | Practice to mastery: `POST /api/practice`, `POST /api/practice/{id}/answer`; 3 code-generated questions aimed at the child's latest mistake; mastered at 3 in a row; dashboard `mastered`. | Decided by Harry; Patrick to build the UI |
-| D10 | 2026-11-28 | Harry | Teacher's briefing: `GET /api/briefing`, LLM-written, names and numbers checked by code, template fallback. | Decided by Harry; Patrick to build the UI |
-| D11 | 2026-11-28 | Harry | `mood: "celebrate"` for 5/5 and mastery. | Decided by Harry |
+| D9 | 2026-11-28 | Harry | Practice to mastery: `POST /api/practice`, `POST /api/practice/{id}/answer`; 3 code-generated questions aimed at the child's latest mistake; mastered at 3 in a row; dashboard `mastered`. | Decided; UI merged (PR #20 dashboard, #21 kids' app) |
+| D10 | 2026-11-28 | Harry | Teacher's briefing: `GET /api/briefing`, LLM-written, names and numbers checked by code, template fallback. | Decided; UI merged (PR #20 dashboard) |
+| D11 | 2026-11-28 | Harry | `mood: "celebrate"` for 5/5 and mastery. | Decided; UI merged (PR #20 dashboard, #21 kids' app, #22 celebration) |
 | D12 | 2026-11-28 | Patrick | Hardening: teacher key, upload limits, photo retention (`KC_TEACHER_KEY`, `KC_KEEP_PHOTOS`, §2). | Decided; merged (PR #18) |

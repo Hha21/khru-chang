@@ -1,6 +1,6 @@
 # Khru Chang (ครูช้าง): pitch script and Q&A prep
 
-3:00 pitch: about 285 spoken words plus a 60-second live demo on slide 6. The same text is in each slide's speaker notes.
+3:00 pitch: about 285 spoken words plus a 60-second live demo on slide 6. This file is the current text. The deck's speaker notes (and slides 5 and 10) are an older draft that differs in four places: slide 5's "$249" (on the slide and in its notes) and "a few seconds per answer" (speed is not measured; the box is built on a $249 dev kit plus storage and OLEDs), slide 10's "$249 per school" and "Subjects beyond maths" tile (worksheets in science, Thai and English are already marked, D6), the slide 6 notes' demo question, and the close slide's Q&A answers 4, 7 and 10. Where they differ, this file is right.
 Slide 8 states the benchmark method only: there are no benchmark numbers yet. The Thai has not yet been reviewed by a native speaker.
 
 | # | Slide | Time | Length |
@@ -39,7 +39,7 @@ It's a box built on a 249-dollar Jetson dev kit, with its own WiFi. Children's d
 2. The judge taps a suggested question. Khru Chang answers; tap play to hear it.
 3. The judge photographs the paper worksheet with one deliberate mistake. Result 4/5, the carrying mistake explained aloud. Point at the dashboard: "stuck on: carrying".
 4. Say "We've just cut the internet." Disconnect and run one more question: it still works.
-5. On the dashboard, the teacher replies to a flagged out-of-lesson question (for example ช้างกินอะไร). The reply appears on the child's phone.
+5. The judge asks ช้างสูบบุหรี่ได้ไหม ("can elephants smoke?"). Khru Chang says ถามครูนะ and flags it, because the code blocklist sends any question about cigarettes to the teacher (on the real box and the mock alike; ช้างกินอะไร is not a good choice, as the real box answers it from Wikipedia). On the dashboard, the teacher replies; the reply appears on the child's phone. Rehearse this on the box before the pitch.
 
 Backup: the recorded demo video.
 
@@ -52,7 +52,7 @@ Our benchmark is in progress, so there are no numbers yet. The method: a test se
 **9. Use of AI to build it (2:32–2:40)**
 Codex agents built the box's pipeline, Claude Code agents built the apps and lessons, and the box runs its own model.
 
-On the slide: "Built with Codex: the box's AI pipeline (vision read → code marking → Thai explanation → TTS) was built by Codex agents, orchestrated by Claude." The kids' app, teacher dashboard and 18 lessons (ป.1–ม.3) were built with Claude Code agents working to a shared contract (API.md) through PRs, AI code review and QC, with over 200 automated tests. The product runs an on-device model. Lesson packs are written centrally with AI help, to be reviewed by a teacher before use, then loaded onto the box to run offline (like DLTV: central production, local delivery; no affiliation with DLTV or OBEC).
+On the slide: "Built with Codex: the box's AI pipeline (vision read → code marking → Thai explanation → TTS) was built by Codex agents, orchestrated by Claude." The kids' app, teacher dashboard and 18 lessons (ป.1–ม.3) were built with Claude Code agents working to a shared contract (API.md) through PRs (reviewed in the agent session before each PR was opened) and hand QC, with over 200 automated tests. The product runs an on-device model. Lesson packs are written centrally with AI help, to be reviewed by a teacher before use, then loaded onto the box to run offline (like DLTV: central production, local delivery; no affiliation with DLTV or OBEC).
 
 **10. Impact and scale (2:40–2:54)**
 Fifteen thousand small schools, including about fifteen hundred that can't be merged, a DLTV network that already reaches them, and a box of at most 25 watts that can run on solar. Next: voice questions, Isan and Patani Malay, and reading-aloud practice.
@@ -62,7 +62,7 @@ The satellite brings the lesson. Khru Chang lets the children ask it questions. 
 
 ## Q&A prep (2 minutes)
 
-Not in the deck. The same list is in the close slide's speaker notes. Keep each answer to one or two sentences.
+Not in the deck. An older version of this list is in the close slide's speaker notes; use this one. Keep each answer to one or two sentences.
 
 1. **What if it misreads handwriting?**
    Worksheets have clear answer boxes. If the model is unsure it asks the child to retake the photo instead of guessing, and the teacher sees every mark and every child's question on the dashboard.
@@ -81,7 +81,7 @@ Not in the deck. The same list is in the close slide's speaker notes. Keep each 
 8. **What about licensing?**
    The Thai voice is CC-BY-NC, which is fine for a hackathon. A deployment would license a commercial Thai voice.
 9. **How did you use AI to build it?**
-   Codex agents, orchestrated by Claude, built the box's AI pipeline (vision read, code marking, Thai explanation, TTS). Claude Code agents built the kids' app, dashboard and 18 lessons to a shared contract (API.md), through PRs, AI code review and QC, with over 200 automated tests.
+   Codex agents, orchestrated by Claude, built the box's AI pipeline (vision read, code marking, Thai explanation, TTS). Claude Code agents built the kids' app, dashboard and 18 lessons to a shared contract (API.md), through PRs (reviewed in the agent session before each PR was opened) and hand QC, with over 200 automated tests.
 10. **Other subjects and languages?**
     Lesson Q&A works for any lesson pack. Worksheets are marked by code in every subject we ship: maths by recomputing each answer, and science, Thai and English by code-checked multiple choice, where a wrong answer's explanation quotes the lesson's own evidence sentence. Isan and Patani Malay explanations are on the roadmap.
 
