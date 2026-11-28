@@ -78,7 +78,7 @@ The app is a web page the box serves over its WiFi, so there's nothing to instal
 2. **No age-limited accounts.** Primary-school children (ages 6–12) are below most chatbots' minimum age. The school owns the box, and the teacher is in charge.
 3. **One box per school, not one subscription per child.** One GPU box serves every cheap device in the room. Phones only capable of a web browser get the same AI.
 4. **It works in schools too remote to merge,** which are also where connectivity is weakest.
-5. **It runs vision, language and speech at the same time,** locally, in a few seconds on the box. A Raspberry Pi can't do this; a Jetson can, at 7–25 W.
+5. **It runs vision, language and speech at the same time,** locally on the box (speed not yet measured). A Raspberry Pi can't do this; a Jetson can, at 7–25 W.
 
 ### Content: the DLTV model, central production with local delivery
 - **Lesson packs** (lesson text, suggested questions, worksheets) are written centrally, with AI help, and are to be reviewed by a teacher before use (the current ones have not been). They are loaded onto the box whenever there's a connection; after that the box runs offline. Today: 18 lessons from ป.1 adding to ม.3 equations, written by Patrick with AI assistance.
@@ -156,7 +156,7 @@ tools/              synthetic worksheet photos, reading benchmark
 | gemma4 vision reading a photo of a Thai document | Numbers read correctly; **Thai labels misread**; its own arithmetic was wrong |
 | Memory | Model + vision ≈ 6.2 GB of 7.4 GB. The first image request ran out of memory when the page cache was full. |
 
-**Lesson for the design:** the model reads, code does the maths, and the model explains using values supplied by code. A different model checks the meaning, because a model is too lenient when it checks its own output.
+**Lesson for the design:** the model reads, code does the maths, and the model explains using values supplied by code. A different model checks the meaning, because a model is too lenient when it checks its own output. (Not built: the code checks numbers and names instead; see `backend/briefing.py` and `backend/translate.py`.)
 
 ### Model benchmark (afternoon)
 - **Test set:** about 20 worksheet photos (handwritten, some deliberately messy) plus about 20 lesson questions.
