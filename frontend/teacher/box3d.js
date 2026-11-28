@@ -140,7 +140,7 @@ function build(gltf) {
   const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
   scene.environment = envTex; scene.environmentIntensity = 0.55;
   pmrem.dispose();
-  const camera = new THREE.PerspectiveCamera(26, 1.4, 0.05, 50);
+  const camera = new THREE.PerspectiveCamera(26, 1.4, 0.4, 40);
   const HOME = new THREE.Vector3(0, 6.9, 8.4), HOME_T = new THREE.Vector3(0, 1.1, 0);
   camera.position.copy(HOME); camera.lookAt(HOME_T);
 
