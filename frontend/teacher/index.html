@@ -81,6 +81,23 @@
         <path d="M100 26l3.6 7.4 8.1 1.2-5.9 5.7 1.4 8.1-7.2-3.8-7.2 3.8 1.4-8.1-5.9-5.7 8.1-1.2z"/>
       </g>
     </symbol>
+    <!-- D11 celebrate: trunk raised high, eyes smiling shut, stars around -->
+    <symbol id="oled-celebrate" viewBox="0 0 120 112">
+      <g fill="none" stroke="#dfe9ff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+        <use href="#oled-base"/>
+        <path d="M52 62c0 9 4 14 10 14s11-6 13-15c2-11 7-21 14-27 3-2 7-1 7 3"/>
+        <path d="M68 62c0 6 0 10-1 13"/>
+        <path d="M42 50c3-5 8-5 11 0"/><path d="M67 50c3-5 8-5 11 0"/>
+        <path d="M14 6v12M8 12h12"/>
+      </g>
+      <path d="M106 2l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z" fill="#dfe9ff"/>
+      <path d="M24 26l1.8 3.6 4 .6-2.9 2.8.7 4-3.6-1.9-3.6 1.9.7-4-2.9-2.8 4-.6z" fill="#dfe9ff"/>
+      <circle cx="112" cy="30" r="2.5" fill="#dfe9ff"/>
+    </symbol>
+    <!-- feed icons (D7 encyclopedia, D9 practice) -->
+    <symbol id="ico-book" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M3 5.5c3-1.5 6-1.5 9 .5v13c-3-2-6-2-9-.5z"/><path d="M21 5.5c-3-1.5-6-1.5-9 .5v13c3-2 6-2 9-.5z"/></g></symbol>
+    <symbol id="ico-target" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/></g><circle cx="12" cy="12" r="1.6" fill="currentColor"/></symbol>
+    <symbol id="ico-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
     <symbol id="star" viewBox="0 0 24 24"><path d="M12 2.5l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.3l-5.8 3.1 1.1-6.5L2.6 9.3l6.5-.9z" stroke="var(--ink)" stroke-width="1.6" stroke-linejoin="round"/></symbol>
   </defs>
 </svg>
@@ -108,6 +125,15 @@
 
   <div class="body">
     <main class="main">
+      <!-- D10 teacher's briefing: loaded once on open and on Refresh, never polled (3–6 s on the box) -->
+      <section class="brief" id="brief" aria-labelledby="brief-h">
+        <div class="brief-h">
+          <h2 id="brief-h">สรุปสำหรับครู<span class="en-inline">Teacher's briefing</span></h2>
+          <span class="brief-meta" id="brief-meta"></span>
+          <button class="ghost brief-btn" id="brief-btn" type="button">ทำสรุปใหม่<span class="en-inline">Refresh</span></button>
+        </div>
+        <div class="brief-body" id="brief-body" aria-live="polite"></div>
+      </section>
       <section class="insight" id="insight" aria-live="polite"></section>
       <div id="grades"></div>
     </main>
