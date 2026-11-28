@@ -72,13 +72,17 @@ def test_parse_question(question, normalised, answer):
     assert item["question"] == normalised and item["correct"] and item["correct_answer"] == answer
 
 
-@pytest.mark.parametrize("question", ["7 ÷ 2", "5 ÷ 0", "2x + 3 = 10", "x = x", "2y + 1 = 5", "hello"])
+@pytest.mark.parametrize("question", ["7 ÷ 2", "5 ÷ 0", "2x + 3 = 10", "x = x", "2y + 1 = 5", "hello",
+                                      "3x-2", "3x - 2", "7x8", "7 x -8", "2x"])
 def test_unmarkable_questions_are_refused(question):
     assert marking.parse_question(question) is None
 
 
 @pytest.mark.parametrize("raw, value", [
     ("4", 4), ("x = 4", 4), ("x=4", 4), ("X = -3", -3), ("-5", -5), ("−5", -5), (" 4 2 ", 42),
+    ("(-4)", -4), ("x = (-4)", -4), ("[-4]", -4),
+    ("–4", -4), ("—4", -4), ("－4", -4), ("- 5", -5), ("4.5", None), ("5-3", None), ("1 - 2", None),
+    ("42.", None), ("x = 4 = 5", None),
     ("", None), ("x =", None), (None, None),
 ])
 def test_parse_answer(raw, value):
@@ -91,7 +95,9 @@ def test_parse_answer(raw, value):
     ("7 × 8", "15", "wrong_operation"),
     ("7 × 8", "65", "swapped_digits"),
     ("6 × 7", "x = 42", "none"),
-    ("156 ÷ 12", "12", "times_table"),
+    ("156 ÷ 12", "11", "times_table"),
+    ("156 ÷ 12", "12", "off_by_one"),
+    ("7 × 8", "55", "off_by_one"),
     ("156 ÷ 12", "31", "swapped_digits"),
     ("48 ÷ 6", "288", "wrong_operation"),
     ("48 ÷ 6", "42", "wrong_operation"),
@@ -124,7 +130,7 @@ def test_classify_d2(question, child, expected):
 
 
 @pytest.mark.parametrize("question, child", [
-    ("7 × 8", "54"), ("156 ÷ 12", "12"), ("4 - 9", "5"), ("5 - (-3)", "2"), ("7 × 8", "15"),
+    ("7 × 8", "54"), ("156 ÷ 12", "11"), ("4 - 9", "5"), ("5 - (-3)", "2"), ("7 × 8", "15"),
     ("48 ÷ 6", "42"), ("2x + 3 = 11", "7"), ("2x + 3 = 11", "8"), ("5x - 7 = 3x + 1", "1"),
     ("x - 4 = -9", "20"), ("268 + 157", "315"), ("403 - 158", "355"), ("-6 - 2", "-9"),
 ])
@@ -154,3 +160,64 @@ def test_mock_reads_new_question_types():
     lesson = {"worksheet": {"items": [{"n": 1, "question": "2x + 3 = 11"}, {"n": 2, "question": "7 × 8"}]}}
     status, items = mock.read_worksheet(lesson, b"x" * 20_000)
     assert status == "ok" and [marking.mark_item(*i)["correct"] for i in items] == [False, True]
+
+
+@pytest.mark.parametrize("question", ["7 ÷ 2", "3x-2", "2x + 3 = 10"])
+def test_content_loader_refuses_unmarkable_questions(tmp_path, monkeypatch, question):
+    import json
+    from backend import content
+    (tmp_path / "lessons").mkdir()
+    lesson = {"id": "bad", "grade": 5, "subject": "math", "skills": [{"id": "s"}],
+              "worksheet": {"items": [{"n": 1, "question": question, "answer": "1", "skill": "s"}]}}
+    (tmp_path / "lessons" / "bad.json").write_text(json.dumps(lesson), encoding="utf-8")
+    monkeypatch.setattr(content, "CONTENT", tmp_path)
+    with pytest.raises(ValueError, match="can't parse"):
+        content.load_lessons()
+
+
+def _classify_pre_d2(a, op, b, child):
+    """classify() for a ± b exactly as it was before D2 (commit 179f848)."""
+    c = a + b if op == "+" else a - b
+    if child is None:
+        return "blank"
+    if child == c:
+        return "none"
+    if op == "+":
+        ones = a % 10 + b % 10
+        if ones >= 10 and (child == c - 10 or str(child) == f"{a // 10 + b // 10}{ones}"):
+            return "forgot_carry"
+        if child == a - b:
+            return "wrong_operation"
+    else:
+        if a % 10 < b % 10:
+            columnwise = abs(a // 10 - b // 10) * 10 + abs(a % 10 - b % 10)
+            if child in (columnwise, c + 10):
+                return "forgot_borrow"
+        if child == a + b:
+            return "wrong_operation"
+    if abs(child - c) == 1:
+        return "off_by_one"
+    if c >= 10 and str(child) == str(c)[::-1]:
+        return "swapped_digits"
+    return "other"
+
+
+def test_original_a_plus_minus_b_classify_exactly_as_before():
+    """Every 2-digit a ± b with a non-negative result, against every plausible child answer."""
+    checked = 0
+    for a in range(100):
+        for b in range(100):
+            for op in "+-":
+                c = a + b if op == "+" else a - b
+                if c < 0:
+                    continue  # negative results are new (sign_error, D2)
+                p = marking.Problem(a, op, b)
+                ones = a % 10 + b % 10
+                kids = {c, c + 1, c - 1, c + 10, c - 10, a + b, abs(a - b), int(str(c)[::-1]), 0, 99,
+                        abs(a // 10 - b // 10) * 10 + abs(a % 10 - b % 10)}
+                if ones >= 10:
+                    kids.add(int(f"{a // 10 + b // 10}{ones}"))
+                for child in (k for k in kids if k >= 0):  # pre-D2 answers could not be negative
+                    assert marking.classify(p, child) == _classify_pre_d2(a, op, b, child), (a, op, b, child)
+                    checked += 1
+    assert checked > 100_000

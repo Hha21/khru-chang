@@ -13,7 +13,10 @@ from itertools import combinations
 from typing import Optional, Union
 
 _NUM = r"\(?\s*([-−]?\s*\d+)\s*\)?"
-_Q = re.compile(rf"^\s*{_NUM}\s*([+\-−×xX*÷/])\s*{_NUM}\s*$")
+_Q = re.compile(rf"^\s*{_NUM}\s*([+\-−×*÷/])\s*{_NUM}\s*$")
+# letter x as "times" only in the unambiguous form "7 x 8": spaces round it, unsigned second operand
+_QX = re.compile(rf"^\s*{_NUM}\s+([xX])\s+(\d+)\s*$")
+_DASHES = str.maketrans({"−": "-", "–": "-", "—": "-", "－": "-"})
 _OPS = {"+": "+", "-": "-", "−": "-", "×": "×", "x": "×", "X": "×", "*": "×", "÷": "÷", "/": "÷"}
 _TERM = re.compile(r"[+-]?(\d*x|\d+)")
 _TH_OP = {"+": "บวก", "-": "ลบ", "×": "คูณ", "÷": "หาร"}
@@ -109,7 +112,7 @@ def parse_question(q: str) -> Optional[Union[Problem, Equation]]:
             return None
         e = Equation(left[0], left[1], right[0], right[1])
         return e if e.C and e.D % e.C == 0 else None
-    m = _Q.match(q)
+    m = _Q.match(q) or _QX.match(q)
     if not m:
         return None
     a, b = (int(g.replace("−", "-").replace(" ", "")) for g in (m.group(1), m.group(3)))
@@ -117,15 +120,21 @@ def parse_question(q: str) -> Optional[Union[Problem, Equation]]:
     return p if p.answer is not None else None
 
 
+_ANSWER = re.compile(r"(?:x=)?([+-]?)(\d+)")
+
+
 def parse_answer(s: Optional[str]) -> Optional[int]:
-    """'42', '-5', '−5', 'x = 4', 'x=-3' -> int; blank or unreadable -> None."""
+    """'42', '-5', '−5', '(-4)', 'x = 4', 'x=-3' -> int.
+
+    Blank or anything else ('4.5', '5-3', '1 - 2') -> None, which marks as blank/unreadable
+    rather than guessing by gluing digits together."""
     if s is None:
         return None
-    s = re.sub(r"^\s*[xX]\s*=", "", s.replace("−", "-"))
-    digits = re.sub(r"\D", "", s)
-    if not digits:
+    s = re.sub(r"[\s()\[\]]", "", s.translate(_DASHES)).lower()
+    m = _ANSWER.fullmatch(s)
+    if not m:
         return None
-    return -int(digits) if s.strip().startswith("-") else int(digits)
+    return -int(m.group(2)) if m.group(1) == "-" else int(m.group(2))
 
 
 def _digits(n: int, width: int) -> list:
@@ -168,7 +177,22 @@ def classify(p: Union[Problem, Equation], child: Optional[int]) -> str:
     width = len(str(max(abs(p.a), abs(p.b))))
     if p.op in "+-" and not nonneg and child in (_apply(-p.a, p.op, p.b), _apply(p.a, p.op, -p.b)):
         return "sign_error"
-    if p.op == "+" and nonneg:
+    if p.op in "+-" and nonneg and p.a < 100 and p.b < 100 and c >= 0:
+        # two-digit a ± b: exactly the original (pre-D2) rules
+        if p.op == "+":
+            ones = p.a % 10 + p.b % 10
+            if ones >= 10 and (child == c - 10 or str(child) == f"{p.a // 10 + p.b // 10}{ones}"):
+                return "forgot_carry"
+            if child == p.a - p.b:
+                return "wrong_operation"
+        else:
+            if p.a % 10 < p.b % 10:
+                columnwise = abs(p.a // 10 - p.b // 10) * 10 + abs(p.a % 10 - p.b % 10)
+                if child in (columnwise, c + 10):
+                    return "forgot_borrow"
+            if child == p.a + p.b:
+                return "wrong_operation"
+    elif p.op == "+" and nonneg:
         da, db = _digits(p.a, width), _digits(p.b, width)
         no_carry = sum((x + y) % 10 * 10 ** i for i, (x, y) in enumerate(zip(da, db)))
         if no_carry != c:  # some column carried
@@ -192,12 +216,12 @@ def classify(p: Union[Problem, Equation], child: Optional[int]) -> str:
         return "wrong_operation"
     elif p.op == "÷" and child in (p.a * p.b, p.a - p.b):
         return "wrong_operation"
+    if abs(child - c) == 1:
+        return "off_by_one"
     if c >= 10 and child >= 0 and str(child) == str(c)[::-1]:
         return "swapped_digits"
     if p.op in "×÷":
         return "times_table"
-    if abs(child - c) == 1:
-        return "off_by_one"
     return "other"
 
 
@@ -291,7 +315,7 @@ def explain(p: Union[Problem, Equation], error: str, child: Optional[int] = None
                 f"หลักสิบเหลือ {t} ลบ {b10} เท่ากับ {t - b10} คำตอบคือ {c} จ้ะ",
                 f"{a1} minus {b1} doesn't work, so borrow 1 ten: {a1 + 10} minus {b1} is {d1}. "
                 f"The tens are now {t}, and {t} minus {b10} is {t - b10}. The answer is {c}.")
-    if error in ("forgot_carry", "forgot_borrow") and nonneg:
+    if error in ("forgot_carry", "forgot_borrow") and nonneg and p.op in "+-":
         return _column_walk(p)
     if error == "sign_error":
         if p.op == "-" and p.b < 0:
