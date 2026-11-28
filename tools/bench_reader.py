@@ -7,14 +7,14 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from backend import content, llm, reader  # noqa: E402
+from backend import content, llm, marking, reader  # noqa: E402
 
 
 def main(d):
     d = Path(d)
     lessons = content.load_lessons()
     truth = json.loads((d / "truth.json").read_text(encoding="utf-8"))
-    right = total = 0
+    right = exact = total = 0
     times = []
     for case in truth:
         ws = lessons[case["lesson_id"]]["worksheet"]
@@ -23,13 +23,16 @@ def main(d):
         got = {str(n): a for n, _, a in items}
         marks = []
         for n, want in case["answers"].items():
-            ok = got.get(n) == want
+            # what matters is the value marking will see: "x = 4" == "4", "−3" == "-3"
+            ok = marking.parse_answer(got.get(n)) == marking.parse_answer(want)
             right += ok
+            exact += got.get(n) == want
             total += 1
-            marks.append(f"{n}:{got.get(n)!s:>4}{'' if ok else '✗(' + str(want) + ')'}")
+            marks.append(f"{n}:{got.get(n)!s:>6}{'' if ok else '✗(' + str(want) + ')'}")
         print(f"{case['file']:45} {status:7} {secs:5.1f}s  " + "  ".join(marks), flush=True)
-    print(f"\nmodel {llm.MODEL}: {right}/{total} answers read exactly "
-          f"({100 * right / max(1, total):.0f}%), mean {sum(times) / len(times):.1f}s per worksheet "
+    print(f"\nmodel {llm.MODEL}: {right}/{total} answers read correctly "
+          f"({100 * right / max(1, total):.0f}%; {exact} character-for-character), "
+          f"mean {sum(times) / len(times):.1f}s per worksheet "
           f"(first includes model load: {times[0]:.1f}s)")
 
 
