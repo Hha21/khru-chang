@@ -256,3 +256,38 @@ def test_every_spoken_sentence_is_precomputable():
         items = [marking.mark_item(i["n"], i["question"], a) for i, a in zip(ws["items"], answers)]
         score = sum(i["correct"] for i in items)
         assert set(marking.speech_segments(score, len(items), items)) <= cached
+
+
+@pytest.mark.parametrize("text, spoken", [
+    ("2x + 3 = 11", "สองเอ็กซ์ บวก สาม เท่ากับ สิบเอ็ด"),
+    ("x = -4", "เอ็กซ์ เท่ากับ ลบสี่"),
+    ("-3 + 5", "ลบสาม บวก ห้า"),
+    ("84 ÷ 4", "แปดสิบสี่ หาร สี่"),
+    ("123 × 12", "หนึ่งร้อยยี่สิบสาม คูณ สิบสอง"),
+    ("5x - 7 = 3x + 1", "ห้าเอ็กซ์ ลบ เจ็ด เท่ากับ สามเอ็กซ์ บวก หนึ่ง"),
+    ("7 - (-2)", "เจ็ด ลบ ลบสอง"),
+])
+def test_to_speech_new_question_types(text, spoken):
+    from backend.thai_speech import to_speech
+    assert to_speech(text) == spoken
+
+
+def test_reader_prompt_matches_printed_layout():
+    from backend import content, reader
+    lessons = content.load_lessons()
+    eq = reader.prompt_for(lessons["m3-math-linear-equations"]["worksheet"])
+    assert "x = [ box ]" in eq and "2x + 3 = 11" in eq
+    story = reader.prompt_for(lessons["p6-math-word-problems"]["worksheet"])
+    assert "ซื้อสมุด" in story
+
+
+def test_every_lesson_worksheet_speech_is_speakable():
+    """Every precomputed sentence must reduce to Thai letters and spaces (nothing the voice drops)."""
+    import re
+    from backend import content
+    from backend.thai_speech import to_speech
+    for lesson in content.load_lessons().values():
+        if lesson.get("worksheet"):
+            for text in marking.all_speech_for(lesson["worksheet"]):
+                spoken = to_speech(text)
+                assert re.fullmatch(r"[\u0E00-\u0E7F\s]+", spoken), (lesson["id"], text, spoken)

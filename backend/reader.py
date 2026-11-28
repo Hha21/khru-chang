@@ -16,14 +16,24 @@ SCHEMA = {
 }
 
 
+def printed_line(item: dict) -> str:
+    """The item as it appears on the printed worksheet (content/worksheets/build.py)."""
+    q = item["question"].replace("-", "−")
+    if "=" in item["question"]:
+        return f"{item['n']})  {q}      x = [ box ]"
+    if item.get("story_th"):
+        return f"{item['n']})  {item['story_th']}  {q} = [ box ]"
+    return f"{item['n']})  {q} = [ box ]"
+
+
 def prompt_for(worksheet: dict) -> str:
-    lines = "\n".join(f"{i['n']})  {i['question']} = [ box ]" for i in worksheet["items"])
+    lines = "\n".join(printed_line(i) for i in worksheet["items"])
     return (
         f"This is a photo of a child's maths worksheet ({worksheet['id']}). Its printed questions are:\n"
         f"{lines}\n\n"
         "For each question, read the number the child HANDWROTE in the answer box (blue or pencil).\n"
         "Copy exactly what the child wrote, digit by digit, even if it is wrong. Never correct it and "
-        "never work out the answer yourself.\n"
+        "never work out the answer yourself. Keep a minus sign if the child wrote one (e.g. -3).\n"
         "Some boxes may be EMPTY. For each box, first decide box_has_handwriting: is there any "
         "handwriting inside that box? If not, answer is null. Do not fill in empty boxes.\n"
         "If this is not that worksheet, or the photo is too blurry to read, set readable to false."
