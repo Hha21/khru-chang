@@ -24,6 +24,29 @@
     return { th: hhmm(iso), en: `at ${hhmm(iso)}` };
   }
 
+  // Roster avatars arrive as emoji (API.md); draw them as picture-book SVGs instead (avatars.js).
+  const avatar = (emoji, name, size) => window.KCAvatars ? KCAvatars.svg(emoji, size, name) : "";
+  const STAR = `<svg class="star" width="15" height="15" fill="var(--turmeric)" aria-hidden="true"><use href="#star"/></svg>`;
+
+  // English for the box's OLED lines, which the backend sends in Thai only.
+  const SUBJ_EN = { "คณิต": "math", "วิทย์": "science", "ไทย": "Thai", "อังกฤษ": "English" };
+  const LINE2_EN = { "กำลังคิด...": "thinking…", "ตอบแล้ว!": "answered!", "ถามครูนะ": "ask your teacher",
+    "กำลังตรวจ...": "marking the worksheet…", "ถ่ายใหม่นะ": "take the photo again", "ครูตอบแล้ว!": "teacher replied!", "สวัสดี": "hello" };
+  const LINE1_EN = { "ครูช้าง": "Khru Chang" };
+  const hasThai = (t) => /[\u0E00-\u0E7F]/.test(t);
+  function boxEn(l1, l2) {
+    const out = [];
+    const m = /^(ป|ม)\.(\d+)\s*(.*)$/.exec(l1 || "");
+    if (m) out.push(`${m[1] === "ป" ? "Grade" : "M."} ${m[2]}${m[3] ? " " + (SUBJ_EN[m[3]] || m[3]) : ""}`);
+    else if (LINE1_EN[l1]) out.push(LINE1_EN[l1]);
+    else if (l1 && !hasThai(l1)) out.push(l1);
+    const t = String(l2 || "").trim(), sc = /^\u2B50\uFE0F?\s*(\d+\/\d+)$/.exec(t);
+    if (sc) out.push(`worksheet score ${sc[1]}`);
+    else if (LINE2_EN[t]) out.push(LINE2_EN[t]);
+    else if (t && !hasThai(t)) out.push(t);
+    return out.join(" · ");
+  }
+
   const MOODS = {
     idle: ["พักอยู่", "idle, waiting"],
     listening: ["กำลังฟัง", "listening"],
@@ -119,7 +142,7 @@
     const activeN = students.filter((s) => s.last_active && now - Date.parse(s.last_active) < ACTIVE_MS).length;
     setText($("active-count"), `${activeN} / ${students.length} คนเข้าเรียน`);
 
-    const ask = flags ? `<div class="ask">${flags} คำถามรอครู<span class="en">${flags} question${flags > 1 ? "s" : ""} for you</span></div>` : "";
+    const ask = flags ? `<div class="ask">${flags} คำถามรอครู<span class="en">${flags} question${flags > 1 ? "s" : ""} waiting for you</span></div>` : "";
     let html;
     if (!lines.length) {
       html = `<svg width="56" height="52" aria-hidden="true"><use href="#ele-happy"/></svg><div class="lines"><p class="lead">ยังไม่มีใครติดขัดตอนนี้<span class="en">Nobody is stuck right now. Khru Chang will flag a skill when a child gets it wrong.</span></p></div>${ask}`;
@@ -157,12 +180,12 @@
     let score = `<span class="muted">—</span>`;
     if (num(s.total) > 0) {
       const pct = Math.max(0, Math.min(100, Math.round((num(s.score) / num(s.total)) * 100)));
-      score = `<span class="sc"><svg width="16" height="16" fill="var(--turmeric)" aria-hidden="true"><use href="#star"/></svg>${num(s.score)}/${num(s.total)}<span class="bar"><i class="${pct < 60 ? "lo" : ""}" style="width:${pct}%"></i></span></span>`;
+      score = `<span class="sc">${STAR}${num(s.score)}/${num(s.total)}<span class="bar"><i class="${pct < 60 ? "lo" : ""}" style="width:${pct}%"></i></span></span>`;
     }
     const stuck = s.stuck_on.length
       ? `<div class="chips">${s.stuck_on.map((k) => `<span class="stuck">${esc(k.label_th)}<span class="en">${esc(k.label_en)}</span></span>`).join("")}</div>`
       : s.attempts ? `<span class="ok-chip">ไม่มี<span class="en-inline">none</span></span>` : `<span class="muted">—</span>`;
-    return `<td><div class="nm"><span class="av" aria-hidden="true">${esc(s.avatar)}</span><span><b>${esc(s.name)}</b><span class="en">${esc(s.name_en)}</span></span></div></td>
+    return `<td><div class="nm"><span class="av">${avatar(s.avatar, s.name, 40)}</span><span><b>${esc(s.name)}</b><span class="en">${esc(s.name_en)}</span></span></div></td>
 <td class="now">${nowCell}</td>
 <td>${score}</td>
 <td><span class="num">${n}</span></td>
@@ -202,7 +225,7 @@
       const t = topics[g] || [];
       const topic = t.length ? `<span class="topic">${esc(t[0].th)}<span class="en-inline">${esc(t[0].en)}</span>${t.length > 1 ? ` <span class="muted">+${t.length - 1}</span>` : ""}</span>` : "";
       setHtml(sec.querySelector(".grade-h"), "gh" + g,
-        `<h3>${gradeTh(g)}<span class="en-inline">${gradeEn(g)}</span></h3>${topic}<span class="cnt">${list.length} ${list.length === 1 ? "child" : "children"}</span>`);
+        `<h3>${gradeTh(g)}<span class="en-inline">${gradeEn(g)}</span></h3>${topic}<span class="cnt">${list.length} คน<span class="en-inline">${list.length === 1 ? "child" : "children"}</span></span>`);
 
       const tbody = sec.querySelector("tbody");
       const ids = list.map((s) => "r" + s.id);
@@ -228,16 +251,16 @@
       <input name="answer" type="text" autocomplete="off" required placeholder="ตอบเป็นไทยหรืออังกฤษ / reply in Thai or English" aria-label="คำตอบของครู (teacher's reply)">
       <button class="send" type="submit">ส่ง<span class="en-inline">Send</span></button>
       <span class="err" role="alert" hidden>ส่งไม่สำเร็จ<span class="en-inline">not sent, try again</span></span></form>`;
-  const replyShown = (f) => `<div class="reply-done">ครูตอบแล้ว: ${esc(f.reply_th)}${f.reply_en && f.reply_en !== f.reply_th ? `<span class="en">${esc(f.reply_en)}</span>` : ""}</div>`;
+  const replyShown = (f) => `<div class="reply-done"><span class="rl">ครูตอบแล้ว<span class="en-inline">you replied</span></span>${esc(f.reply_th)}${f.reply_en && f.reply_en !== f.reply_th ? `<span class="en">${esc(f.reply_en)}</span>` : ""}</div>`;
 
-  function feedItem(f, avatar, pinned) {
+  function feedItem(f, av, pinned) {
     const k = KINDS[f.kind] || [f.kind, f.kind];
     const open = f.kind === "flagged" && !f.answered;
     const body = pinned
       ? `<div class="flagbox"><div class="qt">${esc(f.summary_th)}</div><span class="en">${esc(f.summary_en)}</span>
          ${open ? replyForm(f) : ""}<button class="seen" type="button" data-seen="${esc(f.id)}">รับทราบ<span class="en-inline">got it</span></button></div>`
       : `<div class="sum">${esc(f.summary_th)}<span class="en">${esc(f.summary_en)}</span></div>${f.answered ? replyShown(f) : open ? replyForm(f) : ""}`;
-    return `<time datetime="${esc(f.time)}">${hhmm(f.time)}</time><span class="av" aria-hidden="true">${esc(avatar || "🙂")}</span>
+    return `<time datetime="${esc(f.time)}">${hhmm(f.time)}</time><span class="av">${avatar(av, f.student_name, 32)}</span>
 <div><span class="who">${esc(f.student_name)}</span> <span class="kind">${k[0]}<span class="en-inline">${k[1]}</span></span>${body}</div>`;
   }
 
@@ -250,7 +273,7 @@
 
     const badge = $("flag-count");
     if (badge.hidden !== !pinned.length) badge.hidden = !pinned.length;
-    setText(badge, `${pinned.length} รอครู`);
+    setHtml(badge, "badge", `${pinned.length} รอครู<span class="en-inline">waiting</span>`);
 
     if (!ordered.length) {
       for (const li of ol.children) if (li.id) prevHtml.delete(li.id);
@@ -319,7 +342,11 @@
     const use = $("oled-use");
     if (use.getAttribute("href") !== "#oled-" + mood) use.setAttribute("href", "#oled-" + mood);
     const put = (id, v) => { const el = $(id); const t = v || " "; if (el.textContent !== t) el.textContent = t; };
-    put("l1", b.line1); put("l2", b.line2); put("wifi", b.wifi && !String(b.line2 || "").includes(b.wifi) ? "WiFi: " + b.wifi : "");
+    put("l1", b.line1);
+    // The OLED draws a star glyph; the mirror swaps the emoji for the drawn star.
+    const l2 = String(b.line2 || "");
+    setHtml($("l2"), "l2", l2 ? esc(l2).replace(/\u2B50\uFE0F?\s*/g, STAR.replace("var(--turmeric)", "#dfe9ff")) : "&nbsp;");
+    put("box-en", boxEn(b.line1, b.line2)); put("wifi", b.wifi && !String(b.line2 || "").includes(b.wifi) ? "WiFi: " + b.wifi : "");
     put("mood-th", MOODS[mood][0]); put("mood-en", MOODS[mood][1]);
   }
 
@@ -337,7 +364,7 @@
   const str = (v) => (v == null ? "" : String(v));
   function normalize(d) {
     const students = (Array.isArray(d && d.students) ? d.students : []).filter(Boolean).map((s) => ({
-      id: str(s.id), name: str(s.name), name_en: str(s.name_en), avatar: str(s.avatar) || "🙂",
+      id: str(s.id), name: str(s.name), name_en: str(s.name_en), avatar: str(s.avatar),
       grade: num(s.grade) || 1, attempts: num(s.attempts), score: num(s.score), total: num(s.total),
       last_active: s.last_active || null,
       stuck_on: (Array.isArray(s.stuck_on) ? s.stuck_on : []).filter(Boolean)
