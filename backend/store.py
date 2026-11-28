@@ -14,6 +14,7 @@ ERROR_LABEL = {
     "sign_error": ("เครื่องหมายบวกลบผิด", "sign slip"),
     "blank": ("ยังไม่ได้ตอบ", "left blank"),
     "other": ("ผิด", "mistake"),
+    "wrong_choice": ("เลือกคำตอบผิด", "picked the wrong answer"),
 }
 IDLE_AFTER_S = 30
 

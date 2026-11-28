@@ -381,3 +381,48 @@ def mark_item(n: int, question: str, child_answer: Optional[str]) -> dict:
     return {"n": n, "question": str(p), "child_answer": None if child is None else str(child),
             "correct_answer": str(p.answer), "correct": err == "none", "error_type": err,
             "explanation_th": th, "explanation_en": en}
+
+
+# ---- multiple choice (D6) ----------------------------------------------------------------
+CHOICE_KEYS = ["ก", "ข", "ค", "ง"]
+_LATIN_KEYS = {"a": "ก", "b": "ข", "c": "ค", "d": "ง"}
+
+
+def parse_choice(s: Optional[str], keys: list) -> Optional[str]:
+    """'ข', 'ข)', '(ข)', ' ข. ', 'b' -> 'ข' if it is one of `keys`. Blank, two keys or anything
+    else -> None (marked blank / unreadable: never guess which circle the child meant)."""
+    if s is None:
+        return None
+    s = re.sub(r"[\s()\[\].]", "", s).lower()
+    s = _LATIN_KEYS.get(s, s)
+    return s if s in keys else None
+
+
+def mark_choice(item: dict, child_answer: Optional[str]) -> dict:
+    """Mark one multiple-choice item (content.py has checked it). Returns a dict matching
+    schemas.MarkedItem. The explanation names the right option and quotes the lesson sentence
+    stored with the item (`evidence_th` / `evidence_en`), so nothing in it is made up."""
+    keys = [o["key"] for o in item["options"]]
+    child = parse_choice(child_answer, keys)
+    right = next(o for o in item["options"] if o["key"] == item["answer"])
+    err = "blank" if child is None else "none" if child == item["answer"] else "wrong_choice"
+    if err == "none":
+        th = en = None
+    elif err == "blank":
+        th = f"ข้อนี้ยังไม่ได้เลือกคำตอบ คำตอบที่ถูกคือ {right['key']}) {right['th']} ลองอ่านบทเรียนดูนะ"
+        en = (f"No answer was chosen. The right answer is {right['key']}) {right['en']}. "
+              f"Have a look at the lesson.")
+    else:
+        th = f"คำตอบที่ถูกคือ {right['key']}) {right['th']} บทเรียนบอกว่า “{item['evidence_th']}” จ้ะ"
+        en = f"The right answer is {right['key']}) {right['en']}. The lesson says: “{item['evidence_en']}”"
+    return {"n": item["n"], "type": "choice", "question": item["question_th"],
+            "question_en": item["question_en"], "child_answer": child, "correct_answer": item["answer"],
+            "correct": err == "none", "error_type": err, "explanation_th": th, "explanation_en": en}
+
+
+def mark_lesson_item(worksheet: dict, n: int, question: str, child_answer: Optional[str]) -> dict:
+    """Mark item n of a worksheet: maths (mark_item) or multiple choice (mark_choice)."""
+    item = next((i for i in worksheet["items"] if i["n"] == n), None)
+    if item is not None and item.get("type") == "choice":
+        return mark_choice(item, child_answer)
+    return mark_item(n, question, child_answer)

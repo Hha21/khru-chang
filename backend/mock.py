@@ -3,7 +3,8 @@
 Mock rules (documented in API.md §8):
 - /api/ask: a question containing "ช้าง" or "elephant" is treated as out of scope.
 - /api/worksheet: a photo under 10 KB comes back "unclear"; otherwise question 1 is read as a
-  carrying/borrowing mistake and the rest as correct.
+  carrying/borrowing mistake and the rest as correct. On a multiple-choice worksheet (D6)
+  question 1 circles the wrong option and the rest the right one.
 """
 import math
 import struct
@@ -53,6 +54,11 @@ def read_worksheet(lesson: dict, photo: bytes):
         return "unclear", []
     items = []
     for item in lesson["worksheet"]["items"]:
+        if item.get("type") == "choice":  # D6: question 1 circles the next option, the rest the right one
+            keys = [o["key"] for o in item["options"]]
+            wrong = keys[(keys.index(item["answer"]) + 1) % len(keys)]
+            items.append((item["n"], item["question_th"], wrong if item["n"] == 1 else item["answer"]))
+            continue
         p = marking.parse_question(item["question"])
         child = p.answer
         if item["n"] == 1:

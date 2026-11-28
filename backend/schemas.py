@@ -6,7 +6,8 @@ from pydantic import BaseModel
 Mood = Literal["idle", "listening", "thinking", "happy", "encouraging"]
 Subject = Literal["math", "science", "thai", "english"]
 ErrorType = Literal["none", "forgot_carry", "forgot_borrow", "off_by_one", "swapped_digits",
-                    "wrong_operation", "times_table", "sign_error", "blank", "other"]
+                    "wrong_operation", "times_table", "sign_error", "blank", "other", "wrong_choice"]
+ItemType = Literal["math", "choice"]
 
 
 class Health(BaseModel):
@@ -39,9 +40,19 @@ class Question(BaseModel):
     en: str
 
 
+class ChoiceOption(BaseModel):
+    key: str  # ก ข ค ง
+    th: str
+    en: str
+
+
 class WorksheetItemPublic(BaseModel):
     n: int
-    question: str
+    question: str  # for a choice item: the Thai question
+    type: ItemType = "math"  # D6: "choice" items also carry the fields below, never the answer
+    question_th: Optional[str] = None
+    question_en: Optional[str] = None
+    options: Optional[List[ChoiceOption]] = None
 
 
 class WorksheetPublic(BaseModel):
@@ -82,6 +93,8 @@ class AskResponse(BaseModel):
 class MarkedItem(BaseModel):
     n: int
     question: str
+    type: ItemType = "math"
+    question_en: Optional[str] = None  # D6 choice items: answers are option keys (ก ข ค ง)
     child_answer: Optional[str]
     correct_answer: str
     correct: bool

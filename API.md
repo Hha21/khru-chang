@@ -88,6 +88,13 @@ This file is the boundary between the two halves of the project. If something he
 ```
 `worksheet` is `null` if the lesson has none. **Answers are never sent to the kid app.**
 
+Multiple-choice items (D6) have `"type": "choice"` (maths items may send `"type": "math"`, the default) and also carry the Thai question in `question`:
+```json
+{"n": 1, "type": "choice", "question": "พืชใช้ส่วนไหนดูดน้ำจากดิน",
+ "question_th": "พืชใช้ส่วนไหนดูดน้ำจากดิน", "question_en": "Which part does a plant use to take up water from the soil?",
+ "options": [{"key": "ก", "th": "ใบ", "en": "leaves"}, {"key": "ข", "th": "ราก", "en": "roots"}, {"key": "ค", "th": "ดอก", "en": "flowers"}]}
+```
+
 ### `POST /api/ask`
 Request (JSON):
 ```json
@@ -134,7 +141,8 @@ Response:
 ```
 - `status` is `ok` or `unclear`. When it's `unclear` (blurry photo, wrong page), `items` may be empty, `score`/`total` are `0`, and `feedback_*` asks the child to take the photo again.
 - `child_answer` is `null` if the box was left blank or can't be read.
-- `error_type` is one of `none | forgot_carry | forgot_borrow | off_by_one | swapped_digits | wrong_operation | times_table | sign_error | blank | other` (`times_table` and `sign_error` added by D2).
+- Multiple-choice items (D6) add `"type": "choice"` and `question_en` (`question` is the Thai question). `child_answer` is the option key the child marked (`"ก"`…`"ง"`, or `null` if none, more than one, or unreadable), `correct_answer` is the right key, and `error_type` is `none`, `blank` or `wrong_choice`. A wrong choice's explanation names the right option and quotes one sentence of the lesson, e.g. `คำตอบที่ถูกคือ ข) ราก บทเรียนบอกว่า “พืชใช้รากดูดน้ำจากดิน” จ้ะ`. Maths items send `"type": "math"`.
+- `error_type` is one of `none | forgot_carry | forgot_borrow | off_by_one | swapped_digits | wrong_operation | times_table | sign_error | blank | other` (`times_table` and `sign_error` added by D2; `wrong_choice` added by D6).
 - `explanation_*` is `null` for correct items.
 
 ### `GET /api/dashboard`
@@ -202,6 +210,15 @@ One file per lesson. The backend loads every file at startup.
   - `a × b` (also accept `a x b` and `a * b`)
   - `a ÷ b` (also accept `a / b`), exact division only, so `answer` is a whole number
   - a linear equation in `x` with whole-number coefficients, e.g. `2x + 3 = 11` or `5x - 7 = 3x + 1`; `answer` is the value of `x` (here `"4"`), and the child may write `4` or `x = 4`
+- **Multiple-choice items (D6)**, for science, Thai and English (maths items are unchanged; `type` defaults to `"math"`):
+  ```json
+  {"n": 1, "type": "choice",
+   "question_th": "พืชใช้ส่วนไหนดูดน้ำจากดิน", "question_en": "Which part does a plant use to take up water from the soil?",
+   "options": [{"key": "ก", "th": "ใบ", "en": "leaves"}, {"key": "ข", "th": "ราก", "en": "roots"}, {"key": "ค", "th": "ดอก", "en": "flowers"}],
+   "answer": "ข", "skill": "plant-needs",
+   "evidence_th": "พืชใช้รากดูดน้ำจากดิน", "evidence_en": "Plants take up water from the soil through their roots."}
+  ```
+  2–4 options keyed `ก ข ค ง` in that order; `answer` is one of the keys. `evidence_th` / `evidence_en` are copied word for word from `text_th` / `text_en`: the backend quotes them when a child picks the wrong option, so the explanation never says anything the lesson doesn't. The backend refuses to start if any of this doesn't hold.
 
 ## 5. Class roster (`content/students.json`, written by Patrick)
 ```json
@@ -215,6 +232,7 @@ Use made-up names only. Mix grades (e.g. ป.2, ป.4, ป.5) so the demo shows 
 - One numbered question per line, large print: `1)  27 + 15 = [      ]`.
 - At most 6 questions, a clear box for each answer, black on white, Arabic digits.
 - Leave margins so a slightly crooked phone photo still contains the whole page.
+- Multiple choice (D6): the question, then its options printed as `ก)` `ข)` `ค)` `ง)`, each with an empty circle in front. The child colours in (or marks) the circle of one option. `content/worksheets/build.py` prints both kinds.
 
 ## 7. Milestones
 
@@ -242,7 +260,7 @@ Then open:
 The mock follows this contract exactly. It waits about 2 s for `/api/ask` and 4 s for `/api/worksheet` (set `KC_MOCK_DELAY=0.1` to speed it up), and the audio is a chime standing in for Thai speech. To exercise every path:
 - **Out-of-scope question:** include "ช้าง" or "elephant" in the question.
 - **Unclear photo:** upload any file under 10 KB.
-- **Normal worksheet:** any larger photo. Question 1 comes back as a carrying (or borrowing) mistake and the rest correct. Submit twice for the same student and "stuck on" appears on the dashboard.
+- **Normal worksheet:** any larger photo. Question 1 comes back as a carrying (or borrowing) mistake (on a multiple-choice worksheet: the wrong option) and the rest correct. Submit twice for the same student and "stuck on" appears on the dashboard.
 
 Run the tests with `pytest` (they cover the marking rules and the lesson-pack checks).
 
@@ -254,3 +272,4 @@ Run the tests with `pytest` (they cover the marking rules and the lesson-pack ch
 | D2 | 2026-11-28 | Patrick | Worksheet marking grows from `a ± b` to `×`, `÷` and linear equations in `x` (§4). New `error_type` values `times_table` (wrong product or quotient) and `sign_error` (sign slip when moving a term, or a negative result). Patrick's side opens the `backend/marking.py` + tests PR for Harry to review; until it merges, higher-grade worksheets keep to `a ± b`. | **Needs Harry's OK**; PR to follow |
 | D3 | 2026-11-28 | Patrick | Frontend visual direction: "Picture book" (cream paper, indigo ink outlines, turmeric / terracotta / leaf green, a hand-drawn elephant). Reference: `design/mockups/a-picture-book.html`. Frontends ship with no external URLs (offline box): fonts self-hosted or from the system. | Decided |
 | D4 | 2026-11-28 | Patrick | Patrick's work lands through PRs. After testing and Patrick's QC, either side may merge. | Decided |
+| D6 | 2026-11-28 | Patrick | Marked worksheets for science, Thai and English through **multiple choice**, keeping "code marks, never the LLM": the reader reports which option key the child marked, `marking.py` compares it with `answer`, and a wrong choice's explanation names the right option and quotes the item's `evidence_*` sentence from the lesson. Additive only: optional item fields `type`, `question_th`, `question_en`, `options` (§3, §4), new `error_type` `wrong_choice`, paper rule in §6. | Decided by Patrick; **Harry to review** (PR) |
