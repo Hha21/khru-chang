@@ -1,6 +1,6 @@
 {
-  "id": "m2-math-one-step-equations",
-  "grade": 8,
+  "id": "m1-math-one-step-equations",
+  "grade": 7,
   "subject": "math",
   "title_th": "การแก้สมการขั้นตอนเดียว",
   "title_en": "Solving one-step equations",
@@ -28,7 +28,7 @@
     }
   ],
   "worksheet": {
-    "id": "ws-m2-eq-1",
+    "id": "ws-m1-eq-1",
     "title_th": "ใบงานที่ 7 สมการขั้นตอนเดียว",
     "title_en": "Worksheet 7: one-step equations",
     "items": [

@@ -40,7 +40,7 @@ header{display:flex;gap:5mm;align-items:flex-start}
 .ele{width:24mm;height:22mm;flex:none}
 .title{flex:1;padding-top:1mm}
 .brand{font-size:10pt;font-weight:600;letter-spacing:.02em}
-h1{font-size:21pt;line-height:1.2;font-weight:700}
+h1{font-size:20pt;line-height:1.2;font-weight:700}
 .id{flex:none;text-align:right}
 .id b{display:block;font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:17pt;letter-spacing:.02em;
   border:2.5px solid #000;border-radius:10px 12px 9px 13px;padding:1.5mm 3.5mm}

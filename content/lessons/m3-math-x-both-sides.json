@@ -1,0 +1,73 @@
+{
+  "id": "m3-math-x-both-sides",
+  "grade": 9,
+  "subject": "math",
+  "title_th": "สมการที่มี x ทั้งสองข้าง",
+  "title_en": "Equations with x on both sides",
+  "text_th": "บางสมการมี x อยู่ทั้งสองข้างของเครื่องหมายเท่ากับ เช่น 5x - 7 = 3x + 1 วิธีแก้ คือ รวมพจน์ที่มี x ไว้ข้างหนึ่ง และรวมตัวเลขไว้อีกข้างหนึ่ง เมื่อย้ายข้างต้องเปลี่ยนเครื่องหมายเสมอ ย้าย 3x ไปข้างซ้าย กลายเป็น -3x ได้ 5x - 3x = 2x ย้าย -7 ไปข้างขวา กลายเป็น +7 ได้ 1 + 7 = 8 จึงได้ 2x = 8 แล้วหารด้วย 2 ได้ x = 4 ควรย้าย x ไปไว้ข้างที่มี x มากกว่า ตัวเลขหน้า x จะเป็นบวก คิดง่ายขึ้น ข้อผิดพลาดที่พบบ่อย คือ ย้าย 3x แล้วไม่เปลี่ยนเครื่องหมาย ได้ 8x = 8 ซึ่งผิด ตรวจคำตอบโดยแทน x = 4 ลงไป ข้างซ้าย 5 × 4 - 7 = 13 ข้างขวา 3 × 4 + 1 = 13 เท่ากัน จึงถูกต้อง",
+  "text_en": "Some equations have x on both sides of the equals sign, for example 5x - 7 = 3x + 1. To solve it, gather the x terms on one side and the numbers on the other. Whenever a term moves across, its sign changes. Move 3x to the left, where it becomes -3x: 5x - 3x = 2x. Move -7 to the right, where it becomes +7: 1 + 7 = 8. So 2x = 8, and dividing by 2 gives x = 4. It helps to move x to the side that has more x, so the number in front of x stays positive. A common mistake is moving 3x without changing its sign and getting 8x = 8, which is wrong. Check by putting x = 4 back in: left side 5 × 4 - 7 = 13, right side 3 × 4 + 1 = 13. They are equal, so it is right.",
+  "suggested_questions": [
+    {
+      "th": "ถ้ามี x ทั้งสองข้างทำอย่างไร",
+      "en": "What do I do when there is x on both sides?"
+    },
+    {
+      "th": "ควรย้าย x ไปข้างไหน",
+      "en": "Which side should I move x to?"
+    },
+    {
+      "th": "ตรวจคำตอบอย่างไร",
+      "en": "How do I check the answer?"
+    }
+  ],
+  "skills": [
+    {
+      "id": "both-sides-eq",
+      "label_th": "สมการที่มี x ทั้งสองข้าง",
+      "label_en": "equations with x on both sides"
+    }
+  ],
+  "worksheet": {
+    "id": "ws-m3-eq-1",
+    "title_th": "ใบงานที่ 11 สมการ x สองข้าง",
+    "title_en": "Worksheet 11: x on both sides",
+    "items": [
+      {
+        "n": 1,
+        "question": "5x - 7 = 3x + 1",
+        "answer": "4",
+        "skill": "both-sides-eq"
+      },
+      {
+        "n": 2,
+        "question": "3x + 4 = x + 10",
+        "answer": "3",
+        "skill": "both-sides-eq"
+      },
+      {
+        "n": 3,
+        "question": "4x + 2 = x + 17",
+        "answer": "5",
+        "skill": "both-sides-eq"
+      },
+      {
+        "n": 4,
+        "question": "7x - 5 = 4x + 7",
+        "answer": "4",
+        "skill": "both-sides-eq"
+      },
+      {
+        "n": 5,
+        "question": "2x + 9 = 5x - 6",
+        "answer": "5",
+        "skill": "both-sides-eq"
+      },
+      {
+        "n": 6,
+        "question": "6x + 1 = 2x - 11",
+        "answer": "-3",
+        "skill": "both-sides-eq"
+      }
+    ]
+  }
+}
