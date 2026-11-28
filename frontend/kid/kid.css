@@ -193,3 +193,10 @@ input{caret-color:var(--terracotta)}
 .lang .on{background:var(--ink);color:var(--paper-2)}
 .hello{position:relative}
 .hello .lang{position:absolute;right:-4px;top:-6px}
+
+/* Hierarchy: the heavy ink outline stays on things a child taps (names, lessons, big buttons,
+   chips); reading surfaces and result rows get a lighter line and a smaller radius. */
+.lesson{border:1.5px solid var(--line);border-radius:16px}
+.bub{border-width:1.5px;border-radius:16px 16px 16px 6px}
+.item{border-width:1.5px;border-radius:12px}
+.explain{border-width:1px;border-radius:8px}
