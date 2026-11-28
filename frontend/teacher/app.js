@@ -1,0 +1,320 @@
+// Khru Chang teacher dashboard. Polls /api/dashboard and /api/box every 2 s (API.md §3).
+// Rendering compares HTML strings per section/row and only touches the DOM when something changed.
+(() => {
+  "use strict";
+  const POLL_MS = 2000;
+  const ACTIVE_MS = 15 * 60 * 1000;
+  const $ = (id) => document.getElementById(id);
+
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch { return d; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private mode: fine */ } },
+  };
+
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const gradeTh = (g) => (g <= 6 ? `ป.${g}` : `ม.${g - 6}`);
+  const gradeEn = (g) => (g <= 6 ? `Grade ${g}` : `Grade ${g} (M.${g - 6})`);
+  const hhmm = (iso) => new Date(iso).toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit", hour12: false });
+
+  function ago(iso, now) {
+    if (!iso) return { th: "ยังไม่เข้า", en: "not yet" };
+    const m = Math.floor((now - Date.parse(iso)) / 60000);
+    if (m < 1) return { th: "เมื่อกี้", en: "just now" };
+    if (m < 60) return { th: `${m} นาทีก่อน`, en: `${m} min ago` };
+    return { th: hhmm(iso), en: `at ${hhmm(iso)}` };
+  }
+
+  const MOODS = {
+    idle: ["พักอยู่", "idle, waiting"],
+    listening: ["กำลังฟัง", "listening"],
+    thinking: ["กำลังคิด", "thinking"],
+    happy: ["ดีใจ", "happy"],
+    encouraging: ["ให้กำลังใจ", "encouraging"],
+  };
+  const KINDS = {
+    ask: ["ถาม", "asked"],
+    worksheet: ["ส่งใบงาน", "worksheet"],
+    flagged: ["ถามนอกบทเรียน", "needs you"],
+  };
+
+  // ---------- state ----------
+  let seen = new Set(store.get("kc.seenFlags", []));
+  let topics = {};           // grade -> [{th, en}] lesson titles, fetched once
+  let last = { dash: null, box: null };
+  const prevHtml = new Map(); // key -> last rendered html
+  const prevStudent = new Map(); // student id -> attempts+last_active, for row flash
+  let knownFeed = null;       // Set of feed ids seen, null before first render
+
+  function setText(el, t) { if (el.textContent !== t) el.textContent = t; }
+
+  function setHtml(el, key, html) {
+    if (prevHtml.get(key) === html) return false;
+    prevHtml.set(key, html);
+    el.innerHTML = html;
+    return true;
+  }
+
+  // ---------- subtitles toggle ----------
+  const subs = $("subs");
+  function applySubs(on) {
+    document.body.classList.toggle("no-en", !on);
+    subs.setAttribute("aria-pressed", String(on));
+    store.set("kc.subs", on);
+  }
+  applySubs(store.get("kc.subs", true));
+  subs.addEventListener("click", () => applySubs(subs.getAttribute("aria-pressed") !== "true"));
+
+  // ---------- reset with confirm ----------
+  const resetBtn = $("reset-btn"), confirmEl = document.querySelector("#reset .confirm");
+  let resetTimer;
+  function showConfirm(on) {
+    resetBtn.hidden = on; confirmEl.hidden = !on;
+    clearTimeout(resetTimer);
+    if (on) { $("reset-no").focus(); resetTimer = setTimeout(() => showConfirm(false), 8000); }
+  }
+  resetBtn.addEventListener("click", () => showConfirm(true));
+  $("reset-no").addEventListener("click", () => { showConfirm(false); resetBtn.focus(); });
+  $("reset-yes").addEventListener("click", async () => {
+    const yes = $("reset-yes"); yes.disabled = true;
+    try {
+      const r = await fetch("/api/reset", { method: "POST" });
+      if (!r.ok) throw new Error(r.status);
+      seen = new Set(); store.set("kc.seenFlags", []);
+      knownFeed = null;
+    } catch (e) { console.warn("reset failed", e); }
+    yes.disabled = false; showConfirm(false); poll();
+  });
+
+  // ---------- header ----------
+  function renderDate() {
+    const d = new Date();
+    setText($("date"), d.toLocaleDateString("th-TH", { weekday: "long", day: "numeric", month: "short" }));
+    setText($("date-en"), d.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "short" }) + " · " + d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }));
+  }
+
+  function setLive(state) {
+    const el = $("live");
+    if (el.className === "live " + state) return;
+    el.className = "live " + state;
+    const t = { ok: ["สด", "live"], down: ["ขาดการเชื่อมต่อ", "box not reachable, retrying"], wait: ["กำลังเชื่อมต่อ", "connecting"] }[state];
+    $("live-th").textContent = t[0]; $("live-en").textContent = t[1];
+  }
+
+  // ---------- insight line ----------
+  function renderInsight(students, flags) {
+    const now = Date.now();
+    const byGrade = groupByGrade(students);
+    const lines = [];
+    for (const [g, list] of byGrade) {
+      const counts = new Map();
+      for (const s of list) for (const k of s.stuck_on) {
+        const c = counts.get(k.skill) || { k, n: 0 }; c.n++; counts.set(k.skill, c);
+      }
+      for (const { k, n } of counts.values()) lines.push({ g, n, of: list.length, k });
+    }
+    lines.sort((a, b) => b.n / b.of - a.n / a.of || b.n - a.n);
+    const activeN = students.filter((s) => s.last_active && now - Date.parse(s.last_active) < ACTIVE_MS).length;
+    setText($("active-count"), `${activeN} / ${students.length} คนเข้าเรียน`);
+
+    const ask = flags ? `<div class="ask">${flags} คำถามรอครู<span class="en">${flags} question${flags > 1 ? "s" : ""} for you</span></div>` : "";
+    let html;
+    if (!lines.length) {
+      html = `<svg width="56" height="52" aria-hidden="true"><use href="#ele-happy"/></svg><div class="lines"><p class="lead">ยังไม่มีใครติดขัดตอนนี้<span class="en">Nobody is stuck right now. Khru Chang will flag a skill when a child gets it wrong.</span></p></div>${ask}`;
+    } else {
+      const [top, ...rest] = lines;
+      const line = (l, cls) => `<p class="${cls}">${gradeTh(l.g)} · ${l.n} ใน ${l.of} คน ติดเรื่อง “${esc(l.k.label_th)}”<span class="en">${gradeEn(l.g)}: ${l.n} of ${l.of} stuck on ${esc(l.k.label_en)}</span></p>`;
+      html = `<svg width="56" height="52" aria-hidden="true"><use href="#ele-happy"/></svg><div class="lines">${line(top, "lead")}${rest.slice(0, 3).map((l) => line(l, "more")).join("")}</div>${ask}`;
+    }
+    const el = $("insight");
+    el.classList.toggle("calm", !lines.length);
+    setHtml(el, "insight", html);
+  }
+
+  function groupByGrade(students) {
+    const m = new Map();
+    for (const s of [...students].sort((a, b) => a.grade - b.grade)) {
+      if (!m.has(s.grade)) m.set(s.grade, []);
+      m.get(s.grade).push(s);
+    }
+    return m;
+  }
+
+  // ---------- student tables ----------
+  function studentRow(s, latest, now) {
+    const a = ago(s.last_active, now);
+    const nowCell = latest
+      ? `<span class="t">${esc(latest.summary_th)}</span><span class="en">${esc(latest.summary_en)}</span>`
+      : s.last_active ? `<span class="muted">อ่านบทเรียน</span><span class="en">reading the lesson</span>`
+      : `<span class="muted">ยังไม่เริ่ม</span><span class="en">not started</span>`;
+    let score = `<span class="muted">—</span>`;
+    if (s.total > 0) {
+      const pct = Math.round((s.score / s.total) * 100);
+      score = `<span class="sc"><svg width="16" height="16" fill="var(--turmeric)" aria-hidden="true"><use href="#star"/></svg>${s.score}/${s.total}<span class="bar"><i class="${pct < 60 ? "lo" : ""}" style="width:${pct}%"></i></span></span>`;
+    }
+    const stuck = s.stuck_on.length
+      ? `<div class="chips">${s.stuck_on.map((k) => `<span class="stuck">${esc(k.label_th)}<span class="en">${esc(k.label_en)}</span></span>`).join("")}</div>`
+      : s.attempts ? `<span class="ok-chip">ไม่มี<span class="en-inline">none</span></span>` : `<span class="muted">—</span>`;
+    return `<td><div class="nm"><span class="av" aria-hidden="true">${esc(s.avatar)}</span><span><b>${esc(s.name)}</b><span class="en">${esc(s.name_en)}</span></span></div></td>
+<td class="now">${nowCell}</td>
+<td>${score}</td>
+<td><span class="num">${s.attempts}</span></td>
+<td>${esc(a.th)}<span class="en">${esc(a.en)}</span></td>
+<td>${stuck}</td>`;
+  }
+
+  function renderGrades(students, feed) {
+    const now = Date.now();
+    const latestBy = new Map();
+    for (const f of feed) if (!latestBy.has(f.student_id)) latestBy.set(f.student_id, f);
+    const root = $("grades");
+    const byGrade = groupByGrade(students);
+    const wanted = [...byGrade.keys()].map((g) => "g" + g);
+
+    // Build/keep one <section> per grade, in order.
+    for (const el of [...root.children]) if (!wanted.includes(el.id)) el.remove();
+    let prevEl = null;
+    for (const [g, list] of byGrade) {
+      let sec = $("g" + g);
+      if (!sec) {
+        sec = document.createElement("section");
+        sec.className = "grade"; sec.id = "g" + g; prevHtml.delete("gh" + g);
+        sec.innerHTML = `<div class="grade-h"></div><table><colgroup><col class="c-name"><col class="c-now"><col class="c-score"><col class="c-att"><col class="c-last"><col class="c-stuck"></colgroup>
+<thead><tr><th>นักเรียน<span class="en-inline">student</span></th><th>ล่าสุด<span class="en-inline">latest</span></th><th>คะแนน<span class="en-inline">score</span></th><th>ใบงาน<span class="en-inline">sent</span></th><th>เห็นล่าสุด<span class="en-inline">seen</span></th><th>ติดเรื่อง<span class="en-inline">stuck on</span></th></tr></thead><tbody></tbody></table>`;
+      }
+      if (prevEl ? prevEl.nextSibling !== sec : root.firstChild !== sec) root.insertBefore(sec, prevEl ? prevEl.nextSibling : root.firstChild);
+      prevEl = sec;
+
+      const t = topics[g] || [];
+      const topic = t.length ? `<span class="topic">${esc(t[0].th)}<span class="en-inline">${esc(t[0].en)}</span>${t.length > 1 ? ` <span class="muted">+${t.length - 1}</span>` : ""}</span>` : "";
+      setHtml(sec.querySelector(".grade-h"), "gh" + g,
+        `<h3>${gradeTh(g)}<span class="en-inline">${gradeEn(g)}</span></h3>${topic}<span class="cnt">${list.length} ${list.length === 1 ? "child" : "children"}</span>`);
+
+      const tbody = sec.querySelector("tbody");
+      const ids = list.map((s) => "r" + s.id);
+      for (const tr of [...tbody.children]) if (!ids.includes(tr.id)) tr.remove();
+      list.forEach((s, i) => {
+        let tr = $("r" + s.id);
+        if (!tr) { tr = document.createElement("tr"); tr.id = "r" + s.id; prevHtml.delete("r" + s.id); }
+        if (tbody.children[i] !== tr) tbody.insertBefore(tr, tbody.children[i] || null);
+        setHtml(tr, "r" + s.id, studentRow(s, latestBy.get(s.id), now));
+        const sig = s.attempts + "|" + s.last_active;
+        if (prevStudent.has(s.id) && prevStudent.get(s.id) !== sig) {
+          tr.classList.remove("flash"); void tr.offsetWidth; tr.classList.add("flash");
+        }
+        prevStudent.set(s.id, sig);
+      });
+    }
+  }
+
+  // ---------- feed ----------
+  function feedItem(f, avatar, pinned) {
+    const k = KINDS[f.kind] || [f.kind, f.kind];
+    const body = pinned
+      ? `<div class="flagbox"><div class="qt">${esc(f.summary_th)}</div><span class="en">${esc(f.summary_en)}</span>
+         <button class="seen" type="button" data-seen="${esc(f.id)}">รับทราบ<span class="en-inline">got it</span></button></div>`
+      : `<div class="sum">${esc(f.summary_th)}<span class="en">${esc(f.summary_en)}</span></div>`;
+    return `<time datetime="${esc(f.time)}">${hhmm(f.time)}</time><span class="av" aria-hidden="true">${esc(avatar || "🙂")}</span>
+<div><span class="who">${esc(f.student_name)}</span> <span class="kind">${k[0]}<span class="en-inline">${k[1]}</span></span>${body}</div>`;
+  }
+
+  function renderFeed(feed, students) {
+    const avatars = new Map(students.map((s) => [s.id, s.avatar]));
+    const pinned = feed.filter((f) => f.needs_teacher && !seen.has(f.id));
+    const rest = feed.filter((f) => !(f.needs_teacher && !seen.has(f.id)));
+    const ordered = [...pinned, ...rest];
+    const ol = $("feed");
+
+    const badge = $("flag-count");
+    if (badge.hidden !== !pinned.length) badge.hidden = !pinned.length;
+    setText(badge, `${pinned.length} รอครู`);
+
+    if (!ordered.length) {
+      setHtml(ol, "feed-empty", `<li class="empty"><svg width="64" height="60" aria-hidden="true"><use href="#ele-happy"/></svg>ยังไม่มีความเคลื่อนไหว<span class="en">No activity yet. Questions and worksheets from the children show up here as they happen.</span></li>`);
+      knownFeed = new Set();
+      return;
+    }
+    prevHtml.delete("feed-empty");
+    const empty = ol.querySelector(".empty"); if (empty) empty.remove();
+
+    const ids = ordered.map((f) => "f" + f.id);
+    for (const li of [...ol.children]) if (!ids.includes(li.id)) li.remove();
+    const firstRender = knownFeed === null;
+    ordered.forEach((f, i) => {
+      const isPinned = i < pinned.length;
+      let li = $("f" + f.id);
+      if (!li) {
+        li = document.createElement("li"); li.id = "f" + f.id; prevHtml.delete("f" + f.id);
+        if (!firstRender && !knownFeed.has(f.id)) li.classList.add("new");
+      }
+      li.classList.toggle("flag", isPinned);
+      if (ol.children[i] !== li) ol.insertBefore(li, ol.children[i] || null);
+      setHtml(li, "f" + f.id, feedItem(f, avatars.get(f.student_id), isPinned));
+    });
+    knownFeed = new Set(feed.map((f) => f.id));
+  }
+
+  $("feed").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-seen]");
+    if (!b) return;
+    seen.add(b.dataset.seen);
+    store.set("kc.seenFlags", [...seen].slice(-200));
+    if (last.dash) render();
+  });
+
+  // ---------- box mirror ----------
+  function renderBox(b) {
+    const mood = MOODS[b.mood] ? b.mood : "idle";
+    const use = $("oled-use");
+    if (use.getAttribute("href") !== "#oled-" + mood) use.setAttribute("href", "#oled-" + mood);
+    const put = (id, v) => { const el = $(id); const t = v || " "; if (el.textContent !== t) el.textContent = t; };
+    put("l1", b.line1); put("l2", b.line2); put("wifi", b.wifi && !String(b.line2 || "").includes(b.wifi) ? "WiFi: " + b.wifi : "");
+    put("mood-th", MOODS[mood][0]); put("mood-en", MOODS[mood][1]);
+  }
+
+  // ---------- poll ----------
+  function render() {
+    const d = last.dash;
+    const flags = d.feed.filter((f) => f.needs_teacher && !seen.has(f.id)).length;
+    renderInsight(d.students, flags);
+    renderGrades(d.students, d.feed);
+    renderFeed(d.feed, d.students);
+  }
+
+  async function getJson(url) {
+    const r = await fetch(url, { cache: "no-store" });
+    if (!r.ok) throw new Error(url + " " + r.status);
+    return r.json();
+  }
+
+  let timer, inflight = false;
+  async function poll() {
+    clearTimeout(timer);
+    if (inflight) return;
+    inflight = true;
+    try {
+      const [dash, box] = await Promise.all([getJson("/api/dashboard"), getJson("/api/box")]);
+      last = { dash, box };
+      render(); renderBox(box); setLive("ok");
+    } catch (e) {
+      setLive("down");
+    } finally {
+      inflight = false;
+      renderDate();
+      timer = setTimeout(poll, POLL_MS);
+    }
+  }
+
+  async function loadTopics() {
+    try {
+      const lessons = await getJson("/api/lessons");
+      topics = {};
+      for (const l of lessons) (topics[l.grade] ||= []).push({ th: l.title_th, en: l.title_en });
+      if (last.dash) render();
+    } catch { setTimeout(loadTopics, 5000); }
+  }
+
+  setLive("wait");
+  renderDate();
+  loadTopics();
+  poll();
+})();
