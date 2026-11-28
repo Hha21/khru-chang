@@ -1,0 +1,199 @@
+{
+  "id": "p3-eng-animals",
+  "grade": 3,
+  "subject": "english",
+  "title_th": "ชื่อสัตว์ในภาษาอังกฤษ",
+  "title_en": "Animal words in English",
+  "text_th": "วันนี้เราจะเรียนชื่อสัตว์เป็นภาษาอังกฤษ แมว คือ cat (แคท) สุนัข คือ dog (ด็อก) นก คือ bird (เบิร์ด) นกบินได้ด้วยปีก ปลา คือ fish (ฟิช) ปลาว่ายน้ำได้ วัว คือ cow (คาว) วัวกินหญ้าและให้นม เป็ด คือ duck (ดั๊ก) เป็ดว่ายน้ำได้และเดินได้ ช้าง คือ elephant (เอเลเฟินท์) ช้างตัวใหญ่และมีงวงยาว เวลาพูดถึงสัตว์ตัวเดียว เราใช้คำว่า a เช่น a cat, a dog ถ้ามีหลายตัว ให้เติม s ข้างหลัง เช่น two cats, three dogs แต่คำว่า fish ไม่ต้องเติม s เช่น two fish เราพูดว่า It is a cat. แปลว่า มันคือแมว และ I like dogs. แปลว่า ฉันชอบสุนัข ลองชี้สัตว์ที่เห็นแล้วพูดชื่อเป็นภาษาอังกฤษนะ",
+  "text_en": "Today we learn animal names in English. แมว is cat. สุนัข is dog. นก is bird, and birds fly with their wings. ปลา is fish, and fish can swim. วัว is cow; cows eat grass and give milk. เป็ด is duck; ducks can swim and walk. ช้าง is elephant; elephants are big and have a long trunk. For one animal we say a: a cat, a dog. For more than one, add s at the end: two cats, three dogs. But fish doesn't take an s: two fish. We say It is a cat. to mean มันคือแมว, and I like dogs. to mean ฉันชอบสุนัข. Point at the animals you see and say their names in English.",
+  "suggested_questions": [
+    {
+      "th": "นก ภาษาอังกฤษพูดว่าอะไร",
+      "en": "How do we say นก in English?"
+    },
+    {
+      "th": "ทำไม fish ไม่ต้องเติม s",
+      "en": "Why doesn't fish take an s?"
+    },
+    {
+      "th": "It is a dog. แปลว่าอะไร",
+      "en": "What does It is a dog. mean?"
+    }
+  ],
+  "skills": [
+    {
+      "id": "animal-words",
+      "label_th": "ชื่อสัตว์ภาษาอังกฤษ",
+      "label_en": "animal words in English"
+    }
+  ],
+  "worksheet": {
+    "id": "ws-p3-eng-1",
+    "title_th": "ใบงานที่ 1 ชื่อสัตว์ภาษาอังกฤษ",
+    "title_en": "Worksheet 1: animal words",
+    "items": [
+      {
+        "n": 1,
+        "type": "choice",
+        "question_th": "นก ภาษาอังกฤษคือคำใด",
+        "question_en": "What is นก in English?",
+        "options": [
+          {
+            "key": "ก",
+            "th": "fish",
+            "en": "fish"
+          },
+          {
+            "key": "ข",
+            "th": "bird",
+            "en": "bird"
+          },
+          {
+            "key": "ค",
+            "th": "duck",
+            "en": "duck"
+          }
+        ],
+        "answer": "ข",
+        "skill": "animal-words",
+        "evidence_th": "นก คือ bird (เบิร์ด)",
+        "evidence_en": "นก is bird"
+      },
+      {
+        "n": 2,
+        "type": "choice",
+        "question_th": "cow คือสัตว์อะไร",
+        "question_en": "Which animal is a cow?",
+        "options": [
+          {
+            "key": "ก",
+            "th": "วัว",
+            "en": "วัว (cow)"
+          },
+          {
+            "key": "ข",
+            "th": "แมว",
+            "en": "แมว (cat)"
+          },
+          {
+            "key": "ค",
+            "th": "เป็ด",
+            "en": "เป็ด (duck)"
+          }
+        ],
+        "answer": "ก",
+        "skill": "animal-words",
+        "evidence_th": "วัว คือ cow (คาว)",
+        "evidence_en": "วัว is cow"
+      },
+      {
+        "n": 3,
+        "type": "choice",
+        "question_th": "สุนัข ภาษาอังกฤษคือคำใด",
+        "question_en": "What is สุนัข in English?",
+        "options": [
+          {
+            "key": "ก",
+            "th": "dog",
+            "en": "dog"
+          },
+          {
+            "key": "ข",
+            "th": "duck",
+            "en": "duck"
+          },
+          {
+            "key": "ค",
+            "th": "cow",
+            "en": "cow"
+          }
+        ],
+        "answer": "ก",
+        "skill": "animal-words",
+        "evidence_th": "สุนัข คือ dog (ด็อก)",
+        "evidence_en": "สุนัข is dog."
+      },
+      {
+        "n": 4,
+        "type": "choice",
+        "question_th": "แมวสองตัว พูดเป็นภาษาอังกฤษว่าอย่างไร",
+        "question_en": "How do we say two แมว in English?",
+        "options": [
+          {
+            "key": "ก",
+            "th": "two cat",
+            "en": "two cat"
+          },
+          {
+            "key": "ข",
+            "th": "two cats",
+            "en": "two cats"
+          },
+          {
+            "key": "ค",
+            "th": "a cats",
+            "en": "a cats"
+          }
+        ],
+        "answer": "ข",
+        "skill": "animal-words",
+        "evidence_th": "ถ้ามีหลายตัว ให้เติม s ข้างหลัง เช่น two cats, three dogs",
+        "evidence_en": "For more than one, add s at the end: two cats, three dogs."
+      },
+      {
+        "n": 5,
+        "type": "choice",
+        "question_th": "It is a duck. แปลว่าอะไร",
+        "question_en": "What does It is a duck. mean?",
+        "options": [
+          {
+            "key": "ก",
+            "th": "มันคือเป็ด",
+            "en": "it is a duck"
+          },
+          {
+            "key": "ข",
+            "th": "ฉันชอบเป็ด",
+            "en": "I like ducks"
+          },
+          {
+            "key": "ค",
+            "th": "เป็ดสองตัว",
+            "en": "two ducks"
+          }
+        ],
+        "answer": "ก",
+        "skill": "animal-words",
+        "evidence_th": "It is a cat. แปลว่า มันคือแมว",
+        "evidence_en": "We say It is a cat. to mean มันคือแมว"
+      },
+      {
+        "n": 6,
+        "type": "choice",
+        "question_th": "ปลาสองตัว พูดเป็นภาษาอังกฤษว่าอย่างไร",
+        "question_en": "How do we say two ปลา in English?",
+        "options": [
+          {
+            "key": "ก",
+            "th": "two fishs",
+            "en": "two fishs"
+          },
+          {
+            "key": "ข",
+            "th": "two fish",
+            "en": "two fish"
+          },
+          {
+            "key": "ค",
+            "th": "a fish two",
+            "en": "a fish two"
+          }
+        ],
+        "answer": "ข",
+        "skill": "animal-words",
+        "evidence_th": "แต่คำว่า fish ไม่ต้องเติม s เช่น two fish",
+        "evidence_en": "But fish doesn't take an s: two fish."
+      }
+    ]
+  }
+}

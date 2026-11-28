@@ -27,5 +27,203 @@
       "label_en": "Thai elephants"
     }
   ],
-  "worksheet": null
+  "worksheet": {
+    "id": "ws-p5-sci-1",
+    "title_th": "ใบงานที่ 1 ช้างไทย",
+    "title_en": "Worksheet 1: Thai elephants",
+    "items": [
+      {
+        "n": 1,
+        "type": "choice",
+        "question_th": "ช้างไทยเป็นช้างพันธุ์ใด",
+        "question_en": "What kind of elephant is a Thai elephant?",
+        "options": [
+          {
+            "key": "ก",
+            "th": "ช้างแอฟริกา",
+            "en": "African elephant"
+          },
+          {
+            "key": "ข",
+            "th": "ช้างเอเชีย",
+            "en": "Asian elephant"
+          },
+          {
+            "key": "ค",
+            "th": "ช้างแมมมอธ",
+            "en": "mammoth"
+          },
+          {
+            "key": "ง",
+            "th": "ช้างน้ำ",
+            "en": "hippo"
+          }
+        ],
+        "answer": "ข",
+        "skill": "elephants",
+        "evidence_th": "ช้างไทยเป็นช้างเอเชีย",
+        "evidence_en": "Thai elephants are Asian elephants."
+      },
+      {
+        "n": 2,
+        "type": "choice",
+        "question_th": "ช้างหนึ่งตัวกินอาหารวันละประมาณเท่าไร",
+        "question_en": "About how much food does one elephant eat a day?",
+        "options": [
+          {
+            "key": "ก",
+            "th": "15 กิโลกรัม",
+            "en": "15 kilograms"
+          },
+          {
+            "key": "ข",
+            "th": "50 กิโลกรัม",
+            "en": "50 kilograms"
+          },
+          {
+            "key": "ค",
+            "th": "150 กิโลกรัม",
+            "en": "150 kilograms"
+          },
+          {
+            "key": "ง",
+            "th": "1,500 กิโลกรัม",
+            "en": "1,500 kilograms"
+          }
+        ],
+        "answer": "ค",
+        "skill": "elephants",
+        "evidence_th": "ช้างหนึ่งตัวกินอาหารวันละประมาณ 150 กิโลกรัม",
+        "evidence_en": "One elephant eats about 150 kilograms of food a day"
+      },
+      {
+        "n": 3,
+        "type": "choice",
+        "question_th": "ช้างใช้งวงทำอะไร",
+        "question_en": "What do elephants use their trunks for?",
+        "options": [
+          {
+            "key": "ก",
+            "th": "หยิบอาหาร ดูดน้ำ และส่งเสียงร้อง",
+            "en": "picking up food, sucking up water and calling"
+          },
+          {
+            "key": "ข",
+            "th": "ว่ายน้ำอย่างเดียว",
+            "en": "only swimming"
+          },
+          {
+            "key": "ค",
+            "th": "ปีนต้นไม้",
+            "en": "climbing trees"
+          },
+          {
+            "key": "ง",
+            "th": "ฟังเสียง",
+            "en": "hearing"
+          }
+        ],
+        "answer": "ก",
+        "skill": "elephants",
+        "evidence_th": "ช้างใช้งวงหยิบอาหาร ดูดน้ำ และส่งเสียงร้อง",
+        "evidence_en": "Elephants use their trunks to pick up food, suck up water and call to each other."
+      },
+      {
+        "n": 4,
+        "type": "choice",
+        "question_th": "ใครเป็นผู้นำโขลงช้าง",
+        "question_en": "Who leads a herd of elephants?",
+        "options": [
+          {
+            "key": "ก",
+            "th": "ช้างพ่อตัวที่เล็กที่สุด",
+            "en": "the smallest father elephant"
+          },
+          {
+            "key": "ข",
+            "th": "ลูกช้าง",
+            "en": "a baby elephant"
+          },
+          {
+            "key": "ค",
+            "th": "ช้างแม่ที่อายุมาก",
+            "en": "an older mother elephant"
+          },
+          {
+            "key": "ง",
+            "th": "ควาญช้าง",
+            "en": "the mahout"
+          }
+        ],
+        "answer": "ค",
+        "skill": "elephants",
+        "evidence_th": "ช้างอยู่รวมกันเป็นโขลง มีช้างแม่ที่อายุมากเป็นผู้นำ",
+        "evidence_en": "Elephants live together in herds led by an older mother elephant."
+      },
+      {
+        "n": 5,
+        "type": "choice",
+        "question_th": "ทำไมช้างป่าจึงมีน้อยลง",
+        "question_en": "Why are there fewer wild elephants?",
+        "options": [
+          {
+            "key": "ก",
+            "th": "ป่าลดลง",
+            "en": "there is less forest"
+          },
+          {
+            "key": "ข",
+            "th": "ฝนตกมากขึ้น",
+            "en": "there is more rain"
+          },
+          {
+            "key": "ค",
+            "th": "ช้างย้ายไปอยู่ทะเล",
+            "en": "elephants moved to the sea"
+          },
+          {
+            "key": "ง",
+            "th": "ช้างไม่กินอาหาร",
+            "en": "elephants stopped eating"
+          }
+        ],
+        "answer": "ก",
+        "skill": "elephants",
+        "evidence_th": "ทุกวันนี้ป่าลดลง ช้างป่าจึงมีน้อยลง",
+        "evidence_en": "Today there is less forest, so there are fewer wild elephants"
+      },
+      {
+        "n": 6,
+        "type": "choice",
+        "question_th": "วันช้างไทยตรงกับวันที่เท่าไร",
+        "question_en": "When is Thai Elephant Day?",
+        "options": [
+          {
+            "key": "ก",
+            "th": "1 มกราคม",
+            "en": "1 January"
+          },
+          {
+            "key": "ข",
+            "th": "13 มีนาคม",
+            "en": "13 March"
+          },
+          {
+            "key": "ค",
+            "th": "13 เมษายน",
+            "en": "13 April"
+          },
+          {
+            "key": "ง",
+            "th": "5 ธันวาคม",
+            "en": "5 December"
+          }
+        ],
+        "answer": "ข",
+        "skill": "elephants",
+        "evidence_th": "วันช้างไทยตรงกับวันที่ 13 มีนาคมของทุกปี",
+        "evidence_en": "Thai Elephant Day is on 13 March every year."
+      }
+    ]
+  }
 }
