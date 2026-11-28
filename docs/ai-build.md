@@ -6,20 +6,22 @@ Two people, each directing AI coding agents, split along a written contract ([`A
 
 | Part | Owner | Built with | Where to look |
 |---|---|---|---|
-| Plan, API contract, mock backend | Harry | Codex agents, orchestrated by Claude | commit `25f40c1` ("Pivot to Khru Chang: plan, API contract and mock backend") |
-| Box pipeline: vision read, code marking, Thai TTS, OLED face, Jetson setup | Harry | Codex agents, orchestrated by Claude | commits `ebd9e71`, `8e18482`, `607551d`; integration PR #7 |
-| Ask anything (offline Wikipedia), home language, practice to mastery, teacher's briefing (D7-D11) | Harry | Codex agents, orchestrated by Claude | commits `c6b7ce5`, `d5d42c0`, `531bee2`; PR #17 |
-| Benchmark tools (synthetic worksheet photos, reader benchmark) | Harry | Codex agents, orchestrated by Claude | commit `bd27e67` |
+| Plan, API contract, mock backend | Harry | Claude Code (one session, Claude Opus 5.5) | commit `25f40c1` ("Pivot to Khru Chang: plan, API contract and mock backend") |
+| Box pipeline: vision read, code marking, Thai TTS, OLED face, Jetson setup; box finder for printed and hand-drawn sheets; answers in the app (D14) | Harry | Claude Code | commits `ebd9e71`, `8e18482`, `607551d`; integration PR #7 |
+| Ask anything (offline Wikipedia), home language, practice to mastery, teacher's briefing (D7-D11) | Harry | Claude Code; D9-D11 by a Claude subagent in its own git worktree, reviewed and merged by the lead session | commits `c6b7ce5`, `d5d42c0`, `531bee2`; PR #17 |
+| Benchmark tools (synthetic worksheet photos, reader benchmark); Blender renders of the printed worksheets | Harry | Claude Code; the Blender renders by a Claude subagent | commit `bd27e67` |
 | Wider marking (×, ÷, equations; D2) | Patrick | Claude Code | PR #2 |
 | Kids' app, teacher dashboard, teacher replies (D5) | Patrick | Claude Code | PRs #3, #4, #6, #10, #12, #20, #21, #22 |
 | 18 lesson packs, roster, printable worksheets; multiple-choice marking (D6) | Patrick | Claude Code | PRs #5, #9 |
 | Hardening (teacher key, upload limits, photo retention; D12) | Patrick | Claude Code | PR #18 |
 | Deck, pitch script, README | Patrick | Claude Code | PRs #8, #14, #16, #19, #23 |
+| Elephant coding game backend (D13) | Harry | A Claude subagent in its own git worktree, reviewed and merged by the lead session | PR #30 |
+| Kids' app screens for D13 and D14, dashboard coding progress | Harry | A Claude subagent in its own git worktree, reviewed by the lead session | PR #31 |
 
 ## What the repo shows, and what it doesn't
 
 - **Commit trailers.** On `main` at `bc6cac8`, 71 of 103 commits end with `Co-Authored-By: Claude`: 57 of Patrick's 70 (12 of the 13 without it were made by GitHub's merge button) and 14 of Harry's 33. On Harry's side, Claude was the orchestrator that committed the work; his other commits have no trailer. Count them with `git log bc6cac8 --grep="Co-Authored-By: Claude" --oneline | wc -l` (71; pinned to `bc6cac8` because `main` has moved on).
-- **Codex.** On Harry's side, Claude handed implementation tasks to Codex agents and committed the results. The Codex sessions themselves (prompts and logs) were not saved in this repo, so the commits are the only record here; we don't claim more than that.
+- **Subagents, not Codex.** We had no Codex credits, so no Codex was used. On Harry's side one Claude Code session (Claude Opus 5.5) wrote the core and, for parallel work, started Claude subagents, each in its own git worktree and branch, which opened their own PRs (#17, #30, #31) for the lead session to review, fix up and merge. The PR bodies were written by those subagents, and the worktree branches are named `worktree-agent-*`.
 - **Pull requests and review.** Patrick's work landed through 20+ pull requests on GitHub. Each was reviewed by an AI agent in the Claude Code session before the PR was opened, and checked by hand before merging (D4 in API.md). Those review notes stayed in the agent sessions and are not on GitHub: the PRs show no GitHub reviews. Some PR bodies list exactly what changed and why (for example #18).
 - **Tests.** Over 200 pytest tests (`pytest -q`). `tests/test_guards.py` feeds crafted model outputs to the code guards (English-only answers, invented names, changed numbers, empty reads) and checks that code, not the model, decides what reaches a child or a teacher.
 
