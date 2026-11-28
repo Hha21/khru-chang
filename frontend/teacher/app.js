@@ -101,6 +101,53 @@
   applySubs(store.get("kc.subs", true));
   subs.addEventListener("click", () => applySubs(subs.getAttribute("aria-pressed") !== "true"));
 
+  // ---------- teacher key ----------
+  // When the box sets KC_TEACHER_KEY, POST /api/teacher/reply and /api/reset need X-Teacher-Key and
+  // answer 401 teacher_key_required otherwise. The key lives in localStorage "kc-teacher-key" (raw
+  // string). On a 401 a small inline prompt asks for it, saves it and retries. With no key set on the
+  // box nothing changes: no header is needed and no prompt appears.
+  const KEY_LS = "kc-teacher-key";
+  const getKey = () => { try { return localStorage.getItem(KEY_LS) || ""; } catch { return ""; } };
+  const setKey = (k) => { try { localStorage.setItem(KEY_LS, k); } catch { /* private mode: kept for this call only */ } };
+  let keyMemo = "";
+
+  function askKey(parent, before, wrong) {
+    return new Promise((resolve) => {
+      for (const el of document.querySelectorAll(".key-prompt")) el.dispatchEvent(new Event("cancel-key"));
+      const f = document.createElement("form");
+      f.className = "key-prompt";
+      f.innerHTML = `<label class="kl" for="key-in">รหัสครู<span class="en-inline">Teacher key</span></label>
+<input id="key-in" type="password" autocomplete="off" required aria-describedby="key-why">
+<button class="send" type="submit">ตกลง<span class="en-inline">OK</span></button>
+<button class="ghost" type="button" data-cancel>ยกเลิก<span class="en-inline">cancel</span></button>
+<span class="why" id="key-why">${wrong ? `รหัสไม่ถูกต้อง ลองอีกครั้ง<span class="en-inline">wrong key, try again</span>` : `กล่องนี้ต้องใช้รหัสครู<span class="en-inline">this box asks for the teacher key</span>`}</span>`;
+      const done = (v) => { f.remove(); resolve(v); };
+      f.addEventListener("submit", (e) => { e.preventDefault(); const v = f.querySelector("input").value.trim(); if (v) done(v); });
+      f.querySelector("[data-cancel]").addEventListener("click", () => done(null));
+      f.addEventListener("cancel-key", () => done(null));
+      f.addEventListener("keydown", (e) => { if (e.key === "Escape") done(null); });
+      parent.insertBefore(f, before || null);
+      f.querySelector("input").focus();
+    });
+  }
+
+  // POST with the teacher key; on 401 ask for it (inline, at parent/before) and retry. Returns the
+  // last Response (still 401 if the teacher cancels).
+  async function teacherPost(url, body, timeoutMs, parent, before) {
+    for (;;) {
+      const key = getKey() || keyMemo;
+      const headers = {};
+      if (body !== undefined) headers["Content-Type"] = "application/json";
+      if (key) headers["X-Teacher-Key"] = key;
+      const r = await fetch(url, { method: "POST", headers, body: body === undefined ? undefined : JSON.stringify(body),
+        signal: AbortSignal.timeout(timeoutMs) });
+      if (r.status !== 401) return r;
+      const entered = await askKey(parent, before, !!key);
+      if (entered === null) return r;
+      keyMemo = entered; setKey(entered);
+    }
+  }
+
   // ---------- reset with confirm ----------
   const resetBtn = $("reset-btn"), confirmEl = document.querySelector("#reset .confirm");
   let resetTimer;
@@ -115,7 +162,8 @@
   $("reset-yes").addEventListener("click", async () => {
     const yes = $("reset-yes"), err = $("reset-err"); yes.disabled = true; err.hidden = true;
     try {
-      const r = await fetch("/api/reset", { method: "POST", signal: AbortSignal.timeout(5000) });
+      clearTimeout(resetTimer); // the confirm stays open while a key prompt is up
+      const r = await teacherPost("/api/reset", undefined, 5000, $("reset"), null);
       if (!r.ok) throw new Error(r.status);
       seen = new Set(); store.set("kc.seenFlags", []);
       knownFeed = null;
@@ -350,8 +398,7 @@
       : { question_id: form.dataset.reply, answer_th: text, answer_en: text };
     btn.disabled = true; err.hidden = true;
     try {
-      const r = await fetch("/api/teacher/reply", { method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body), signal: AbortSignal.timeout(10000) });
+      const r = await teacherPost("/api/teacher/reply", body, 10000, $("feed").parentNode, $("feed"));
       if (!r.ok) throw new Error(r.status);
       drafts.delete(form.dataset.reply);
       poll();

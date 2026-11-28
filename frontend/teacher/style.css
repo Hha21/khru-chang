@@ -263,3 +263,11 @@ th{background:var(--paper-2)}
 @keyframes dots{0%,100%{opacity:.25}50%{opacity:1}}
 .insight{margin-bottom:24px}
 @media (prefers-reduced-motion:reduce){.brief-think svg,.brief-think i{animation:none;opacity:1}}
+
+/* teacher key prompt (shown only when the box asks for X-Teacher-Key) */
+.key-prompt{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;background:var(--turmeric-soft);border:1.5px solid var(--ink);border-radius:12px;padding:8px 10px;margin-bottom:10px;box-shadow:var(--shadow)}
+.key-prompt .kl{font-weight:700;font-size:14px}
+.key-prompt input{flex:1 1 120px;min-width:0;font:inherit;font-size:15px;color:var(--ink);background:var(--card);border:1.5px solid var(--ink);border-radius:10px;padding:5px 10px}
+.key-prompt input:focus{outline:2px solid var(--turmeric);outline-offset:1px}
+.key-prompt .why{flex-basis:100%;font-size:13px;color:var(--ink-2)}
+#reset .key-prompt{position:absolute;right:0;top:calc(100% + 26px);z-index:21;width:360px;margin:0}
