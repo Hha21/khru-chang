@@ -26,7 +26,7 @@ Two people, each directing AI coding agents, split along a written contract ([`A
 ## How we worked with the agents
 
 1. **Contract first.** `API.md` fixed every endpoint, JSON shape and content format before any code. The mock implemented it exactly, so the apps were built in parallel without the Jetson.
-2. **Decision log.** Every change to the contract is a numbered decision in API.md §9 (D1-D12), with who decided and its status.
+2. **Decision log.** Every change to the contract is a numbered decision in API.md §9 (D1-D14; D13 is a proposal not yet built), with who decided and its status.
 3. **Small, reviewed PRs.** Each of Patrick's features was its own branch and PR, reviewed by an agent in the session (notes not on GitHub) and checked by a person, then merged; Harry integrated them on `main` (PR #7 onwards).
 4. **Code bounds the model.** The design rule in the plan and API.md: the model reads and words; code marks, computes and checks.
 

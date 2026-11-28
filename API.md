@@ -258,7 +258,9 @@ A short note for the multi-grade teacher, written by the small model from the bo
 #### D11 Celebrate
 `mood` gains `"celebrate"`: 5/5 on a worksheet, or `mastered` in practice. The box raises the elephant's trunk with stars. The kid app may play a cheer. Unknown moods should fall back to `idle`, as the kid app already does.
 
-#### D13 Elephant coding game (วิทยาการคำนวณ, computing science)
+#### D13 Elephant coding game (proposed, not built)
+**Status: proposed, not implemented.** Neither the backend nor the mock serves these endpoints yet (they return 404), and there is no UI. This section is the design for a computing-science game (วิทยาการคำนวณ), kept here so the frontend and backend can build it to the same shape.
+
 Computing science has been compulsory from ป.1 since the 2017 curriculum, and teachers in small schools report the least confidence teaching it. In this game the child plans steps that walk the elephant to the bananas around the trees, presses Run, and **code** simulates the route and says exactly where it went wrong. No model is involved, so it is always right and behaves the same in the mock.
 
 `GET /api/coding/puzzles`, sorted by `level`:
@@ -295,7 +297,8 @@ Response:
 #### D14 Answer a worksheet in the app
 `POST /api/worksheet/answers` with `{"student_id": "s04", "lesson_id": "p4-sci-plant-parts", "answers": {"1": "ข", "2": "ก", "3": null}}` returns exactly what `POST /api/worksheet` returns (`status: "ok"`), marked by the same code.
 - For multiple-choice items the answer is the option key (`ก ข ค ง`); for maths items it's the typed answer (`"42"`, `"-5"`, `"x = 4"`). A missing or `null` item counts as blank.
-- **Multiple-choice worksheets should be answered this way, by tapping, not from a photo.** On 16 rendered phone photos the model found the coloured-in circles no better than chance once it couldn't see the questions; with the questions in view it answered them itself instead of reading the child's marks. Maths worksheets stay photo-first, since box reading scores 70/70 on rendered sheets and works on hand-drawn ones; typing maths answers is a fallback.
+- **Multiple-choice worksheets should be answered this way, by tapping, not from a photo.** On 16 rendered phone photos the model found the coloured-in circles no better than chance once it couldn't see the questions; with the questions in view it answered them itself instead of reading the child's marks. Maths worksheets stay photo-first, since box reading scored 70/70 on rendered sheets and read the hand-drawn ones it was tried on; typing maths answers is a fallback.
+- The figures in this section (16 photos, 70/70, the hand-drawn tries) are from informal runs whose output is not in the repo; treat them as informal, not as a benchmark. The kids' app answers multiple-choice sheets this way (tap ก ข ค ง); it does not offer typed maths answers.
 - Errors: `400 no_worksheet`.
 
 ## 4. Lesson pack format (`content/lessons/*.json`, written by Patrick)
@@ -350,11 +353,11 @@ Optional `home_lang`: `"th"` (default), `"ms"`, `"my"` or `"en"` (D8, **parked**
 
 ## 6. Paper worksheet rules (so the model can read them)
 
-- The worksheet `id` printed at the top right, e.g. `ws-p2-add-1`.
+- The worksheet `id` printed at the top right, e.g. `ws-p2-add-1` (for people: the box does not read it; it takes the sheet to be the lesson the child opened and checks only the box count).
 - One numbered question per line, large print: `1)  27 + 15 = [      ]`.
 - At most 6 questions, a clear box for each answer, black on white, Arabic digits.
 - Leave margins so a slightly crooked phone photo still contains the whole page.
-- Multiple choice (D6): the question, then its options printed as `ก)` `ข)` `ค)` `ง)`, each with an empty circle in front. The child colours in (or marks) the circle of one option. `content/worksheets/build.py` prints both kinds.
+- Multiple choice (D6): the question, then its options printed as `ก)` `ข)` `ค)` `ง)`, each with an empty circle in front. The child colours in (or marks) the circle of one option. `content/worksheets/build.py` prints both kinds. Since D14 the child answers these in the app by tapping; the box does not mark multiple-choice photos in the kids' app.
 - Why the boxes matter: on maths sheets `backend/boxes.py` (OpenCV) finds the same-size answer boxes in reading order and decides blank vs written by measuring ink, so code, not the model, decides a box is empty. `reader.py` sends the model only a strip of the cut-out written boxes with their question numbers (no question text), and falls back to whole-page reading if the box count doesn't match. Keep the boxes the same size and clear of other marks (f4ba629).
 
 ## 7. Milestones
@@ -395,13 +398,13 @@ Run the tests with `pytest` (they cover the marking rules, the lesson-pack check
 | D2 | 2026-11-28 | Patrick | Worksheet marking grows from `a ± b` to `×`, `÷` and linear equations in `x` (§4). New `error_type` values `times_table` (wrong product or quotient) and `sign_error` (sign slip when moving a term, or a negative result). Patrick's side opens the `backend/marking.py` + tests PR for Harry to review; until it merges, higher-grade worksheets keep to `a ± b`. | Decided; merged (PR #2, integrated in PR #7) |
 | D3 | 2026-11-28 | Patrick | Frontend visual direction: "Picture book" (cream paper, indigo ink outlines, turmeric / terracotta / leaf green, a hand-drawn elephant). Reference: `design/mockups/a-picture-book.html`. Frontends ship with no external URLs (offline box): fonts self-hosted or from the system. | Decided |
 | D4 | 2026-11-28 | Patrick | Patrick's work lands through PRs. After testing and Patrick's QC, either side may merge. | Decided |
-| D5 | 2026-11-28 | Patrick | Teacher replies to flagged questions: the dashboard sends `POST /api/teacher/reply`, the kid app polls `GET /api/replies` and shows the answer under the question with ▶ audio (no autoplay). Additive only: two new endpoints and optional feed fields `answered`, `reply_th`, `reply_en`; nothing renamed or removed. Lives in `app.py`/`store.py` so mock and real mode share it. | Decided; merged (PR #18) |
-| D6 | 2026-11-28 | Patrick | Marked worksheets for science, Thai and English through **multiple choice**, keeping "code marks, never the LLM": the reader reports which option key the child marked, `marking.py` compares it with `answer`, and a wrong choice's explanation names the right option and quotes the item's `evidence_*` sentence from the lesson. Additive only: optional item fields `type`, `question_th`, `question_en`, `options` (§3, §4), new `error_type` `wrong_choice`, paper rule in §6. | Decided; merged (PR #18) |
+| D5 | 2026-11-28 | Patrick | Teacher replies to flagged questions: the dashboard sends `POST /api/teacher/reply`, the kid app polls `GET /api/replies` and shows the answer under the question with ▶ audio (no autoplay). Additive only: two new endpoints and optional feed fields `answered`, `reply_th`, `reply_en`; nothing renamed or removed. Lives in `app.py`/`store.py` so mock and real mode share it. | Decided; merged (PR #6, integrated in PR #7) |
+| D6 | 2026-11-28 | Patrick | Marked worksheets for science, Thai and English through **multiple choice**, keeping "code marks, never the LLM": the reader reports which option key the child marked, `marking.py` compares it with `answer`, and a wrong choice's explanation names the right option and quotes the item's `evidence_*` sentence from the lesson. Additive only: optional item fields `type`, `question_th`, `question_en`, `options` (§3, §4), new `error_type` `wrong_choice`, paper rule in §6. | Decided; merged (PR #9). Reading the marked option from a photo was later found unreliable; see D14 |
 | D7 | 2026-11-28 | Harry | Ask anything: `/api/ask` falls back to an offline Thai Wikipedia (Kiwix `wikipedia_th_all_mini`, 599 MB, on the box) when the lesson doesn't cover a question; `lesson_id` may be `null`; new fields `source`, `source_title`. | Decided; UI merged (PR #21 kids' app, #20 dashboard) |
 | D8 | 2026-11-28 | Harry | Home language: optional `home_lang` (`th`/`ms`/`my`/`en`) on students; responses add `*_home` copies of child-facing text, number-checked by code; audio stays Thai. | **Parked** (team decision, 13:55): the code stays and is tested, but no children in the roster use it, so the demo never translates; frontends don't need to build it. To bring it back, give a child `home_lang`. |
 | D9 | 2026-11-28 | Harry | Practice to mastery: `POST /api/practice`, `POST /api/practice/{id}/answer`; 3 code-generated questions aimed at the child's latest mistake; mastered at 3 in a row; dashboard `mastered`. | Decided; UI merged (PR #20 dashboard, #21 kids' app) |
 | D10 | 2026-11-28 | Harry | Teacher's briefing: `GET /api/briefing`, LLM-written, names and numbers checked by code, template fallback. | Decided; UI merged (PR #20 dashboard) |
 | D11 | 2026-11-28 | Harry | `mood: "celebrate"` for 5/5 and mastery. | Decided; UI merged (PR #20 dashboard, #21 kids' app, #22 celebration) |
 | D12 | 2026-11-28 | Patrick | Hardening: teacher key, upload limits, photo retention (`KC_TEACHER_KEY`, `KC_KEEP_PHOTOS`, §2). | Decided; merged (PR #18) |
-| D13 | 2026-11-28 | Harry | Elephant coding game for computing science: `GET /api/coding/puzzles`, `POST /api/coding/run`; code simulates the route, gives step-exact hints and stars, animates on the box; feed `coding`, dashboard `coding_solved`. | Decided by Harry; Patrick to build the UI |
-| D14 | 2026-11-28 | Harry | `POST /api/worksheet/answers`: answer a worksheet in the app (multiple choice by tapping: photo reading of circles isn't reliable). | Decided by Harry; Patrick to build the UI |
+| D13 | 2026-11-28 | Harry | Elephant coding game for computing science: `GET /api/coding/puzzles`, `POST /api/coding/run`; code simulates the route, gives step-exact hints and stars, animates on the box; feed `coding`, dashboard `coding_solved`. | **Proposed, not implemented** (no backend, mock or UI yet) |
+| D14 | 2026-11-28 | Harry | `POST /api/worksheet/answers`: answer a worksheet in the app (multiple choice by tapping: photo reading of circles isn't reliable). | Decided by Harry; backend merged; kids' app tap-to-answer screen for multiple choice built |

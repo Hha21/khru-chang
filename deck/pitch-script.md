@@ -1,7 +1,7 @@
 # Khru Chang (ครูช้าง): pitch script and Q&A prep
 
 3:00 pitch: about 285 spoken words plus a 60-second live demo on slide 6. The same text is in each slide's speaker notes.
-Slide 8 now gives one scoped result: synthetic photos only, one run on the Jetson (commit f4ba629); real children's handwriting is not yet measured. The Thai has not yet been reviewed by a native speaker.
+Slide 8 now gives one scoped result: synthetic maths photos only, one run on the Jetson (commit f4ba629); real children's handwriting is not yet measured. The Thai has not yet been reviewed by a native speaker.
 
 | # | Slide | Time | Length |
 |---|---|---|---|
@@ -47,7 +47,7 @@ Backup: the recorded demo video.
 The model reads the photo; plain code marks it and builds the Thai explanation, so no free-text AI reaches a child for marking.
 
 **8. Benchmark: in progress (2:20–2:32)**
-One run on the box, synthetic photos only: 92 of 92 answers right, every blank caught, 3.3 seconds a sheet. Code finds the boxes and spots the blanks; the model only reads the handwriting. Real children's handwriting is not measured yet. And to be plain: the Thai hasn't yet been reviewed by a native speaker; that review is our next step.
+One run on the box, synthetic maths photos only: 92 of 92 answers right, every blank caught, 3.3 seconds a sheet. Code finds the boxes and spots the blanks; the model only reads the handwriting. Real children's handwriting is not measured yet. And to be plain: the Thai hasn't yet been reviewed by a native speaker; that review is our next step.
 
 **9. Use of AI to build it (2:32–2:40)**
 Codex agents built the box's pipeline, Claude Code agents built the apps and lessons, and the box runs its own model.
@@ -65,7 +65,7 @@ The satellite brings the lesson. Khru Chang lets the children ask it questions. 
 Not in the deck. The same list is in the close slide's speaker notes. Keep each answer to one or two sentences.
 
 1. **What if it misreads handwriting?**
-   Worksheets have clear answer boxes. If the model is unsure it asks the child to retake the photo instead of guessing, and the teacher sees every mark and every child's question on the dashboard.
+   Worksheets have clear answer boxes. If the photo can't be read (the answer boxes aren't found and the whole-page read gets nothing), it asks the child to retake the photo instead of guessing, and the teacher sees every mark and every child's question on the dashboard.
 2. **Could the AI tell a child something wrong or harmful?**
    Marking and mistake explanations are plain code: Thai templates filled only with code-checked values, so no free-text AI output reaches a child for marking. Answers to questions are model text, constrained to the lesson first, then to an offline Thai encyclopedia with the source shown to the child and the teacher; anything else goes to the teacher, and there is no open web. A short keyword blocklist sends unsafe topics to the teacher; it is a first line, not a full age filter.
 3. **Neither of you reads Thai. How do you know the Thai is good?**
@@ -83,7 +83,7 @@ Not in the deck. The same list is in the close slide's speaker notes. Keep each 
 9. **How did you use AI to build it?**
    Codex agents, orchestrated by Claude, built the box's AI pipeline (vision read, code marking, Thai explanation, TTS). Claude Code agents built the kids' app, dashboard and 18 lessons to a shared contract (API.md), through PRs (reviewed in the agent session before each PR was opened) and hand QC, with over 200 automated tests.
 10. **Other subjects and languages?**
-    Lesson Q&A works for any lesson pack. Worksheets are marked by code in every subject we ship: maths by recomputing each answer, and science, Thai and English by code-checked multiple choice, where a wrong answer's explanation quotes the lesson's own evidence sentence. Isan and Patani Malay explanations are on the roadmap.
+    Lesson Q&A works for any lesson pack. Worksheets are marked by code in every subject we ship: maths by recomputing each answer, and science, Thai and English by multiple choice that the child answers by tapping in the app (reading coloured-in circles from a photo was not reliable, so we don't), marked by code, where a wrong answer's explanation quotes the lesson's own evidence sentence. Photo marking and practice to mastery are maths only. Isan and Patani Malay explanations are on the roadmap.
 
 ## Sources (cited on slides)
 
