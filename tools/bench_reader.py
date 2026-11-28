@@ -23,8 +23,12 @@ def main(d):
         got = {str(n): a for n, _, a in items}
         marks = []
         for n, want in case["answers"].items():
-            # what matters is the value marking will see: "x = 4" == "4", "−3" == "-3"
-            ok = marking.parse_answer(got.get(n)) == marking.parse_answer(want)
+            item = next(i for i in ws["items"] if str(i["n"]) == n)
+            if item.get("type") == "choice":  # option keys: "ข" == "ข)" == "(ข)"
+                keys = [o["key"] for o in item["options"]]
+                ok = marking.parse_choice(got.get(n), keys) == marking.parse_choice(want, keys)
+            else:  # the value marking will see: "x = 4" == "4", "−3" == "-3"
+                ok = marking.parse_answer(got.get(n)) == marking.parse_answer(want)
             right += ok
             exact += got.get(n) == want
             total += 1
